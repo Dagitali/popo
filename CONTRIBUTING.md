@@ -291,6 +291,21 @@ unit and integration tests. Use `make test-unit` or `make test-integration` for 
 the build and release-validation artifact directory. These local targets do not replace CI's
 multi-platform and dependency-boundary matrices.
 
+The root Makefile configures local `.make/common.mk`, `.make/python.mk`, and `.make/policy.mk`
+modules, then defines Popo-specific policy, test-layer, and distribution commands. Shared policy
+orchestration retains `SELF_CHECK_COMMAND` for `check-all` and `PRE_COMMIT_CHECK_TARGETS` for commit
+prerequisites, defaulting to `self-check`. Empty selections are rejected. Set configuration before
+including these files. `CHECK_MAKE_FLAGS` preserves fail-fast checks by default; an explicit `-k`
+keeps running independent checks while retaining a failing result. `HOST_TEST_PATHS` keeps
+`test-host` scoped to unit and integration tests. `build` still selects `dist`; neither `check` nor
+installed hooks build packages implicitly. Active environments retain PATH-based interpreter
+resolution. `MANIFEST.in` includes local Make fragments in source distributions; wheels keep their
+runtime package contents. These local includes do not fetch or execute a remote Makefile. Canonical
+sources live in [Dagitali/.make](https://github.com/Dagitali/.make); copy/check them explicitly
+using its `tools/vendor.py` utility. Retain exact upstream headers and `.make/upstream.json`
+provenance. Untagged copies remain labeled unreleased until their bytes match an approved existing
+tag.
+
 The Makefile also exposes `DIST_BUILD_COMMAND` and `DIST_CHECK_COMMAND` for alternative packaging
 commands. `DISTRIBUTION_TEST_PATH` and `INSTALLATION_TEST_PATH` select the standalone test files;
 their corresponding `DISTRIBUTION_TEST_ARGS` and `INSTALLATION_TEST_ARGS` default to `TEST_ARGS`
