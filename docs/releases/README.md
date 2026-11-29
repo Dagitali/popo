@@ -45,9 +45,9 @@ Use the [changelog] for concise change history, the [release playbook] for prepa
 
 ## 0.18 Series
 
-- [v0.18.0] — planned, prepared 2026-11-29: Versioned upstream-manifest governance, read-only
-  validation and checksum-diff commands, runtime dependency updates, and refreshed contributor
-  hooks.
+- [v0.18.0] — 2026-11-29: Versioned upstream-manifest governance, read-only validation and
+  checksum-diff commands, runtime dependency updates, and refreshed contributor hooks; released-form
+  record, with tagging and publication separate.
 
 ## 0.17 Series
 
