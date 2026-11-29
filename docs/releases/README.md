@@ -19,6 +19,7 @@ scope, compatibility, validation, rollback, and follow-up details where applicab
 Use the [changelog] for concise change history, the [release playbook] for preparation, and the
 [release policy] for validation and publication safeguards.
 
+- [0.18 Series](#018-series)
 - [0.17 Series](#017-series)
 - [0.16 Series](#016-series)
 - [0.15 Series](#015-series)
@@ -41,6 +42,12 @@ Use the [changelog] for concise change history, the [release playbook] for prepa
   - [Evidence Boundaries](#evidence-boundaries)
   - [Release Operations](#release-operations)
 - [Maintaining the Archive](#maintaining-the-archive)
+
+## 0.18 Series
+
+- [v0.18.0] — planned, prepared 2026-11-29: Versioned upstream-manifest governance, read-only
+  validation and checksum-diff commands, runtime dependency updates, and refreshed contributor
+  hooks.
 
 ## 0.17 Series
 
@@ -240,6 +247,7 @@ prepared.
 [v0.17.1]: v0.17.1.md
 [v0.17.2]: v0.17.2.md
 [v0.17.3]: v0.17.3.md
+[v0.18.0]: v0.18.0.md
 [v0.2.0]: v0.2.0.md
 [v0.2.1]: v0.2.1.md
 [v0.2.2]: v0.2.2.md
