@@ -153,6 +153,12 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+- Add read-only `upstream validate`, `status`, `check`, and checksum `diff` commands.
+- Add opt-in upstream-manifest governance with a bundled v2 JSON Schema, immutable-reference
+  contracts, SHA-256 checks, reviewed local customizations, coverage, and local Git-object evidence.
+- Add the jsonschema runtime dependency and migrate development provenance without inventing
+  released references. Existing consumers without upstream policy retain their check selection.
+
 ## [0.17.3] - 2026-11-29
 
 ### Changed
@@ -195,7 +201,6 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 ## [0.17.0] - 2026-11-05
 
 ### Added
-
 - Extend opt-in Apple metadata checks with all-configuration scope, typed optional expectations,
   required-anywhere keys, forbidden key patterns and explicit discovered-file rule coverage; keep
   directory discovery confined, nonrecursive, read-only and failure-redacted.

@@ -178,6 +178,11 @@ Run `make typecheck` locally and include migration guidance for intentional brea
 
 ## Local Quality Gates
 
+For vendored files, run `popo upstream check` (or `make check-upstream-manifests`). Use `popo
+upstream diff` for digest drift and `popo upstream validate` for metadata validation. Follow
+[upstream governance](docs/upstream-manifests.md) before changing manifests or schema copies;
+validation does not authorize synchronization, release pin updates, or publishing.
+
 `make check` runs Ruff, mypy, the default regression suite, and popo's own repository checks. `make
 self-check` runs just the repository checks. The default suite does not build distributions or
 install dependencies from the network.

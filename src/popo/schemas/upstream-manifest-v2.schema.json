@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Dagitali/engineering/main/schemas/upstream-manifest-v2.schema.json",
+  "$comment": "Copyright © 2026 Dagitali LLC. All rights reserved. Versioned offline provenance contract; changes require compatibility review.",
+  "title": "Upstream manifest v2",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "const": "https://raw.githubusercontent.com/Dagitali/engineering/main/schemas/upstream-manifest-v2.schema.json"
+    },
+    "schemaVersion": {
+      "const": 2,
+      "type": "integer"
+    },
+    "upstream": {
+      "type": "object",
+      "properties": {
+        "repository": {
+          "type": "string",
+          "pattern": "^https://[A-Za-z0-9.-]+(?:/[A-Za-z0-9_.-]+){2,}$"
+        },
+        "state": {
+          "enum": [
+            "unreleased",
+            "pinned",
+            "tagged"
+          ]
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tag": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "repository",
+        "state",
+        "revision",
+        "tag"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "unreleased"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "revision": {
+                "type": "null"
+              },
+              "tag": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "pinned",
+                  "tagged"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "revision": {
+                "type": "string",
+                "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "pinned"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "tag": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "tagged"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "tag": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10000,
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)[^\\\\:\\x00-\\x1f]+(?<!/)$"
+          },
+          "upstreamPath": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)[^\\\\:\\x00-\\x1f]+(?<!/)$"
+          },
+          "upstreamSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "customization": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "owner": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "reviewedOn": {
+                "type": "string",
+                "format": "date"
+              },
+              "reviewBy": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "required": [
+              "reason",
+              "owner",
+              "reviewedOn",
+              "reviewBy"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "path",
+          "upstreamPath",
+          "upstreamSha256",
+          "sha256"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "upstream",
+    "files"
+  ],
+  "additionalProperties": false
+}

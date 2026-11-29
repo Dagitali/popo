@@ -32,6 +32,10 @@ PRE_COMMIT_CHECK_TARGETS ?= self-check
 check-pre-commit: $(PRE_COMMIT_CHECK_TARGETS) ## Run configured local pre-commit checks
 	@test -n "$(strip $(PRE_COMMIT_CHECK_TARGETS))" || (echo "PRE_COMMIT_CHECK_TARGETS must select repository checks" >&2; exit 2)
 
+.PHONY: check-upstream-manifests
+check-upstream-manifests: ## Validate configured upstream provenance and copied bytes
+	@$(PROJECT_TOOLS_COMMAND) check-upstream-manifests
+
 .PHONY: github-actions-pins
 github-actions-pins: ## Verify remote GitHub Actions use immutable commits
 	@$(PROJECT_TOOLS_COMMAND) check-github-actions-pins

@@ -25,6 +25,7 @@ BASELINE = (
     'check-python-policy',
 )
 OPTIONAL = {
+    'upstream': 'check-upstream-manifests',
     'apple-metadata': 'check-apple-metadata',
     'test-results': 'check-test-results',
     'python-boundaries': 'check-python-boundaries',
