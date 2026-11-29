@@ -69,6 +69,7 @@ def make_fixture(
     checkout = tmp_path / 'checkout'
     checkout.mkdir()
     shutil.copyfile(repository_root / 'Makefile', checkout / 'Makefile')
+    shutil.copytree(repository_root / '.make', checkout / '.make')
     override_names = {
         'MAKEFLAGS',
         'MFLAGS',
@@ -79,7 +80,13 @@ def make_fixture(
     } | set(
         re.findall(
             r'^([A-Z][A-Z0-9_]*)\s*\?=',
-            (checkout / 'Makefile').read_text(encoding='utf-8'),
+            '\n'.join(
+                path.read_text(encoding='utf-8')
+                for path in [
+                    checkout / 'Makefile',
+                    *sorted((checkout / '.make').glob('*.mk')),
+                ]
+            ),
             re.MULTILINE,
         ),
     )
@@ -152,8 +159,6 @@ class TestMakefile:
         ('alias', 'target'),
         [
             ('fmt', 'format'),
-            ('build', 'dist'),
-            ('check-pre-commit', 'self-check'),
             ('check-pre-push', 'check'),
         ],
     )
@@ -180,6 +185,56 @@ class TestMakefile:
         assert aliased.returncode == direct.returncode == 0
         assert aliased.stdout == direct.stdout
 
+    def test_build_preserves_distribution_commands(self, make: MakeRunner) -> None:
+        """Build the configured artifacts through the shared build aggregate."""
+        variables = (
+            'DIST_BUILD_COMMAND=build-tool',
+            'DIST_CHECK_COMMAND=validate-tool',
+        )
+        direct = make('-n', 'dist', *variables)
+        aggregate = make('-n', 'build', *variables)
+        assert direct.returncode == aggregate.returncode == 0
+        assert direct.stdout.splitlines() == ['build-tool', 'validate-tool']
+        assert aggregate.stdout.splitlines()[:2] == direct.stdout.splitlines()
+        assert 'BUILD_TARGETS must select local build outputs' in aggregate.stdout
+
+    def test_check_preserves_fail_fast_and_allows_keep_going(
+        self,
+        make: MakeRunner,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Preserve Popo's default failure boundary with an explicit override.
+
+        Parameters
+        ----------
+        make : MakeRunner
+            Runner for the copied checkout and its local includes.
+        tmp_path : pathlib.Path
+            Disposable checkout containing synthetic check targets only.
+        """
+        checkout = tmp_path / 'checkout'
+        with (checkout / 'Makefile').open('a', encoding='utf-8') as stream:
+            stream.write(
+                '\n.PHONY: stop-check\nstop-check:\n'
+                '\t@echo first >> calls\n\t@exit 7\n'
+                '.PHONY: later-check\nlater-check:\n\t@echo last >> calls\n',
+            )
+        result = make('check', 'CHECK_TARGETS=stop-check later-check')
+        assert result.returncode != 0
+        assert (checkout / 'calls').read_text().splitlines() == ['first']
+        result = make(
+            'check',
+            'CHECK_TARGETS=stop-check later-check',
+            'CHECK_MAKE_FLAGS=--no-print-directory -k',
+        )
+        assert result.returncode != 0
+        assert (checkout / 'calls').read_text().splitlines() == [
+            'first',
+            'first',
+            'last',
+        ]
+
     def test_checks_use_checkout_source_path(
         self,
         make: MakeRunner,
@@ -198,6 +253,34 @@ class TestMakefile:
         result = make('-s', 'test', 'PYTEST=printf \'%s\' "$$PYTHONPATH"')
         assert result.returncode == 0, result.stderr
         assert result.stdout.split(os.pathsep)[0] == str(tmp_path / 'checkout/src')
+
+    def test_commit_check_configuration_preserves_self_check_and_failure(
+        self,
+        make: MakeRunner,
+    ) -> None:
+        """
+        Retain default self-check dispatch and reject empty hook selections.
+
+        Parameters
+        ----------
+        make : MakeRunner
+            Runner using a disposable checkout with selected command overrides.
+        """
+        for target in ('self-check', 'check-pre-commit'):
+            result = make(target, 'SELF_CHECK_COMMAND=echo selected-check')
+            assert result.returncode == 0, result.stderr
+            assert result.stdout.splitlines()[-1] == 'selected-check'
+            result = make(target, 'SELF_CHECK_COMMAND=false')
+            assert result.returncode != 0
+            result = make(target, 'SELF_CHECK_COMMAND=')
+            assert result.returncode != 0
+            assert 'SELF_CHECK_COMMAND must select' in result.stderr
+        result = make('check-pre-commit', 'PRE_COMMIT_CHECK_TARGETS=show-venv')
+        assert result.returncode == 0, result.stderr
+        assert 'VENV_DIR =' in result.stdout
+        result = make('check-pre-commit', 'PRE_COMMIT_CHECK_TARGETS=')
+        assert result.returncode != 0
+        assert 'PRE_COMMIT_CHECK_TARGETS must select' in result.stderr
 
     def test_default_gate_preserves_existing_checks(
         self,
@@ -379,10 +462,47 @@ class TestMakefile:
     @pytest.mark.parametrize(
         ('target', 'command'),
         [
+            ('docs-markdown', 'check-docs'),
+            ('github-actions-pins', 'check-github-actions-pins'),
+            ('hosted-audit', 'audit-github-settings --format json'),
+        ],
+    )
+    def test_policy_command_prefix_preserves_arguments_and_failures(
+        self,
+        make: MakeRunner,
+        target: str,
+        command: str,
+    ) -> None:
+        """
+        Dispatch shared policy commands without accessing hosted services.
+
+        Parameters
+        ----------
+        make : MakeRunner
+            Runner using disposable Makefiles and controlled environment.
+        target : str
+            Shared policy target selected for execution.
+        command : str
+            Expected checker and forwarded audit arguments.
+        """
+        result = make(
+            target,
+            'PROJECT_TOOLS_COMMAND=printf "%s\\n"',
+            'HOSTED_AUDIT_ARGS=--format json',
+        )
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.splitlines() == command.split()
+        result = make(target, 'PROJECT_TOOLS_COMMAND=false')
+        assert result.returncode != 0
+
+    @pytest.mark.parametrize(
+        ('target', 'command'),
+        [
             ('python-policy', 'check-python-policy'),
             ('dependency-policy', 'check-dependency-boundaries'),
             ('github-actions-pins', 'check-github-actions-pins'),
             ('docs-markdown', 'check-docs'),
+            ('hosted-audit', 'audit-github-settings'),
             ('self-check', 'check-all'),
         ],
     )
