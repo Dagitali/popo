@@ -70,8 +70,9 @@ To get started:
 
 ## Release Status
 
-The next patch candidate is [v0.17.3](docs/releases/v0.17.3.md), prepared for review and local
-validation. It is not tagged or published.
+The [v0.17.3 record](docs/releases/v0.17.3.md) retains its patch-preparation evidence. Current
+upstream-governance changes are recorded separately under `Unreleased` and require a minor release.
+A local tag or passing checkout does not establish hosted validation or publication.
 
 Popo is a pre-1.0 package with alpha development status. Review the [changelog] and [release
 archive] for compatibility changes and release status. The release badge reports Git tags; it does
@@ -80,6 +81,9 @@ gaps and follow-up corrections. GitHub Release publication is opt-in, and PyPI p
 configured; see the [release policy].
 
 ## Features
+
+- [Upstream manifest governance](docs/upstream-manifests.md): offline schema, provenance, copied-file
+  integrity, intentional customization reviews, and optional local immutable-source verification.
 
 - [Apple release identity](docs/apple-release-identity.md) reporting (added in v0.16.0) with exact
   target/configuration selection, numeric normalization and optional explicit tag comparison;

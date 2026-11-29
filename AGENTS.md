@@ -65,6 +65,10 @@ Keep that workflow independent of a particular assistant or editor.
 
 ## Development Policy
 
+Upstream governance uses the bundled Engineering v2 schema and read-only commands. Keep
+synchronization separate, preserve reviewed adaptations, and never invent immutable release pins.
+Validate schema-copy provenance and installed wheel/sdist behavior when changing this boundary.
+
 - Add or update tests whenever command behavior or configuration changes.
 - Organize tests by unit, integration, meta, and e2e scope; keep shared fixtures in tests/support.
   Default checks run unit and integration tests; artifact layers are opt-in.

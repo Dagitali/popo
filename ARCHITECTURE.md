@@ -129,6 +129,12 @@ Trace changes from CLI/configuration to validators, tests, and maintained docume
 Current source and tests establish behavior; historical notes preserve the evidence for their
 specific versions.
 
+Upstream governance separates `config/upstream.py` consumer selection, `checks/upstream.py` offline
+contracts and copied bytes, and `_upstream_sources.py` explicit local Git-object verification.
+`schemas/upstream-manifest-v2.schema.json` is packaged data, with its Engineering provenance in root
+`upstream.json`. Validation never fetches or synchronizes files. See the [capability
+guide](docs/upstream-manifests.md) for trust and migration boundaries.
+
 [workflow map]: CI-CD-WORKFLOWS.md
 [release policy]: CONTRIBUTING.md#release-policy
 [design guidance]: DESIGN.md
