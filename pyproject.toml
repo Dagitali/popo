@@ -58,6 +58,7 @@ classifiers = [
 ]
 # Runtime dependencies support the CLI; optional groups contain contributor tools.
 dependencies = [
+  "jsonschema>=4.25.1,<5",
   "packaging>=26.3,<27",
   "PyYAML>=6.0.3,<7",
   "tree-sitter>=0.26.0,<0.27",
@@ -74,6 +75,7 @@ dev = [
   "pytest-cov>=7.1.0,<8",
   "ruff>=0.16.9,<0.18",
   "twine>=7.0.0,<8",
+  "types-jsonschema>=4.25,<5",
   "types-PyYAML>=6.0.12,<7",
 ]
 
@@ -162,7 +164,7 @@ select = ["B", "E", "F", "I", "UP", "W"]
 
 # Distribution-only settings; native application consumers do not need these.
 [tool.setuptools.package-data]
-popo = ["py.typed"]
+popo = ["py.typed", "schemas/*.json"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -172,3 +174,9 @@ include = ["popo", "popo.*"]
 [tool.setuptools_scm]
 fallback_version = "0.0.0"
 parentdir_prefix_version = "popo-"
+
+[tool.popo.upstream]
+manifests = [".make/upstream.json", "upstream.json"]
+include = [".make/*.mk", "src/popo/schemas/*.json"]
+# Reviewed preparation copies have no published canonical revision yet.
+require-pinned = false

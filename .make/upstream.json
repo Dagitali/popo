@@ -1,12 +1,30 @@
 {
-  "schemaVersion": 1,
-  "repository": "https://github.com/Dagitali/.make",
-  "state": "unreleased",
-  "tag": null,
-  "revision": null,
-  "modules": {
-    "common.mk": "0f4ebea3e7212417c3252273f0a5b9b95a64fd376d86a901168cd149b7750306",
-    "policy.mk": "2c3a4eb40c7ec32cd652f371338b3351829264cd711717a19f3a2d4a6229d3de",
-    "python.mk": "0ab6dd26ab3418564b8203de26e201d5918b0b085b3e7784baa7e1303985cca0"
-  }
+  "$schema": "https://raw.githubusercontent.com/Dagitali/engineering/main/schemas/upstream-manifest-v2.schema.json",
+  "schemaVersion": 2,
+  "upstream": {
+    "repository": "https://github.com/Dagitali/.make",
+    "state": "unreleased",
+    "tag": null,
+    "revision": null
+  },
+  "files": [
+    {
+      "path": "common.mk",
+      "upstreamPath": "common.mk",
+      "upstreamSha256": "0f4ebea3e7212417c3252273f0a5b9b95a64fd376d86a901168cd149b7750306",
+      "sha256": "0f4ebea3e7212417c3252273f0a5b9b95a64fd376d86a901168cd149b7750306"
+    },
+    {
+      "path": "policy.mk",
+      "upstreamPath": "policy.mk",
+      "upstreamSha256": "64f7950709592b81763b6fef753309fdf20052894ed87fd3e3ed7544ef158d15",
+      "sha256": "64f7950709592b81763b6fef753309fdf20052894ed87fd3e3ed7544ef158d15"
+    },
+    {
+      "path": "python.mk",
+      "upstreamPath": "python.mk",
+      "upstreamSha256": "0ab6dd26ab3418564b8203de26e201d5918b0b085b3e7784baa7e1303985cca0",
+      "sha256": "0ab6dd26ab3418564b8203de26e201d5918b0b085b3e7784baa7e1303985cca0"
+    }
+  ]
 }
