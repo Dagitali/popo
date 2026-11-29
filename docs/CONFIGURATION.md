@@ -32,6 +32,7 @@ are resolved against that root. See the [configuration example] for a Python sta
 [guardrail guide] for a language-neutral consumer.
 
 - [Check Selection](#check-selection)
+- [Upstream Manifest Settings](#upstream-manifest-settings)
 - [Guardrail Parity](#guardrail-parity)
 - [Output and Explanation](#output-and-explanation)
 - [Dependency Settings](#dependency-settings)
@@ -56,7 +57,8 @@ Selectable commands are `check-docs`, `check-github-actions-pins`, `check-depend
 `check-python-policy`, `check-automation-contracts`, `check-repository-safety`,
 `check-required-files`, `check-file-headers`, `check-guardrail-parity`, `check-python-source`,
 `check-swift-source`, `check-swift-policy`, `check-logs`, `check-test-results`,
-`check-swift-boundaries` and `check-python-boundaries`. Result/boundary commands were added in
+`check-swift-boundaries`, `check-python-boundaries`, `check-apple-metadata`, and
+`check-upstream-manifests`. Result/boundary commands were added in
 v0.12.0. See [Swift toolchain policy], [source and log checks](source-and-log-checks.md), and
 [result and boundary checks](result-and-boundary-checks.md) for their opt-in tables and limits.
 Checks run in declared order. Reported failures and per-domain configuration failures do not hide
@@ -69,6 +71,25 @@ Dependency and Python-policy settings share a loader, so either selected check v
 domains' configuration. A selected file/header/safety check still requires its own configuration.
 Automation retains its standalone workflow defaults. External actionlint, hosted auditing and
 version-dependent release validation remain explicit commands, outside aggregate selection.
+
+## Upstream Manifest Settings
+
+`[upstream]` (or `[tool.popo.upstream]`) opts into versioned copied-source governance through
+`check-upstream-manifests`. `manifests` selects distinct required repository-relative JSON files;
+`include` optionally selects copied-file coverage globs. `require-pinned` defaults to true and
+accepts only booleans. Unknown fields, unsafe paths, empty manifest selections, and unmatched
+coverage patterns fail. Explicit check lists/profiles must select the command themselves.
+
+Each v2 manifest records credential-free repository provenance, immutable commit references where
+available, original/adopted SHA-256 values, and accountable review records for intentional changes.
+Unreleased preparation copies require an explicit `require-pinned = false` exception. Relative file
+entries are based on the manifest directory, not the command's working directory.
+
+The validator uses its bundled schema without fetching or rewriting files. Only the direct command
+accepts repeatable `--upstream-source REPOSITORY=PATH` mappings for additional local Git-object
+verification; aggregate checks use the declared-manifest and copied-byte checks. See the [upstream
+governance guide](upstream-manifests.md) for migration, expiry, reporting, trust limits, and
+installed-tool adoption boundaries.
 
 ## Guardrail Parity
 
