@@ -1,0 +1,18 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Dagitali/engineering/main/schemas/upstream-manifest-v2.schema.json",
+  "schemaVersion": 2,
+  "upstream": {
+    "repository": "https://github.com/Dagitali/engineering",
+    "state": "unreleased",
+    "revision": null,
+    "tag": null
+  },
+  "files": [
+    {
+      "path": "src/popo/schemas/upstream-manifest-v2.schema.json",
+      "upstreamPath": "schemas/upstream-manifest-v2.schema.json",
+      "upstreamSha256": "4af3cb489ca27b98675ea507a18b79b125699b833eed2f03cac0954c46f4bcf5",
+      "sha256": "4af3cb489ca27b98675ea507a18b79b125699b833eed2f03cac0954c46f4bcf5"
+    }
+  ]
+}
