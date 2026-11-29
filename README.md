@@ -70,6 +70,9 @@ To get started:
 
 ## Release Status
 
+The next patch candidate is [v0.17.3](docs/releases/v0.17.3.md), prepared for review and local
+validation. It is not tagged or published.
+
 Popo is a pre-1.0 package with alpha development status. Review the [changelog] and [release
 archive] for compatibility changes and release status. The release badge reports Git tags; it does
 not establish successful artifact publication. The [release archive] records historical validation

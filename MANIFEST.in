@@ -6,10 +6,11 @@
 # Preserve local Make includes in source distributions.
 #
 # Responsibilities
-# - Keep source-distribution contributor commands self-contained.
+# - Keep source-distribution contributor commands and release records self-contained.
 #
 # Maintainer Notes
 # - Make tooling belongs in source distributions, not installed runtime packages.
 
 include Makefile
 recursive-include .make *.mk *.json
+recursive-include docs/releases *.md
