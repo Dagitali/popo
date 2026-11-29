@@ -25,6 +25,7 @@ from .checks import (
     swift_policy,
     swift_source,
     test_results,
+    upstream,
 )
 from .config import ConfigurationError, load_config
 from .config.apple_metadata import load_apple_metadata_config
@@ -38,6 +39,7 @@ from .config.source_checks import load_source_check
 from .config.swift_boundaries import load_swift_boundaries_config
 from .config.swift_policy import load_swift_policy_config
 from .config.test_results import load_test_results_config
+from .config.upstream import load_upstream_config
 
 # SECTION: TYPE ALIASES
 
@@ -627,6 +629,44 @@ def _test_results(
     ), 'configured test results passed'
 
 
+def _upstream(
+    args: argparse.Namespace,
+) -> tuple[list[str], str]:
+    """
+    Dispatch configured upstream manifests through the offline validator.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Consumer root, optional nested operation, and explicit Git-source mappings.
+
+    Returns
+    -------
+    tuple[list[str], str]
+        Findings and a success summary that does not claim remote authenticity.
+
+    Raises
+    ------
+    ConfigurationError
+        The selected upstream policy is absent or malformed.
+    OSError, UnicodeError
+        Consumer configuration cannot be read or decoded.
+    """
+    config = load_upstream_config(args.root)
+    operation = getattr(args, 'upstream_operation', 'check')
+    summary = (
+        'upstream schema, provenance, paths, and customization reviews passed'
+        if operation == 'validate'
+        else 'upstream manifests, local checksums, and customization reviews passed'
+    )
+    return upstream.validate(
+        config,
+        sources=getattr(args, 'upstream_source', ()),
+        verify_bytes=operation != 'validate',
+        show_diff=operation == 'diff',
+    ), summary
+
+
 # !SECTION
 
 
@@ -635,6 +675,7 @@ def _test_results(
 
 # Registry of native command handlers.
 NATIVE_HANDLERS: dict[str, Command] = {
+    'check-upstream-manifests': _upstream,
     'check-apple-metadata': _apple_metadata,
     'check-test-results': _test_results,
     'check-swift-boundaries': _swift_boundaries,
