@@ -376,6 +376,21 @@ Use `PY=python3.14` instead when developing with Python 3.14. Make selects the m
 when no virtual environment is active; activation is not required for `make test` or `make check`.
 An explicit `PYTHON` override takes precedence.
 
+The root Makefile configures required local `.make/common.mk`, `.make/python.mk`, and
+`.make/policy.mk` includes. [Dagitali/.make](https://github.com/Dagitali/.make) owns the canonical
+sources; `.make/upstream.json` records selected module hashes and explicitly unreleased provenance
+until a verified tag exists. Refresh and verify copies using its offline `tools/vendor.py` utility.
+Common recipes select project-owned formatting, checks, and builds; the Python module owns safe
+environment setup and tool commands. The policy module dispatches shared documentation, action-pin,
+and opt-in hosted checks through `PROJECT_TOOLS_COMMAND`, which defaults to the selected Python
+interpreter and `PROJECT_TOOLS_MODULE`. `SELF_CHECK_COMMAND` defaults to the selected policy command plus `check-all`, and
+`PRE_COMMIT_CHECK_TARGETS` defaults to `self-check`; both reject empty selections.
+Popo retains `check` as its default, fail-fast source gates,
+and separate artifact layers. `make test-host` explicitly selects only unit/integration paths;
+packaging and installation tests remain opt-in. Make consumes local copies without network access.
+Source distributions include all three fragments so their contributor commands remain usable.
+
+
 Unit tests group checker coverage under `tests/unit/checks/` and configuration coverage under
 `tests/unit/config/`. Independent parameterized scenarios and isolated subprocess fixtures keep
 failures reproducible; see the [test layout] for selection and shared-fixture conventions.

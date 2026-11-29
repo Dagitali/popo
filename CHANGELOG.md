@@ -150,6 +150,13 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+- Centralized self-check and pre-commit Make orchestration with configurable commands and
+  prerequisite lists, preserving defaults and rejecting empty check selections.
+- Shared documentation, action-pin, and opt-in hosted-audit Make targets now use the canonical
+  `.make/policy.mk` include while retaining project-specific command dispatch.
+- Adopt local common/Python Make includes while preserving default checks, interpreter selection,
+  and separate artifact layers; retain Make fragments in source distributions.
+
 ## [0.17.2] - 2026-11-07
 
 ### Changed
