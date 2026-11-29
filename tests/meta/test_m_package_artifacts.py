@@ -67,7 +67,15 @@ class TestPackageArtifacts:
                 roots = {name.split('/')[0] for name in names}
                 assert len(roots) == 1, roots
                 root = roots.pop()
-                assert {f'{root}/pyproject.toml', f'{root}/src/popo/py.typed'} <= names
+                assert {
+                    f'{root}/pyproject.toml',
+                    f'{root}/src/popo/py.typed',
+                    f'{root}/Makefile',
+                    f'{root}/.make/common.mk',
+                    f'{root}/.make/python.mk',
+                    f'{root}/.make/policy.mk',
+                    f'{root}/.make/upstream.json',
+                } <= names
                 member = f'{root}/PKG-INFO'
                 stream = archive.extractfile(member)
                 assert stream is not None
