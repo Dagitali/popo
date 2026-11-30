@@ -6,6 +6,7 @@ Test evidence bindings, fingerprint compatibility, and artifact report rules.
 
 import hashlib
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -205,11 +206,14 @@ def test_fingerprint_v1_bytes(release_consumer: Path, change: str) -> None:
         assert release_evidence.fingerprint(config, require_committed=True)
 
 
-def test_symlink_sources_are_rejected(release_consumer: Path) -> None:
+def test_symlink_sources_are_rejected(
+    release_consumer: Path,
+    symlink: Callable[[Path, Path], None],
+) -> None:
     """Avoid hashing the contents of a linked external source."""
     source = release_consumer / 'Sources/input.txt'
     source.unlink()
-    source.symlink_to(release_consumer / 'pyproject.toml')
+    symlink(source, release_consumer / 'pyproject.toml')
     with pytest.raises(ValueError, match='symlink'):
         release_evidence.fingerprint(
             load_release_config(release_consumer, 'release-evidence'),
@@ -389,11 +393,9 @@ def test_git_and_selection_failures_are_redacted(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Keep raw Git diagnostics and absolute paths out of source reports."""
-    import shutil
-
     from popo.cli import main
 
-    shutil.rmtree(release_consumer / '.git')
+    (release_consumer / '.git').rename(release_consumer / 'git-metadata')
     assert main(['release-source-fingerprint', '--root', str(release_consumer)]) == 1
     output = capsys.readouterr()
     assert str(release_consumer) not in output.out + output.err
