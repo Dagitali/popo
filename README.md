@@ -86,6 +86,8 @@ configured; see the [release policy].
 - [Apple project and resource contracts](docs/apple-contracts.md): configured Xcode relationships,
   source icons/layers, and explicit packaged metadata/privacy agreement, inspected without native
   tools.
+- [Release evidence and artifact reports](docs/release-contracts.md): source-bound records,
+  compatible worktree fingerprints, and offline Apple signing-report contracts.
 - [Upstream manifest governance](docs/upstream-manifests.md): offline schema, provenance, copied-file
   integrity, intentional customization reviews, and optional local immutable-source verification.
 - [Apple release identity](docs/apple-release-identity.md) reporting (added in v0.16.0) with exact

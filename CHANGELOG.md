@@ -159,6 +159,10 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+- Add configurable, read-only release-evidence and Apple artifact-report checks, plus an explicit
+  git-worktree-v1 source-fingerprint command. Preserve source framing and historical records; keep
+  native signature verification, report generation, and publication separate from validation.
+
 ## [0.19.0] - 2026-11-29
 
 ### Added
