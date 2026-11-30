@@ -156,6 +156,11 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+- Add opt-in `check-apple-project` and `check-apple-resources` commands with consumer-owned native
+  project, source artwork, and packaged metadata/privacy contracts. Reuse OpenStep/Swift syntax
+  parsing, bounded confined input handling, standard reports/profiles, and installed-artifact tests;
+  keep native tools, synchronization, and signed/runtime acceptance outside ordinary validation.
+
 ## [0.18.0] - 2026-11-29
 
 ### Added
