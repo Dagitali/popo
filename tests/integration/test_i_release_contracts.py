@@ -5,6 +5,7 @@ Verify public evidence/report CLI selection, redaction, and source binding.
 """
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -107,11 +108,12 @@ def test_explicit_reports_do_not_fall_back(
     release_consumer: Path,
     command: str,
     flag: str,
+    symlink: Callable[[Path, Path], None],
 ) -> None:
     """Do not silently replace a missing or linked explicitly selected input."""
     assert main([command, '--root', str(release_consumer), flag, 'missing.json']) == 1
     link = release_consumer / 'linked.json'
-    link.symlink_to(release_consumer / 'Reports/export.json')
+    symlink(link, release_consumer / 'Reports/export.json')
     assert main([command, '--root', str(release_consumer), flag, 'linked.json']) == 1
 
 
