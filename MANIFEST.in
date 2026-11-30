@@ -16,3 +16,5 @@ recursive-include .make *.mk *.json
 recursive-include docs/releases *.md
 include upstream.json
 include docs/upstream-manifests.md
+include docs/apple-contracts.md
+recursive-include tests *.py
