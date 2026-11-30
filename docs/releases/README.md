@@ -19,6 +19,7 @@ scope, compatibility, validation, rollback, and follow-up details where applicab
 Use the [changelog] for concise change history, the [release playbook] for preparation, and the
 [release policy] for validation and publication safeguards.
 
+- [0.21 Series](#021-series)
 - [0.20 Series](#020-series)
 - [0.19 Series](#019-series)
 - [0.18 Series](#018-series)
@@ -44,6 +45,11 @@ Use the [changelog] for concise change history, the [release playbook] for prepa
   - [Evidence Boundaries](#evidence-boundaries)
   - [Release Operations](#release-operations)
 - [Maintaining the Archive](#maintaining-the-archive)
+
+## 0.21 Series
+
+- [v0.21.0] — 2026-11-30: Configurable Apple CI-policy validation and read-only JSON matrix
+  resolution; released-form record, with tagging and publication separate.
 
 ## 0.20 Series
 
@@ -268,6 +274,7 @@ prepared.
 [v0.2.3]: v0.2.3.md
 [v0.2.4]: v0.2.4.md
 [v0.20.0]: v0.20.0.md
+[v0.21.0]: v0.21.0.md
 [v0.3.0]: v0.3.0.md
 [v0.3.1]: v0.3.1.md
 [v0.3.2]: v0.3.2.md

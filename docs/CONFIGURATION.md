@@ -37,6 +37,7 @@ are resolved against that root. See the [configuration example] for a Python sta
 - [Output and Explanation](#output-and-explanation)
 - [Dependency Settings](#dependency-settings)
 - [Python-Policy Settings](#python-policy-settings)
+- [Apple CI-Policy Settings](#apple-ci-policy-settings)
 - [Swift-Policy Settings](#swift-policy-settings)
 - [Automation Settings](#automation-settings)
 - [File Policy Settings](#file-policy-settings)
@@ -188,6 +189,15 @@ Configuration loading remains separate.
 Every discovered workflow `python-version` declaration is checked. Unresolved supported env/matrix
 references produce an unsupported-version diagnostic even when another declaration is valid.
 Resolution remains text-based and does not model job-local scope or arbitrary expressions.
+
+## Apple CI-Policy Settings
+
+The `apple-ci-policy` domain (added in v0.21.0) requires `policy` and `swift-version-file` paths,
+`generic-selectors`, `simulator-profiles`, and `groups`. Each group specifies `coverage`,
+`generic-selectors`, and `allow-runtime`, with optional `expanded-coverage`. All declarations,
+including inactive variants, must validate. See the [Apple CI guide](apple-ci-policy.md) for the
+strict schema, selection rules, output shape, and staged adoption. The validator joins check
+profiles; `apple-ci-matrix` is a separate JSON reporter without native execution or file writes.
 
 ## Swift-Policy Settings
 

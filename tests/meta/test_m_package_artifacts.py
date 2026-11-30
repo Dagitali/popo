@@ -59,6 +59,8 @@ class TestPackageArtifacts:
                     'popo/checks/apple_resources.py',
                     'popo/config/apple_contracts.py',
                     'popo/config/release_contracts.py',
+                    'popo/config/apple_ci.py',
+                    'popo/checks/apple_ci.py',
                     'popo/checks/release_evidence.py',
                     'popo/checks/apple_artifact.py',
                 } <= names
@@ -83,6 +85,9 @@ class TestPackageArtifacts:
                     f'{root}/docs/upstream-manifests.md',
                     f'{root}/docs/apple-contracts.md',
                     f'{root}/docs/release-contracts.md',
+                    f'{root}/docs/apple-ci-policy.md',
+                    f'{root}/tests/support/apple_ci.py',
+                    f'{root}/tests/e2e/test_e_apple_ci.py',
                     f'{root}/tests/support/release_contracts.py',
                     f'{root}/tests/e2e/test_e_release_contracts.py',
                     f'{root}/tests/support/apple_contracts.py',
