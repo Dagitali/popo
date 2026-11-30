@@ -169,11 +169,11 @@ checks. Signed-export and native orchestration scripts are not moved into these 
 
 ## Adoption and Test Ownership
 
-The first extraction comes from Taiscora's project/resource validators. App names, group paths,
-configuration values, required icon slots, privacy source, and compiled variants remain consumer
-policy. Popo reuses its existing OpenStep/Swift readers rather than publishing private parser APIs.
-Generic unit, malformed-input, CLI, and installed wheel/sdist tests belong with Popo. Consumers
-retain integration tests for their configured contracts and native build/resource behavior.
+App names, group paths, configuration values, required icon slots, privacy source, and compiled
+variants are consumer policy. Popo reuses its existing OpenStep/Swift readers rather than publishing
+private parser APIs. Generic unit, malformed-input, CLI, and installed wheel/sdist tests belong with
+Popo. Consumers retain integration tests for their configured contracts and native build/resource
+behavior.
 
 Stage adoption while preserving the existing immutable policy pin. Test explicit development or
 isolated-artifact invocations separately from ordinary gates; never silently replace a pinned CLI

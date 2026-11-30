@@ -13,7 +13,7 @@ Maintainer Notes
 
 # Release Evidence and Artifact Report Contracts
 
-These opt-in capabilities are new after v0.19.0. They inspect supplied facts without updating
+These opt-in capabilities were introduced in v0.20.0. They inspect supplied facts without updating
 records, generating passing evidence, extracting archives, or running Apple tools. Older pinned CLIs
 cannot run them. Consumer configuration uses `tool.popo` in `pyproject.toml`, or unprefixed tables
 in standalone `popo.toml`, which takes precedence without merging.
