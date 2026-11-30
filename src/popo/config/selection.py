@@ -25,6 +25,7 @@ BASELINE = (
     'check-python-policy',
 )
 OPTIONAL = {
+    'apple-ci-policy': 'check-apple-ci-policy',
     'release-evidence': 'check-release-evidence',
     'apple-artifact': 'check-apple-artifact',
     'upstream': 'check-upstream-manifests',

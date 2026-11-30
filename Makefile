@@ -120,6 +120,10 @@ install: venv ## Install runtime dependencies in the managed environment
 
 ##@ Quality
 
+.PHONY: apple-ci-policy
+apple-ci-policy: ## Validate configured Apple CI policy (consumer roots only)
+	$(PYTHON) -m $(PROJECT_TOOLS_MODULE) check-apple-ci-policy --root "$(or $(CHECK_ROOT),.)"
+
 .PHONY: check-pre-push
 check-pre-push: check ## Run the local pre-push checks
 

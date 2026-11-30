@@ -15,6 +15,7 @@ include Makefile
 recursive-include .make *.mk *.json
 recursive-include docs/releases *.md
 include upstream.json
+include docs/apple-ci-policy.md
 include docs/apple-contracts.md
 include docs/release-contracts.md
 include docs/upstream-manifests.md

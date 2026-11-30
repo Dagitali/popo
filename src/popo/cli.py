@@ -15,8 +15,10 @@ import yaml
 
 from . import __version__, apple_release, coverage, inventory
 from ._commands import NATIVE_HANDLERS, Command
-from .checks import actionlint, hosted, release_evidence
+from .checks import actionlint, apple_ci, hosted, release_evidence
+from .checks._apple_inputs import ContractViolation
 from .config import ConfigurationError
+from .config.apple_ci import load_apple_ci_config
 from .config.hosted import load_hosted_config
 from .config.release_contracts import load_release_config
 from .config.selection import load_plan
@@ -24,6 +26,41 @@ from .reporting import CheckResult, report_results
 from .support import report
 
 # SECTION: PROTECTED FUNCTIONS
+
+
+def _apple_ci_matrix(
+    args: argparse.Namespace,
+) -> int:
+    """
+    Emit validated JSON matrices without environment or native-tool effects.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Consumer root and explicit expanded coverage switch.
+
+    Returns
+    -------
+    int
+        Zero for a JSON document, or one with redacted stderr on input errors.
+        Failed resolution emits no partial stdout document.
+    """
+    try:
+        document = apple_ci.resolve(
+            load_apple_ci_config(args.root),
+            expanded=args.expanded,
+        )
+    except ContractViolation as error:
+        print(f'error: apple-ci-matrix: {error}', file=sys.stderr)
+        return 1
+    except (ConfigurationError, OSError, ValueError, UnicodeError):
+        print(
+            'error: apple-ci-matrix: invalid configuration or declarations',
+            file=sys.stderr,
+        )
+        return 1
+    print(json.dumps(document))
+    return 0
 
 
 def _add_root(
@@ -467,6 +504,13 @@ def create_parser() -> argparse.ArgumentParser:
     evidence.add_argument('--build', type=int)
     evidence.add_argument('--match-source', action='store_true')
     evidence.add_argument('--require-ready', action='store_true')
+    matrix = commands.add_parser(
+        'apple-ci-matrix',
+        help='Resolve Apple CI JSON matrices',
+    )
+    _add_root(matrix)
+    matrix.add_argument('--expanded', action='store_true')
+
     fingerprint = commands.add_parser(
         'release-source-fingerprint',
         help='Report configured worktree source digest',
@@ -586,6 +630,8 @@ def main(
     from check profiles. It reads no Git state and invokes no native tools.
     coverage-summary emits aggregate Markdown or JSON to stdout and redacted
     failures to stderr. It is excluded from check profiles and runs no tools.
+    apple-ci-matrix emits configured JSON versions and matrices without native
+    tools or file writes and is excluded from check profiles.
     audit-github-settings is an explicit network operation, excluded from
     check-all. It prints sanitized text or JSON findings to standard output.
     """
@@ -593,6 +639,8 @@ def main(
     if args.command == 'upstream':
         args.command = f'upstream {args.upstream_operation}'
         args.handler = NATIVE_HANDLERS['check-upstream-manifests']
+    if args.command == 'apple-ci-matrix':
+        return _apple_ci_matrix(args)
     if args.command == 'release-source-fingerprint':
         return _release_fingerprint(args)
     if args.command == 'apple-release-identity':
