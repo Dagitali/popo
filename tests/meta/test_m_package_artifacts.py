@@ -55,6 +55,9 @@ class TestPackageArtifacts:
                     'popo/py.typed',
                     'popo/schemas/upstream-manifest-v2.schema.json',
                     'popo/checks/automation.py',
+                    'popo/checks/apple_project.py',
+                    'popo/checks/apple_resources.py',
+                    'popo/config/apple_contracts.py',
                 } <= names
                 metadata = archive.read(
                     next(n for n in names if n.endswith('/METADATA')),
@@ -75,6 +78,11 @@ class TestPackageArtifacts:
                     f'{root}/pyproject.toml',
                     f'{root}/upstream.json',
                     f'{root}/docs/upstream-manifests.md',
+                    f'{root}/docs/apple-contracts.md',
+                    f'{root}/tests/support/apple_contracts.py',
+                    f'{root}/tests/unit/checks/test_u_apple_contracts.py',
+                    f'{root}/tests/integration/test_i_apple_contracts.py',
+                    f'{root}/tests/e2e/test_e_apple_contracts.py',
                     f'{root}/src/popo/py.typed',
                     f'{root}/Makefile',
                     f'{root}/.make/common.mk',
