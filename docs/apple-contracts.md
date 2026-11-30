@@ -18,7 +18,7 @@ check-apple-resources` validates configured icons and optional packaged app meta
 are offline and read-only: they do not launch Xcode, build/sign apps, boot simulators, fetch
 schemas, or change source and artifact files. They accept `--root` and standard `--format text|json`
 reporting, with zero for success, one for findings/configuration failures, and two for parser
-errors. They introduce optional capabilities after v0.18.0; an older pinned CLI cannot run these
+errors. These optional capabilities were introduced in v0.19.0; an older pinned CLI cannot run these
 commands.
 
 Consumer policy belongs in `[tool.popo.apple-project]` and `[tool.popo.apple-resources]`, or
