@@ -17,6 +17,7 @@ TESTS_ROOT = Path(__file__).parent
 TEST_LAYERS = frozenset({'unit', 'integration', 'meta', 'e2e'})
 
 pytest_plugins = (
+    'tests.support.apple_ci',
     'tests.support.apple_contracts',
     'tests.support.release_contracts',
     'tests.support.upstream',
