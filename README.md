@@ -84,6 +84,8 @@ configured; see the [release policy].
 
 ## Features
 
+- [Apple CI policy and matrices](docs/apple-ci-policy.md) (unreleased): strict declarations,
+  configurable coverage rules, and JSON matrix resolution without native tools.
 - [Apple project and resource contracts](docs/apple-contracts.md): configured Xcode relationships,
   source icons/layers, and explicit packaged metadata/privacy agreement, inspected without native
   tools.

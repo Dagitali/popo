@@ -162,6 +162,11 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+- Add configurable `check-apple-ci-policy` declaration validation and read-only `apple-ci-matrix`
+  JSON resolution, with explicit profiles, runtime aliases, and ordinary/expanded coverage rules.
+  Keep native execution and GitHub output writes outside Popo; add installed-artifact regressions
+  and a reusable adoption guide.
+
 ## [0.20.0] - 2026-11-30
 
 ### Added

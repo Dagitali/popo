@@ -147,6 +147,11 @@ compatibility-preserving framing. Apple artifact checks inspect report claims, n
 Native tools, extraction, report generation, historical/candidate selection, and publication remain
 outside these validators. See the [release-contract guide](docs/release-contracts.md).
 
+Apple CI contracts separate `config/apple_ci.py` selector/group rules from `checks/apple_ci.py`
+declaration validation and pure matrix resolution. The registered check uses standard reporting; the
+standalone JSON command emits resolved versions and matrices. Native execution and GitHub
+environment writes remain caller-owned. See the [Apple CI guide](docs/apple-ci-policy.md).
+
 [workflow map]: CI-CD-WORKFLOWS.md
 [release policy]: CONTRIBUTING.md#release-policy
 [design guidance]: DESIGN.md
