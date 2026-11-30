@@ -363,6 +363,9 @@ def create_parser() -> argparse.ArgumentParser:
         'explain': None,
     }
     help_text = {
+        'check-upstream-manifests': (
+            'Validate upstream provenance, copied bytes, and reviewed customizations'
+        ),
         'check-automation-contracts': (
             'Validate automation using consumer tool.popo.automation settings'
         ),
@@ -382,6 +385,14 @@ def create_parser() -> argparse.ArgumentParser:
             else commands.add_parser(name)
         )
         _add_root(subparser)
+        if name == 'check-upstream-manifests':
+            subparser.add_argument(
+                '--upstream-source',
+                action='append',
+                default=[],
+                metavar='REPOSITORY=PATH',
+                help='Verify original bytes in an explicit local Git checkout',
+            )
         if name != 'check-actionlint':
             subparser.add_argument('--format', choices=('text', 'json'), default='text')
         if name in ('check-all', 'explain'):
@@ -392,6 +403,18 @@ def create_parser() -> argparse.ArgumentParser:
         if handler is not None:
             subparser.set_defaults(handler=handler)
         parsers[name] = subparser
+
+    upstream = commands.add_parser('upstream', help='Read-only upstream governance')
+    operations = upstream.add_subparsers(dest='upstream_operation', required=True)
+    for operation in ('validate', 'status', 'check', 'diff'):
+        subparser = operations.add_parser(operation)
+        _add_root(subparser)
+        subparser.add_argument('--format', choices=('text', 'json'), default='text')
+        subparser.add_argument('--upstream-source', action='append', default=[])
+        subparser.set_defaults(
+            command='upstream ' + operation,
+            handler=NATIVE_HANDLERS['check-upstream-manifests'],
+        )
 
     parsers['check-swift-policy'].add_argument(
         '--compiler-version',
@@ -498,6 +521,9 @@ def main(
     check-all. It prints sanitized text or JSON findings to standard output.
     """
     args = create_parser().parse_args(argv)
+    if args.command == 'upstream':
+        args.command = f'upstream {args.upstream_operation}'
+        args.handler = NATIVE_HANDLERS['check-upstream-manifests']
     if args.command == 'apple-release-identity':
         return _apple_release_identity(args)
     if args.command == 'coverage-summary':

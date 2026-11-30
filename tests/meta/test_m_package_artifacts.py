@@ -53,6 +53,7 @@ class TestPackageArtifacts:
                     'popo/__main__.py',
                     'popo/cli.py',
                     'popo/py.typed',
+                    'popo/schemas/upstream-manifest-v2.schema.json',
                     'popo/checks/automation.py',
                 } <= names
                 metadata = archive.read(
@@ -72,6 +73,8 @@ class TestPackageArtifacts:
                 root = roots.pop()
                 assert {
                     f'{root}/pyproject.toml',
+                    f'{root}/upstream.json',
+                    f'{root}/docs/upstream-manifests.md',
                     f'{root}/src/popo/py.typed',
                     f'{root}/Makefile',
                     f'{root}/.make/common.mk',
@@ -144,6 +147,7 @@ class TestPackageArtifacts:
             if 'extra ==' not in value
         }
         assert {
+            'jsonschema',
             'packaging',
             'pyyaml',
             'tree-sitter',
