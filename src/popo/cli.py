@@ -6,6 +6,7 @@ Command-line interface for popo.
 
 import argparse
 import json
+import subprocess
 import sys
 from pathlib import Path
 from typing import cast
@@ -14,9 +15,10 @@ import yaml
 
 from . import __version__, apple_release, coverage, inventory
 from ._commands import NATIVE_HANDLERS, Command
-from .checks import actionlint, hosted
+from .checks import actionlint, hosted, release_evidence
 from .config import ConfigurationError
 from .config.hosted import load_hosted_config
+from .config.release_contracts import load_release_config
 from .config.selection import load_plan
 from .reporting import CheckResult, report_results
 from .support import report
@@ -240,6 +242,44 @@ def _invoke(
     return CheckResult(args.command, tuple(failures), success)
 
 
+def _release_fingerprint(
+    args: argparse.Namespace,
+) -> int:
+    """
+    Emit a configured worktree fingerprint without updating evidence.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Explicit root, output format, and optional committed-source requirement.
+
+    Returns
+    -------
+    int
+        Zero for a digest or one for redacted configuration/source failures.
+    """
+    try:
+        digest = release_evidence.fingerprint(
+            load_release_config(args.root, 'release-evidence'),
+            require_committed=args.require_committed,
+        )
+    except (
+        ConfigurationError,
+        OSError,
+        ValueError,
+        UnicodeError,
+        subprocess.SubprocessError,
+    ):
+        print(
+            'error: release-source-fingerprint: invalid configuration or sources',
+            file=sys.stderr,
+        )
+        return 1
+    document = {'algorithm': 'git-worktree-v1', 'sourceDigest': digest}
+    print(json.dumps(document) if args.format == 'json' else digest)
+    return 0
+
+
 def _selected_results(
     args: argparse.Namespace,
 ) -> list[CheckResult]:
@@ -416,6 +456,25 @@ def create_parser() -> argparse.ArgumentParser:
             handler=NATIVE_HANDLERS['check-upstream-manifests'],
         )
 
+    for command, option in (
+        ('check-release-evidence', '--record'),
+        ('check-apple-artifact', '--report'),
+    ):
+        parsers[command].add_argument(option, help='Explicit root-relative JSON input')
+        parsers[command].add_argument('--variant')
+    evidence = parsers['check-release-evidence']
+    evidence.add_argument('--version')
+    evidence.add_argument('--build', type=int)
+    evidence.add_argument('--match-source', action='store_true')
+    evidence.add_argument('--require-ready', action='store_true')
+    fingerprint = commands.add_parser(
+        'release-source-fingerprint',
+        help='Report configured worktree source digest',
+    )
+    _add_root(fingerprint)
+    fingerprint.add_argument('--require-committed', action='store_true')
+    fingerprint.add_argument('--format', choices=('text', 'json'), default='text')
+
     parsers['check-apple-resources'].add_argument(
         '--app',
         type=Path,
@@ -534,6 +593,8 @@ def main(
     if args.command == 'upstream':
         args.command = f'upstream {args.upstream_operation}'
         args.handler = NATIVE_HANDLERS['check-upstream-manifests']
+    if args.command == 'release-source-fingerprint':
+        return _release_fingerprint(args)
     if args.command == 'apple-release-identity':
         return _apple_release_identity(args)
     if args.command == 'coverage-summary':

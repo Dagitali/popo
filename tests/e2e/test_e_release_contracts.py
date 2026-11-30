@@ -1,0 +1,74 @@
+"""
+:mod:`tests.e2e.test_e_release_contracts` module.
+
+Exercise release contracts and fingerprinting in isolated wheel/sdist installs.
+"""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from tests.support.installation import Installation
+
+# SECTION: TESTS
+
+
+@pytest.mark.parametrize('module', (False, True))
+@pytest.mark.parametrize(
+    'command',
+    ('check-release-evidence', 'check-apple-artifact', 'release-source-fingerprint'),
+)
+def test_installed_release_contracts(
+    installation: Installation,
+    release_consumer: Path,
+    module: bool,
+    command: str,
+) -> None:
+    """
+    Require packaged runtime modules and public entry points outside the source.
+
+    Parameters
+    ----------
+    installation : Installation
+        Disposable wheel or sdist installation.
+    release_consumer : pathlib.Path
+        Independent reports and committed source selection.
+    module : bool
+        Select the module entry point instead of the console script.
+    command : str
+        Public read-only command to inspect.
+    """
+    args = [command, '--root', str(release_consumer), '--format', 'json']
+    if command == 'check-release-evidence':
+        args += [
+            '--record',
+            'Evidence/candidate.json',
+            '--version',
+            '1.2.0',
+            '--build',
+            '7',
+            '--variant',
+            'local',
+            '--match-source',
+            '--require-ready',
+        ]
+    result = installation.run(*args, module=module)
+    assert result.returncode == 0, result.stdout + result.stderr
+    document = json.loads(result.stdout)
+    if command == 'release-source-fingerprint':
+        assert document['algorithm'] == 'git-worktree-v1'
+        assert len(document['sourceDigest']) == 64
+    else:
+        assert document['passed'] is True
+    (release_consumer / 'Sources/input.txt').write_text('PRIVATE PAYLOAD')
+    (release_consumer / 'Evidence/candidate.json').write_text('PRIVATE PAYLOAD')
+    (release_consumer / 'Reports/export.json').write_text('PRIVATE PAYLOAD')
+    if command == 'release-source-fingerprint':
+        args.append('--require-committed')
+    result = installation.run(*args, module=module)
+    assert result.returncode == 1
+    assert 'PRIVATE PAYLOAD' not in result.stdout + result.stderr
+
+
+# !SECTION
