@@ -70,9 +70,10 @@ To get started:
 
 ## Release Status
 
-The [v0.17.3 record](docs/releases/v0.17.3.md) retains its patch-preparation evidence. Current
-upstream-governance changes are recorded separately under `Unreleased` and require a minor release.
-A local tag or passing checkout does not establish hosted validation or publication.
+[Popo v0.18.0](docs/releases/v0.18.0.md) introduces upstream-manifest governance, updated runtime
+dependencies, and refreshed contributor hooks. Its release notes are documented in released form;
+recorded local checks remain preparation evidence. Tagging, hosted validation, and publication are
+separate operations, and earlier records retain their original evidence.
 
 Popo is a pre-1.0 package with alpha development status. Review the [changelog] and [release
 archive] for compatibility changes and release status. The release badge reports Git tags; it does

@@ -58,10 +58,10 @@ classifiers = [
 ]
 # Runtime dependencies support the CLI; optional groups contain contributor tools.
 dependencies = [
-  "jsonschema>=4.25.1,<5",
-  "packaging>=26.3,<27",
-  "PyYAML>=6.0.3,<7",
-  "tree-sitter>=0.26.0,<0.28",
+  "jsonschema>=4.26.0,<5",
+  "packaging>=26.4,<27",
+  "PyYAML>=6.0.4,<7",
+  "tree-sitter>=0.27.0,<0.28",
   "tree-sitter-swift>=0.7.4,<0.8",
 ]
 
