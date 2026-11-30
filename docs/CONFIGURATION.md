@@ -72,6 +72,10 @@ domains' configuration. A selected file/header/safety check still requires its o
 Automation retains its standalone workflow defaults. External actionlint, hosted auditing and
 version-dependent release validation remain explicit commands, outside aggregate selection.
 
+Apple project and resource checks are separately opt-in through `[tool.popo.apple-project]` and
+`[tool.popo.apple-resources]`. The [Apple contract guide](apple-contracts.md) documents exact
+consumer schemas, explicit artifact inputs, supported encodings, limits, and staged adoption.
+
 ## Upstream Manifest Settings
 
 `[upstream]` (or `[tool.popo.upstream]`) opts into versioned copied-source governance through

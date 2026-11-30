@@ -19,6 +19,7 @@ scope, compatibility, validation, rollback, and follow-up details where applicab
 Use the [changelog] for concise change history, the [release playbook] for preparation, and the
 [release policy] for validation and publication safeguards.
 
+- [0.19 Series](#019-series)
 - [0.18 Series](#018-series)
 - [0.17 Series](#017-series)
 - [0.16 Series](#016-series)
@@ -42,6 +43,12 @@ Use the [changelog] for concise change history, the [release playbook] for prepa
   - [Evidence Boundaries](#evidence-boundaries)
   - [Release Operations](#release-operations)
 - [Maintaining the Archive](#maintaining-the-archive)
+
+## 0.19 Series
+
+- [v0.19.0] — 2026-11-29: Read-only Apple project and resource contracts, consumer-owned
+  configuration, and complete source-distribution test fixtures; released-form record, with tagging
+  and publication separate.
 
 ## 0.18 Series
 
@@ -248,6 +255,7 @@ prepared.
 [v0.17.2]: v0.17.2.md
 [v0.17.3]: v0.17.3.md
 [v0.18.0]: v0.18.0.md
+[v0.19.0]: v0.19.0.md
 [v0.2.0]: v0.2.0.md
 [v0.2.1]: v0.2.1.md
 [v0.2.2]: v0.2.2.md

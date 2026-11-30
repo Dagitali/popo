@@ -15,7 +15,9 @@ from tests.support.files import FileWriter
 
 TESTS_ROOT = Path(__file__).parent
 TEST_LAYERS = frozenset({'unit', 'integration', 'meta', 'e2e'})
+
 pytest_plugins = (
+    'tests.support.apple_contracts',
     'tests.support.upstream',
     'tests.support.python_boundaries',
     'tests.support.toolchains',

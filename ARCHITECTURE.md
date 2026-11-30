@@ -51,6 +51,12 @@ flowchart LR
 
 ## Repository Architecture
 
+Apple project/resource contracts use `config/apple_contracts.py` for strict consumer-owned rules,
+`checks/_apple_inputs.py` for bounded confined inputs, and dedicated project/resource validators.
+They reuse existing OpenStep and Swift syntax readers. Artifact inspection is explicit and
+independently confined; no native tool execution or built-in consumer identity is introduced. See
+[Apple contracts](docs/apple-contracts.md) for scope and staged adoption.
+
 | Component | Source | Responsibility |
 | --- | --- | --- |
 | Entry points | `src/popo/__main__.py`, `src/popo/cli.py` | Parse commands, select roots, dispatch checks, and return statuses |
