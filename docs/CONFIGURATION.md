@@ -310,6 +310,10 @@ Reported check or configuration failures return exit status `1`; successful chec
 Invalid command-line arguments are handled separately by the argument parser. Checks remain
 read-only and do not repair files or change consumer policy automatically.
 
+Release acceptance contracts are opt-in under `[tool.popo.release-evidence]` and
+`[tool.popo.apple-artifact]`. See the [release-contract guide](release-contracts.md) for record
+schemas, exact source fingerprint framing, report inputs, and read-only adoption boundaries.
+
 [automation contracts guide]: ../README.md#automation-contracts
 [configuration example]: ../README.md#configuration
 [file policies]: file-policies.md

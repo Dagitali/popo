@@ -36,6 +36,8 @@ system-level instructions take precedence.
   modules are not a promised consumer API; prefer the public CLI in adoption examples.
 - Keep checks read-only: commands may inspect repositories but must not modify them.
 - Keep generic checking logic separate from any one consumer repository's policy.
+- Keep documentation consumer-neutral. Use fictional examples instead of naming actual adopters;
+  document package contracts rather than individual consumers' pins, status, or migration plans.
 
 ## Agent Operating Model
 

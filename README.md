@@ -70,10 +70,11 @@ To get started:
 
 ## Release Status
 
-[Popo v0.18.0](docs/releases/v0.18.0.md) introduces upstream-manifest governance, updated runtime
-dependencies, and refreshed contributor hooks. Its release notes are documented in released form;
-recorded local checks remain preparation evidence. Tagging, hosted validation, and publication are
-separate operations, and earlier records retain their original evidence.
+[Popo v0.20.0](docs/releases/v0.20.0.md) introduces configurable release-evidence validation,
+compatible source fingerprints, and offline Apple artifact-report contracts. Its release notes are
+documented in released form; recorded local checks remain preparation evidence. Tagging, hosted
+validation, and publication are separate operations, and earlier records retain their original
+evidence.
 
 Popo is a pre-1.0 package with alpha development status. Review the [changelog] and [release
 archive] for compatibility changes and release status. The release badge reports Git tags; it does
@@ -86,6 +87,8 @@ configured; see the [release policy].
 - [Apple project and resource contracts](docs/apple-contracts.md): configured Xcode relationships,
   source icons/layers, and explicit packaged metadata/privacy agreement, inspected without native
   tools.
+- [Release evidence and artifact reports](docs/release-contracts.md): source-bound records,
+  compatible worktree fingerprints, and offline Apple signing-report contracts.
 - [Upstream manifest governance](docs/upstream-manifests.md): offline schema, provenance, copied-file
   integrity, intentional customization reviews, and optional local immutable-source verification.
 - [Apple release identity](docs/apple-release-identity.md) reporting (added in v0.16.0) with exact

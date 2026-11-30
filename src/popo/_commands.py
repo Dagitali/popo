@@ -9,6 +9,7 @@ from collections.abc import Callable
 
 from .checks import (
     actions,
+    apple_artifact,
     apple_metadata,
     apple_project,
     apple_resources,
@@ -22,6 +23,7 @@ from .checks import (
     python_boundaries,
     python_policy,
     python_source,
+    release_evidence,
     safety,
     swift_boundaries,
     swift_policy,
@@ -37,6 +39,7 @@ from .config.files import load_headers_config, load_required_files_config
 from .config.guardrails import load_guardrails_config
 from .config.python_boundaries import load_python_boundaries_config
 from .config.python_policy import load_python_policy_config
+from .config.release_contracts import load_release_config
 from .config.safety import load_safety_config
 from .config.source_checks import load_source_check
 from .config.swift_boundaries import load_swift_boundaries_config
@@ -92,6 +95,34 @@ def _actions(
     if directory is None:
         directory = args.root.resolve() / '.github'
     return actions.validate(directory.resolve()), 'remote actions are immutably pinned'
+
+
+def _apple_artifact(
+    args: argparse.Namespace,
+) -> tuple[list[str], str]:
+    """
+    Dispatch offline artifact report inspection without invoking Apple tools.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Consumer root and optional report/variant selections.
+
+    Returns
+    -------
+    tuple[list[str], str]
+        Redacted findings and success-only report-contract message.
+
+    Raises
+    ------
+    ConfigurationError, OSError, UnicodeError
+        Consumer policy is absent, malformed, or unreadable.
+    """
+    return apple_artifact.validate(
+        load_release_config(args.root, 'apple-artifact'),
+        report=getattr(args, 'report', None),
+        variant=getattr(args, 'variant', None),
+    ), 'configured Apple artifact report contracts passed'
 
 
 def _apple_metadata(
@@ -686,6 +717,38 @@ def _apple_resources(
     ), 'configured Apple resource contracts passed'
 
 
+def _release_evidence(
+    args: argparse.Namespace,
+) -> tuple[list[str], str]:
+    """
+    Dispatch configured source-bound release evidence inspection.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Consumer root and optional explicit record/readiness arguments.
+
+    Returns
+    -------
+    tuple[list[str], str]
+        Redacted findings and success-only message.
+
+    Raises
+    ------
+    ConfigurationError, OSError, UnicodeError
+        Consumer policy is absent, malformed, or unreadable.
+    """
+    return release_evidence.validate(
+        load_release_config(args.root, 'release-evidence'),
+        record=getattr(args, 'record', None),
+        version=getattr(args, 'version', None),
+        build=getattr(args, 'build', None),
+        variant=getattr(args, 'variant', None),
+        match_source=getattr(args, 'match_source', False),
+        require_ready=getattr(args, 'require_ready', False),
+    ), 'configured release evidence contracts passed'
+
+
 def _upstream(
     args: argparse.Namespace,
 ) -> tuple[list[str], str]:
@@ -732,6 +795,8 @@ def _upstream(
 
 # Registry of native command handlers.
 NATIVE_HANDLERS: dict[str, Command] = {
+    'check-release-evidence': _release_evidence,
+    'check-apple-artifact': _apple_artifact,
     'check-upstream-manifests': _upstream,
     'check-apple-metadata': _apple_metadata,
     'check-apple-project': _apple_project,

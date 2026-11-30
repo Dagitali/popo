@@ -141,6 +141,12 @@ contracts and copied bytes, and `_upstream_sources.py` explicit local Git-object
 `upstream.json`. Validation never fetches or synchronizes files. See the [capability
 guide](docs/upstream-manifests.md) for trust and migration boundaries.
 
+Release contracts separate consumer acceptance policy from native execution. Evidence validation
+reads supplied records; explicit fingerprint requests inspect configured Git/worktree inputs using
+compatibility-preserving framing. Apple artifact checks inspect report claims, not signature truth.
+Native tools, extraction, report generation, historical/candidate selection, and publication remain
+outside these validators. See the [release-contract guide](docs/release-contracts.md).
+
 [workflow map]: CI-CD-WORKFLOWS.md
 [release policy]: CONTRIBUTING.md#release-policy
 [design guidance]: DESIGN.md
