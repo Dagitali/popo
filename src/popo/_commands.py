@@ -10,6 +10,8 @@ from collections.abc import Callable
 from .checks import (
     actions,
     apple_metadata,
+    apple_project,
+    apple_resources,
     automation,
     changelog,
     dependencies,
@@ -28,6 +30,7 @@ from .checks import (
     upstream,
 )
 from .config import ConfigurationError, load_config
+from .config.apple_contracts import load_contract_config
 from .config.apple_metadata import load_apple_metadata_config
 from .config.automation import load_automation_config
 from .config.files import load_headers_config, load_required_files_config
@@ -629,6 +632,60 @@ def _test_results(
     ), 'configured test results passed'
 
 
+def _apple_project(
+    args: argparse.Namespace,
+) -> tuple[list[str], str]:
+    """
+    Validate explicit Xcode project, scheme, and plan contracts.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Consumer root selected by the public parser or aggregate dispatcher.
+
+    Returns
+    -------
+    tuple[list[str], str]
+        Read-only findings and the successful contract summary.
+
+    Raises
+    ------
+    ConfigurationError, OSError, UnicodeError
+        Consumer policy is missing, malformed, unsafe, or unreadable.
+    """
+    return apple_project.validate(
+        load_contract_config(args.root, 'apple-project'),
+    ), 'configured Apple project contracts passed'
+
+
+def _apple_resources(
+    args: argparse.Namespace,
+) -> tuple[list[str], str]:
+    """
+    Validate selected Apple assets and optional explicit app metadata.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Root and optional artifact/variant, absent for aggregate execution.
+
+    Returns
+    -------
+    tuple[list[str], str]
+        Read-only findings and the successful inspection summary.
+
+    Raises
+    ------
+    ConfigurationError, OSError, UnicodeError
+        Consumer policy is missing, malformed, unsafe, or unreadable.
+    """
+    return apple_resources.validate(
+        load_contract_config(args.root, 'apple-resources'),
+        app=getattr(args, 'app', None),
+        variant=getattr(args, 'variant', None),
+    ), 'configured Apple resource contracts passed'
+
+
 def _upstream(
     args: argparse.Namespace,
 ) -> tuple[list[str], str]:
@@ -677,6 +734,8 @@ def _upstream(
 NATIVE_HANDLERS: dict[str, Command] = {
     'check-upstream-manifests': _upstream,
     'check-apple-metadata': _apple_metadata,
+    'check-apple-project': _apple_project,
+    'check-apple-resources': _apple_resources,
     'check-test-results': _test_results,
     'check-swift-boundaries': _swift_boundaries,
     'check-python-boundaries': _python_boundaries,

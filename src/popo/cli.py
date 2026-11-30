@@ -416,6 +416,16 @@ def create_parser() -> argparse.ArgumentParser:
             handler=NATIVE_HANDLERS['check-upstream-manifests'],
         )
 
+    parsers['check-apple-resources'].add_argument(
+        '--app',
+        type=Path,
+        help='Explicit app directory; never discovered or built',
+    )
+    parsers['check-apple-resources'].add_argument(
+        '--variant',
+        help='Configured packaged-metadata variant to require',
+    )
+
     parsers['check-swift-policy'].add_argument(
         '--compiler-version',
         help='Explicit observed Swift compiler version (never inferred)',

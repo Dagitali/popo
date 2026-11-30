@@ -27,6 +27,8 @@ BASELINE = (
 OPTIONAL = {
     'upstream': 'check-upstream-manifests',
     'apple-metadata': 'check-apple-metadata',
+    'apple-project': 'check-apple-project',
+    'apple-resources': 'check-apple-resources',
     'test-results': 'check-test-results',
     'python-boundaries': 'check-python-boundaries',
     'swift-boundaries': 'check-swift-boundaries',
