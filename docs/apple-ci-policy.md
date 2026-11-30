@@ -13,10 +13,10 @@ Maintainer Notes
 
 # Apple CI Policy and Matrices
 
-This unreleased capability provides `check-apple-ci-policy` and `apple-ci-matrix`. Neither command
-invokes Apple tools, starts simulators, downloads runtimes, modifies files, nor writes GitHub
-environment outputs. Validation works on non-Apple hosts. It checks declarations, not whether the
-requested Xcode, devices, or runtimes exist on a runner.
+Added in v0.21.0, this capability provides `check-apple-ci-policy` and `apple-ci-matrix`. Neither
+command invokes Apple tools, starts simulators, downloads runtimes, modifies files, nor writes
+GitHub environment outputs. Validation works on non-Apple hosts. It checks declarations, not whether
+the requested Xcode, devices, or runtimes exist on a runner.
 
 ## Configuration
 

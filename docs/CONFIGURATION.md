@@ -192,7 +192,7 @@ Resolution remains text-based and does not model job-local scope or arbitrary ex
 
 ## Apple CI-Policy Settings
 
-The unreleased `apple-ci-policy` domain requires `policy` and `swift-version-file` paths,
+The `apple-ci-policy` domain (added in v0.21.0) requires `policy` and `swift-version-file` paths,
 `generic-selectors`, `simulator-profiles`, and `groups`. Each group specifies `coverage`,
 `generic-selectors`, and `allow-runtime`, with optional `expanded-coverage`. All declarations,
 including inactive variants, must validate. See the [Apple CI guide](apple-ci-policy.md) for the
