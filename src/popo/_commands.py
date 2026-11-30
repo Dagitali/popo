@@ -10,6 +10,7 @@ from collections.abc import Callable
 from .checks import (
     actions,
     apple_artifact,
+    apple_ci,
     apple_metadata,
     apple_project,
     apple_resources,
@@ -32,6 +33,7 @@ from .checks import (
     upstream,
 )
 from .config import ConfigurationError, load_config
+from .config.apple_ci import load_apple_ci_config
 from .config.apple_contracts import load_contract_config
 from .config.apple_metadata import load_apple_metadata_config
 from .config.automation import load_automation_config
@@ -125,6 +127,34 @@ def _apple_artifact(
     ), 'configured Apple artifact report contracts passed'
 
 
+def _apple_ci(
+    args: argparse.Namespace,
+) -> tuple[list[str], str]:
+    """
+    Dispatch read-only CI policy validation through the shared registry.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Consumer root selected by the check parser.
+
+    Returns
+    -------
+    tuple[list[str], str]
+        Redacted findings and a success-only declaration validation message.
+
+    Raises
+    ------
+    ConfigurationError
+        Consumer rules cannot be loaded or fail schema/reference validation.
+    OSError
+        The supplied repository root cannot be resolved.
+    """
+    return apple_ci.validate(
+        load_apple_ci_config(args.root),
+    ), 'configured Apple CI policy passed'
+
+
 def _apple_metadata(
     args: argparse.Namespace,
 ) -> tuple[list[str], str]:
@@ -153,6 +183,60 @@ def _apple_metadata(
         apple_metadata.validate(args.root, policy.rules, policy.coverage),
         'configured Apple metadata passed',
     )
+
+
+def _apple_project(
+    args: argparse.Namespace,
+) -> tuple[list[str], str]:
+    """
+    Validate explicit Xcode project, scheme, and plan contracts.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Consumer root selected by the public parser or aggregate dispatcher.
+
+    Returns
+    -------
+    tuple[list[str], str]
+        Read-only findings and the successful contract summary.
+
+    Raises
+    ------
+    ConfigurationError, OSError, UnicodeError
+        Consumer policy is missing, malformed, unsafe, or unreadable.
+    """
+    return apple_project.validate(
+        load_contract_config(args.root, 'apple-project'),
+    ), 'configured Apple project contracts passed'
+
+
+def _apple_resources(
+    args: argparse.Namespace,
+) -> tuple[list[str], str]:
+    """
+    Validate selected Apple assets and optional explicit app metadata.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Root and optional artifact/variant, absent for aggregate execution.
+
+    Returns
+    -------
+    tuple[list[str], str]
+        Read-only findings and the successful inspection summary.
+
+    Raises
+    ------
+    ConfigurationError, OSError, UnicodeError
+        Consumer policy is missing, malformed, unsafe, or unreadable.
+    """
+    return apple_resources.validate(
+        load_contract_config(args.root, 'apple-resources'),
+        app=getattr(args, 'app', None),
+        variant=getattr(args, 'variant', None),
+    ), 'configured Apple resource contracts passed'
 
 
 def _automation(
@@ -480,6 +564,38 @@ def _python_source(
     return python_source.validate(config), 'configured Python source checks passed'
 
 
+def _release_evidence(
+    args: argparse.Namespace,
+) -> tuple[list[str], str]:
+    """
+    Dispatch configured source-bound release evidence inspection.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Consumer root and optional explicit record/readiness arguments.
+
+    Returns
+    -------
+    tuple[list[str], str]
+        Redacted findings and success-only message.
+
+    Raises
+    ------
+    ConfigurationError, OSError, UnicodeError
+        Consumer policy is absent, malformed, or unreadable.
+    """
+    return release_evidence.validate(
+        load_release_config(args.root, 'release-evidence'),
+        record=getattr(args, 'record', None),
+        version=getattr(args, 'version', None),
+        build=getattr(args, 'build', None),
+        variant=getattr(args, 'variant', None),
+        match_source=getattr(args, 'match_source', False),
+        require_ready=getattr(args, 'require_ready', False),
+    ), 'configured release evidence contracts passed'
+
+
 def _required_files(
     args: argparse.Namespace,
 ) -> tuple[list[str], str]:
@@ -663,92 +779,6 @@ def _test_results(
     ), 'configured test results passed'
 
 
-def _apple_project(
-    args: argparse.Namespace,
-) -> tuple[list[str], str]:
-    """
-    Validate explicit Xcode project, scheme, and plan contracts.
-
-    Parameters
-    ----------
-    args : argparse.Namespace
-        Consumer root selected by the public parser or aggregate dispatcher.
-
-    Returns
-    -------
-    tuple[list[str], str]
-        Read-only findings and the successful contract summary.
-
-    Raises
-    ------
-    ConfigurationError, OSError, UnicodeError
-        Consumer policy is missing, malformed, unsafe, or unreadable.
-    """
-    return apple_project.validate(
-        load_contract_config(args.root, 'apple-project'),
-    ), 'configured Apple project contracts passed'
-
-
-def _apple_resources(
-    args: argparse.Namespace,
-) -> tuple[list[str], str]:
-    """
-    Validate selected Apple assets and optional explicit app metadata.
-
-    Parameters
-    ----------
-    args : argparse.Namespace
-        Root and optional artifact/variant, absent for aggregate execution.
-
-    Returns
-    -------
-    tuple[list[str], str]
-        Read-only findings and the successful inspection summary.
-
-    Raises
-    ------
-    ConfigurationError, OSError, UnicodeError
-        Consumer policy is missing, malformed, unsafe, or unreadable.
-    """
-    return apple_resources.validate(
-        load_contract_config(args.root, 'apple-resources'),
-        app=getattr(args, 'app', None),
-        variant=getattr(args, 'variant', None),
-    ), 'configured Apple resource contracts passed'
-
-
-def _release_evidence(
-    args: argparse.Namespace,
-) -> tuple[list[str], str]:
-    """
-    Dispatch configured source-bound release evidence inspection.
-
-    Parameters
-    ----------
-    args : argparse.Namespace
-        Consumer root and optional explicit record/readiness arguments.
-
-    Returns
-    -------
-    tuple[list[str], str]
-        Redacted findings and success-only message.
-
-    Raises
-    ------
-    ConfigurationError, OSError, UnicodeError
-        Consumer policy is absent, malformed, or unreadable.
-    """
-    return release_evidence.validate(
-        load_release_config(args.root, 'release-evidence'),
-        record=getattr(args, 'record', None),
-        version=getattr(args, 'version', None),
-        build=getattr(args, 'build', None),
-        variant=getattr(args, 'variant', None),
-        match_source=getattr(args, 'match_source', False),
-        require_ready=getattr(args, 'require_ready', False),
-    ), 'configured release evidence contracts passed'
-
-
 def _upstream(
     args: argparse.Namespace,
 ) -> tuple[list[str], str]:
@@ -795,6 +825,7 @@ def _upstream(
 
 # Registry of native command handlers.
 NATIVE_HANDLERS: dict[str, Command] = {
+    'check-apple-ci-policy': _apple_ci,
     'check-release-evidence': _release_evidence,
     'check-apple-artifact': _apple_artifact,
     'check-upstream-manifests': _upstream,
