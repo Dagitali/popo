@@ -17,6 +17,7 @@ recursive-include docs/releases *.md
 include upstream.json
 include docs/apple-ci-policy.md
 include docs/apple-contracts.md
+include docs/apple-simulators.md
 include docs/release-contracts.md
 include docs/upstream-manifests.md
 recursive-include tests *.py
