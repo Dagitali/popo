@@ -76,7 +76,7 @@ never rewrites a historical fingerprint to match changes.
 
 ## Draft Reports
 
-The unreleased `release-evidence-draft` reporter constructs schema-v3 JSON from the existing
+The `release-evidence-draft` reporter (added in v0.23.0) constructs schema-v3 JSON from the existing
 `release-evidence` configuration. All identity inputs are explicit:
 
 ```sh

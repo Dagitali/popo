@@ -19,6 +19,7 @@ scope, compatibility, validation, rollback, and follow-up details where applicab
 Use the [changelog] for concise change history, the [release playbook] for preparation, and the
 [release policy] for validation and publication safeguards.
 
+- [0.23 Series](#023-series)
 - [0.22 Series](#022-series)
 - [0.21 Series](#021-series)
 - [0.20 Series](#020-series)
@@ -46,6 +47,11 @@ Use the [changelog] for concise change history, the [release playbook] for prepa
   - [Evidence Boundaries](#evidence-boundaries)
   - [Release Operations](#release-operations)
 - [Maintaining the Archive](#maintaining-the-archive)
+
+## 0.23 Series
+
+- [v0.23.0] — 2026-12-01: Read-only release-evidence draft JSON, explicit release inputs, and
+  configured gate applicability; released-form record, with tagging and publication separate.
 
 ## 0.22 Series
 
@@ -283,6 +289,7 @@ prepared.
 [v0.20.0]: v0.20.0.md
 [v0.21.0]: v0.21.0.md
 [v0.22.0]: v0.22.0.md
+[v0.23.0]: v0.23.0.md
 [v0.3.0]: v0.3.0.md
 [v0.3.1]: v0.3.1.md
 [v0.3.2]: v0.3.2.md
