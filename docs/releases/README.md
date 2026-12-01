@@ -19,6 +19,7 @@ scope, compatibility, validation, rollback, and follow-up details where applicab
 Use the [changelog] for concise change history, the [release playbook] for preparation, and the
 [release policy] for validation and publication safeguards.
 
+- [0.24 Series](#024-series)
 - [0.23 Series](#023-series)
 - [0.22 Series](#022-series)
 - [0.21 Series](#021-series)
@@ -47,6 +48,12 @@ Use the [changelog] for concise change history, the [release playbook] for prepa
   - [Evidence Boundaries](#evidence-boundaries)
   - [Release Operations](#release-operations)
 - [Maintaining the Archive](#maintaining-the-archive)
+
+## 0.24 Series
+
+- [v0.24.0] — 2026-12-01: Captured Apple artifact reports, explicit verification claims, narrow
+  in-memory policy overrides, and bounded plist/JSON inputs; released-form record, with tagging and
+  publication separate.
 
 ## 0.23 Series
 
@@ -290,6 +297,7 @@ prepared.
 [v0.21.0]: v0.21.0.md
 [v0.22.0]: v0.22.0.md
 [v0.23.0]: v0.23.0.md
+[v0.24.0]: v0.24.0.md
 [v0.3.0]: v0.3.0.md
 [v0.3.1]: v0.3.1.md
 [v0.3.2]: v0.3.2.md
