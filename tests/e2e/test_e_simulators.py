@@ -20,7 +20,7 @@ from tests.support.installation import Installation
 def test_installed_simulator_selection(
     installation: Installation,
     simulator_consumer: Path,
-    simulator_inventory: dict[str, Any],
+    qualified_simulator_inventory: dict[str, Any],
     module: bool,
     kind: str,
 ) -> None:
@@ -29,7 +29,7 @@ def test_installed_simulator_selection(
     status.
     """
     source = simulator_consumer / 'inventory.json'
-    source.write_text(json.dumps(simulator_inventory))
+    source.write_text(json.dumps(qualified_simulator_inventory))
     args = [
         'apple-simulator-select',
         '--root',
@@ -45,6 +45,8 @@ def test_installed_simulator_selection(
     assert result.returncode == 0, result.stdout + result.stderr
     document = json.loads(result.stdout)
     assert document['name'] == 'Phone Max'
+    assert document['runtime'].endswith('-iPhone19-4')
+    assert document['os'] == '26.10'
     assert 'PRIVATE' not in result.stdout
     source.write_text('PRIVATE BAD INVENTORY')
     result = installation.run(*args, module=module)
