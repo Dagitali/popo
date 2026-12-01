@@ -193,11 +193,12 @@ Resolution remains text-based and does not model job-local scope or arbitrary ex
 
 ## Apple Simulator Settings
 
-The unreleased `apple-simulators.profiles.NAME` tables configure platform, runtime bounds, literal
-name matching, and explicit runtime ordering for `apple-simulator-select`. Unknown settings fail;
-there are no built-in device profiles. See the [simulator guide](apple-simulators.md) for the strict
-input contract, device/type outputs, empty-lookup behavior, and adoption boundary. The command reads
-supplied inventory data and is not an aggregate repository check or a native preparation tool.
+The `apple-simulators.profiles.NAME` tables (added in v0.22.0) configure platform, runtime bounds,
+literal name matching, and explicit runtime ordering for `apple-simulator-select`. Unknown settings
+fail; there are no built-in device profiles. See the [simulator guide](apple-simulators.md) for the
+strict input contract, device/type outputs, empty-lookup behavior, and adoption boundary. The
+command reads supplied inventory data and is not an aggregate repository check or a native
+preparation tool.
 
 ## Apple CI-Policy Settings
 
