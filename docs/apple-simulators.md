@@ -13,10 +13,10 @@ Maintainer Notes
 
 # Apple Simulator Inventory Selection
 
-The unreleased `apple-simulator-select` command selects from supplied CoreSimulator JSON. It runs on
-non-Apple hosts and never invokes native tools, discovers devices, downloads runtimes, creates
-simulators, boots devices, or writes files. Inventory availability is a claim in the supplied data,
-not proof of current readiness.
+The `apple-simulator-select` command (added in v0.22.0) selects from supplied CoreSimulator JSON. It
+runs on non-Apple hosts and never invokes native tools, discovers devices, downloads runtimes,
+creates simulators, boots devices, or writes files. Inventory availability is a claim in the
+supplied data, not proof of current readiness.
 
 - [Configuration](#configuration)
 - [Input and Output](#input-and-output)
