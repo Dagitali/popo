@@ -18,6 +18,10 @@ from .config.swift_policy import VERSION_PATTERN, parse_version
 
 
 MAX_INPUT_BYTES = 8 * 1024 * 1024
+RUNTIME_RELEASE = re.compile(
+    r'(?P<version>[0-9]+-[0-9]+(?:-[0-9]+)?)'
+    r'(?:-[A-Za-z]+[1-9][0-9]*-(?:0|[1-9][0-9]*))?',
+)
 TYPE_ID = re.compile(r'com\.apple\.CoreSimulator\.SimDeviceType\.[A-Za-z0-9_.-]+')
 
 
@@ -44,11 +48,14 @@ def _runtime(
     identifier: str,
     platform: str,
 ) -> tuple[str, tuple[int, int, int]] | None:
-    """Parse only the requested platform's numeric runtime identifier."""
+    """Parse a release and optional hardware qualifier for the requested platform."""
     prefix = f'com.apple.CoreSimulator.SimRuntime.{platform}-'
     if not identifier.startswith(prefix):
         return None
-    version = identifier.removeprefix(prefix).replace('-', '.')
+    match = RUNTIME_RELEASE.fullmatch(identifier.removeprefix(prefix))
+    checked(match is not None, 'malformed simulator runtime identifier')
+    assert match is not None
+    version = match['version'].replace('-', '.')
     checked(
         VERSION_PATTERN.fullmatch(version) is not None,
         'malformed simulator runtime identifier',
@@ -205,6 +212,7 @@ def select(
     Two-component requests include all patches of exactly that minor;
     three-component requests match exactly. Duplicate device IDs fail even
     when names differ. Unrelated platform entries are not selection inputs.
+    Unavailable devices may reference removed runtimes without metadata.
     Availability is an inventory claim, not a live readiness check.
     """
     checked(kind in ('device', 'device-type'), 'unknown selection kind')
@@ -244,8 +252,6 @@ def select(
         checked(isinstance(items, list), 'runtime entries must be arrays')
         version_text, version = runtime
         metadata = runtimes.get(identifier) if runtimes is not None else None
-        if kind == 'device' and runtimes is not None:
-            checked(metadata is not None, 'device runtime metadata is missing')
         runtime_available = metadata is None or metadata['isAvailable']
         for item in items:
             checked(
@@ -265,6 +271,10 @@ def select(
                     'device availability must be boolean',
                 )
                 available = item['isAvailable']
+                checked(
+                    runtimes is None or metadata is not None or not available,
+                    'device runtime metadata is missing',
+                )
                 normalized = identity.lower()
             else:
                 checked(TYPE_ID.fullmatch(identity), 'invalid device type identifier')

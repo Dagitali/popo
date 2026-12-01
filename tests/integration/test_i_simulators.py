@@ -79,7 +79,7 @@ def test_empty_and_invalid_are_distinct(
 @pytest.mark.parametrize('kind', ['device', 'device-type'])
 def test_readonly_cli(
     simulator_consumer: Path,
-    simulator_inventory: dict[str, Any],
+    qualified_simulator_inventory: dict[str, Any],
     stdin: bool,
     kind: str,
     monkeypatch: pytest.MonkeyPatch,
@@ -87,7 +87,7 @@ def test_readonly_cli(
 ) -> None:
     """Read supplied JSON without native executables or environment writes."""
     source = simulator_consumer / 'inventory.json'
-    source.write_text(json.dumps(simulator_inventory))
+    source.write_text(json.dumps(qualified_simulator_inventory))
     monkeypatch.setenv('PATH', '')
     monkeypatch.setenv('GITHUB_OUTPUT', str(simulator_consumer / 'outputs'))
     if stdin:
@@ -110,6 +110,8 @@ def test_readonly_cli(
     assert main(args) == 0
     document = json.loads(capsys.readouterr().out)
     assert document['kind'] == kind
+    assert document['runtime'].endswith('-iPhone19-4')
+    assert document['os'] == '26.10'
     assert 'PRIVATE' not in json.dumps(document)
     assert snapshot_files(simulator_consumer) == before
 
