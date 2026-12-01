@@ -129,9 +129,9 @@ updated.
 
 ## Captured Artifact Reports
 
-The unreleased `apple-artifact-report` command constructs and validates schema-v1 JSON from captured
-Info.plist, entitlements, and codesign detail files. It starts no native tools and does not verify
-signatures. Invoke it only after independently verifying the exact selected artifact:
+The `apple-artifact-report` command (added in v0.24.0) constructs and validates schema-v1 JSON from
+captured Info.plist, entitlements, and codesign detail files. It starts no native tools and does not
+verify signatures. Invoke it only after independently verifying the exact selected artifact:
 
 ```sh
 popo apple-artifact-report --root . --input-root captured \

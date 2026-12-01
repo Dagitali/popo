@@ -70,9 +70,9 @@ To get started:
 
 ## Release Status
 
-[Popo v0.23.0](docs/releases/v0.23.0.md) introduces read-only release-evidence draft reporting
-from explicit release inputs and configured gate applicability. Its release notes are documented in
-released form; recorded local checks remain preparation evidence. Tagging, hosted validation, and
+[Popo v0.24.0](docs/releases/v0.24.0.md) introduces read-only captured Apple artifact reports with
+explicit verification claims and narrow in-memory policy overrides. Its release notes are documented
+in released form; recorded local checks remain preparation evidence. Tagging, hosted validation, and
 publication are separate operations, and earlier records retain their original evidence.
 
 Popo is a pre-1.0 package with alpha development status. Review the [changelog] and [release
@@ -93,9 +93,9 @@ configured; see the [release policy].
   tools.
 - [Release evidence and artifact reports](docs/release-contracts.md): source-bound records,
   compatible worktree fingerprints, and offline Apple signing-report contracts. A read-only draft
-  reporter (added in v0.23.0) emits configured pending evidence without creating files. An
-  unreleased captured-artifact reporter normalizes supplied plists/signing claims with explicit
-  policy overrides.
+  reporter (added in v0.23.0) emits configured pending evidence without creating files. A
+  captured-artifact reporter (added in v0.24.0) normalizes supplied plists/signing claims with
+  explicit policy overrides.
 - [Upstream manifest governance](docs/upstream-manifests.md): offline schema, provenance, copied-file
   integrity, intentional customization reviews, and optional local immutable-source verification.
 - [Apple release identity](docs/apple-release-identity.md) reporting (added in v0.16.0) with exact
