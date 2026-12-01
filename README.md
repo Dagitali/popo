@@ -70,10 +70,11 @@ To get started:
 
 ## Release Status
 
-[Popo v0.24.0](docs/releases/v0.24.0.md) introduces read-only captured Apple artifact reports with
-explicit verification claims and narrow in-memory policy overrides. Its release notes are documented
-in released form; recorded local checks remain preparation evidence. Tagging, hosted validation, and
-publication are separate operations, and earlier records retain their original evidence.
+[Popo v0.24.1](docs/releases/v0.24.1.md) fixes offline simulator selection for hardware-qualified
+runtime identifiers and unavailable devices referencing removed runtimes. Its release notes are
+documented in released form; recorded local checks remain preparation evidence. Tagging, hosted
+validation, and publication are separate operations, and earlier records retain their original
+evidence.
 
 Popo is a pre-1.0 package with alpha development status. Review the [changelog] and [release
 archive] for compatibility changes and release status. The release badge reports Git tags; it does
