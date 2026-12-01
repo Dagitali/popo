@@ -13,7 +13,7 @@ from typing import cast
 
 import yaml
 
-from . import __version__, apple_release, coverage, inventory, simulators
+from . import __version__, apple_release, coverage, inventory, release_draft, simulators
 from ._commands import NATIVE_HANDLERS, Command
 from .checks import actionlint, apple_ci, hosted, release_evidence
 from .checks._apple_inputs import ContractViolation, read_bytes
@@ -107,7 +107,14 @@ def _apple_release_identity(
     """
     try:
         result = apple_release.read_identity(args.root, args.tag)
-    except (OSError, ValueError, KeyError, TypeError, RecursionError, OverflowError):
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        TypeError,
+        RecursionError,
+        OverflowError,
+    ):
         print(
             'error: apple-release-identity: invalid configuration or release metadata',
             file=sys.stderr,
@@ -205,7 +212,10 @@ def _coverage_summary(
             args.zero_total,
         )
     except (OSError, UnicodeError):
-        print('error: coverage-summary: cannot read coverage input', file=sys.stderr)
+        print(
+            'error: coverage-summary: cannot read coverage input',
+            file=sys.stderr,
+        )
         return 1
     except ValueError as error:
         print(f'error: coverage-summary: {error}', file=sys.stderr)
@@ -331,6 +341,40 @@ def _invoke(
     return CheckResult(args.command, tuple(failures), success)
 
 
+def _release_evidence_draft(
+    args: argparse.Namespace,
+) -> int:
+    """
+    Emit pending draft JSON without inspecting sources or stored records.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Root and explicitly required version, build, variant, and digest.
+
+    Returns
+    -------
+    int
+        Zero with validated JSON or one with value-redacted stderr only.
+    """
+    try:
+        document = release_draft.draft(
+            load_release_config(args.root, 'release-evidence'),
+            version=args.version,
+            build=args.build,
+            variant=args.variant,
+            source_digest=args.source_digest,
+        )
+    except (ConfigurationError, OSError, ValueError, TypeError, KeyError):
+        print(
+            'error: release-evidence-draft: invalid configuration or draft inputs',
+            file=sys.stderr,
+        )
+        return 1
+    print(json.dumps(document, allow_nan=False))
+    return 0
+
+
 def _release_fingerprint(
     args: argparse.Namespace,
 ) -> int:
@@ -340,7 +384,8 @@ def _release_fingerprint(
     Parameters
     ----------
     args : argparse.Namespace
-        Explicit root, output format, and optional committed-source requirement.
+        Explicit root and output format, plus an optional committed-source
+        requirement.
 
     Returns
     -------
@@ -454,7 +499,7 @@ def _source_inventory(
 # SECTION: FUNCTIONS
 
 
-def create_parser() -> argparse.ArgumentParser:
+def create_parser() -> argparse.ArgumentParser:  # pylint: disable=too-many-locals,too-many-statements
     """
     Create the complete command-line parser.
 
@@ -476,7 +521,9 @@ def create_parser() -> argparse.ArgumentParser:
     --automation-directory paths are interpreted relative to the working
     directory when dispatched, independently of --root.
     """
-    parser = argparse.ArgumentParser(description='Command-line interface for popo.')
+    parser = argparse.ArgumentParser(
+        description='Command-line interface for popo.',
+    )
     parser.add_argument(
         '--version',
         action='version',
@@ -504,7 +551,9 @@ def create_parser() -> argparse.ArgumentParser:
         'check-actionlint': (
             'Run actionlint with temporary self-reference compatibility'
         ),
-        'audit-github-settings': 'Explicit read-only hosted drift audit (requires gh)',
+        'audit-github-settings': (
+            'Explicit read-only hosted drift audit (requires gh)'
+        ),
     }
     parsers: dict[str, argparse.ArgumentParser] = {}
     for name, handler in handlers.items():
@@ -582,6 +631,15 @@ def create_parser() -> argparse.ArgumentParser:
     _add_root(matrix)
     matrix.add_argument('--expanded', action='store_true')
 
+    draft = commands.add_parser(
+        'release-evidence-draft',
+        help='Emit pending evidence JSON from explicit inputs and configured policy',
+    )
+    _add_root(draft)
+    draft.add_argument('--version', required=True)
+    draft.add_argument('--build', type=int, required=True)
+    draft.add_argument('--variant', required=True)
+    draft.add_argument('--source-digest', required=True)
     fingerprint = commands.add_parser(
         'release-source-fingerprint',
         help='Report configured worktree source digest',
@@ -697,6 +755,8 @@ def main(
     the external linter's streams and exact returned exit status.
     source-inventory emits committed evidence, not check-result JSON. Failures
     print only diagnostics to stderr; generation is excluded from profiles.
+    release-evidence-draft emits pending JSON from explicit inputs and policy,
+    without writing evidence or checking source truth; excluded from profiles.
     apple-release-identity emits selected version/build fields and is excluded
     from check profiles. It reads no Git state and invokes no native tools.
     coverage-summary emits aggregate Markdown or JSON to stdout and redacted
@@ -716,6 +776,8 @@ def main(
         return _apple_simulator_select(args)
     if args.command == 'apple-ci-matrix':
         return _apple_ci_matrix(args)
+    if args.command == 'release-evidence-draft':
+        return _release_evidence_draft(args)
     if args.command == 'release-source-fingerprint':
         return _release_fingerprint(args)
     if args.command == 'apple-release-identity':
