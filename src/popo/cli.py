@@ -13,7 +13,15 @@ from typing import cast
 
 import yaml
 
-from . import __version__, apple_release, coverage, inventory, release_draft, simulators
+from . import (
+    __version__,
+    apple_release,
+    artifact_report,
+    coverage,
+    inventory,
+    release_draft,
+    simulators,
+)
 from ._commands import NATIVE_HANDLERS, Command
 from .checks import actionlint, apple_ci, hosted, release_evidence
 from .checks._apple_inputs import ContractViolation, read_bytes
@@ -51,6 +59,46 @@ def _add_root(
         default=Path.cwd(),
         help='Repository root (default: current directory)',
     )
+
+
+def _apple_artifact_report(args: argparse.Namespace) -> int:
+    """
+    Emit validated supplied artifact claims without invoking native tools.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Policy/input roots, captured files, verification claim, and overrides.
+
+    Returns
+    -------
+    int
+        Zero with JSON or one with trusted/redacted stderr and empty stdout.
+    """
+    try:
+        document = artifact_report.compose(
+            load_release_config(args.root, 'apple-artifact'),
+            args.input_root or args.root,
+            info=args.info,
+            entitlements=args.entitlements,
+            signature_details=args.signature_details,
+            variant=args.variant,
+            signature_verified=args.signature_verified,
+            bundle_id=args.bundle_id,
+            team=args.team,
+            cloud_container=args.cloud_container,
+        )
+    except ContractViolation as error:
+        print(f'error: apple-artifact-report: {error}', file=sys.stderr)
+        return 1
+    except (OSError, ValueError, TypeError, KeyError, RecursionError, OverflowError):
+        print(
+            'error: apple-artifact-report: invalid configuration or captured inputs',
+            file=sys.stderr,
+        )
+        return 1
+    print(json.dumps(document, allow_nan=False))
+    return 0
 
 
 def _apple_ci_matrix(
@@ -631,6 +679,22 @@ def create_parser() -> argparse.ArgumentParser:  # pylint: disable=too-many-loca
     _add_root(matrix)
     matrix.add_argument('--expanded', action='store_true')
 
+    artifact = commands.add_parser(
+        'apple-artifact-report',
+        help='Normalize and validate supplied signing claims; never verify signatures',
+    )
+    _add_root(artifact)
+    artifact.add_argument('--input-root', type=Path)
+    for option in ('info', 'entitlements', 'signature-details', 'variant'):
+        artifact.add_argument('--' + option, required=True)
+    artifact.add_argument(
+        '--signature-verified',
+        action='store_true',
+        required=True,
+        help='Explicit caller claim of successful native verification',
+    )
+    for option in ('bundle-id', 'team', 'cloud-container'):
+        artifact.add_argument('--' + option)
     draft = commands.add_parser(
         'release-evidence-draft',
         help='Emit pending evidence JSON from explicit inputs and configured policy',
@@ -755,6 +819,8 @@ def main(
     the external linter's streams and exact returned exit status.
     source-inventory emits committed evidence, not check-result JSON. Failures
     print only diagnostics to stderr; generation is excluded from profiles.
+    apple-artifact-report emits validated supplied claims without native
+    verification, file writes, or aggregate-profile participation.
     release-evidence-draft emits pending JSON from explicit inputs and policy,
     without writing evidence or checking source truth; excluded from profiles.
     apple-release-identity emits selected version/build fields and is excluded
@@ -776,6 +842,8 @@ def main(
         return _apple_simulator_select(args)
     if args.command == 'apple-ci-matrix':
         return _apple_ci_matrix(args)
+    if args.command == 'apple-artifact-report':
+        return _apple_artifact_report(args)
     if args.command == 'release-evidence-draft':
         return _release_evidence_draft(args)
     if args.command == 'release-source-fingerprint':

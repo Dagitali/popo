@@ -168,6 +168,10 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+- Add read-only `apple-artifact-report` normalization of captured plist/signature observations with
+  explicit verification claims and narrow in-memory identity overrides; retain strict inputs,
+  redacted failures, caller-owned native verification, and installed-package regression coverage.
+
 ## [0.23.0] - 2026-12-01
 
 ### Added

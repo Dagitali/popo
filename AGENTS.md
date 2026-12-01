@@ -35,6 +35,8 @@ system-level instructions take precedence.
 - Preserve the `src/` layout and intentional package-root `__all__` exports. Internal checker
   modules are not a promised consumer API; prefer the public CLI in adoption examples.
 - Keep checks read-only: commands may inspect repositories but must not modify them.
+- Keep captured artifact reports distinct from independently verified signatures; require an
+  explicit caller verification claim and never infer success from detail logs.
 - Keep generic checking logic separate from any one consumer repository's policy.
 - Keep documentation consumer-neutral. Use fictional examples instead of naming actual adopters;
   document package contracts rather than individual consumers' pins, status, or migration plans.
