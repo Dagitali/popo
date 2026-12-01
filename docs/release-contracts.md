@@ -19,6 +19,7 @@ cannot run them. Consumer configuration uses `tool.popo` in `pyproject.toml`, or
 in standalone `popo.toml`, which takes precedence without merging.
 
 - [Release Evidence](#release-evidence)
+- [Draft Reports](#draft-reports)
 - [Source Fingerprints](#source-fingerprints)
 - [Apple Artifact Reports](#apple-artifact-reports)
 - [Selection and Reporting](#selection-and-reporting)
@@ -69,9 +70,36 @@ popo check-release-evidence --root . --record Evidence/candidate.json \
 
 `--require-ready` requires one explicit record, expected version/build, expected variant, and
 `--match-source`. It also rejects changes in configured source selections. This is an evidence
-contract check, not release authorization. Historical/candidate selection, missing-record draft
-generation, current-build lookup, report export, and overwrite protection remain the consumer
-wrapper's responsibility. The validator never rewrites a historical fingerprint to match changes.
+contract check, not release authorization. Historical/candidate selection, current-build lookup,
+report export, and overwrite protection remain the consumer wrapper's responsibility. The validator
+never rewrites a historical fingerprint to match changes.
+
+## Draft Reports
+
+The unreleased `release-evidence-draft` reporter constructs schema-v3 JSON from the existing
+`release-evidence` configuration. All identity inputs are explicit:
+
+```sh
+popo release-evidence-draft --root . --version 1.2.0 --build 7 \
+  --variant local --source-digest "$SOURCE_DIGEST"
+```
+
+The command emits one JSON document to stdout. Applicable gates start pending; only gates exempted
+by the selected configured variant become `not_applicable`. Notes describe configuration rather than
+infer local storage, synchronization, or other deployment semantics. No gate is passed, no artifact
+or timestamp is invented, and even an entirely exempt draft is not a ready release.
+
+The version must have three numeric components, the build must be positive, and the digest must be
+64 lowercase hexadecimal characters. The supplied digest is a claim, not proof of current source
+state; obtain it separately through `release-source-fingerprint` and validate source binding when
+required. Variant selection has no implicit default. Identity metadata and gate policy use existing
+standalone/embedded configuration precedence, without merging.
+
+This reporter reads policy only; it does not invoke Git or native tools, inspect existing evidence,
+select candidates/history, create files, overwrite reports, or publish. It is excluded from
+aggregate checks and profiles. Success exits zero; invalid configuration or draft values exit one
+with empty stdout and redacted stderr; missing/invalid arguments exit two. Callers retain explicit
+file creation and overwrite protection. Native artifact-report generation remains outside Popo.
 
 ## Source Fingerprints
 

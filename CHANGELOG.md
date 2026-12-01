@@ -166,6 +166,10 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+- Add read-only `release-evidence-draft` JSON reporting from explicit release inputs and configured
+  identity, gates, and variant applicability; retain pending status, redacted failures, and
+  caller-owned file creation without native tools or source-state claims.
+
 ## [0.22.0] - 2026-12-01
 
 ### Added
