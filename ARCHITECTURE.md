@@ -152,6 +152,12 @@ declaration validation and pure matrix resolution. The registered check uses sta
 standalone JSON command emits resolved versions and matrices. Native execution and GitHub
 environment writes remain caller-owned. See the [Apple CI guide](docs/apple-ci-policy.md).
 
+Offline simulator selection separates `config/apple_simulators.py` profile loading from the pure
+`simulators.py` engine and standalone CLI input/output. Inputs are supplied JSON, with no native
+inventory discovery, subprocesses, or mutation. Installed-device and supported-type selection share
+consumer matching rules; empty lookup results remain distinct from malformed inputs. See the
+[simulator guide](docs/apple-simulators.md).
+
 [workflow map]: CI-CD-WORKFLOWS.md
 [release policy]: CONTRIBUTING.md#release-policy
 [design guidance]: DESIGN.md

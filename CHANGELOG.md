@@ -164,6 +164,11 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+- Add read-only `apple-simulator-select` for captured device and supported-type inventories,
+  configurable literal profiles, numeric runtime ranges/order, bounded inputs, filtered metadata,
+  explicit empty lookups, and redacted diagnostics. Keep native preparation and booting outside
+  Popo; cover source and installed commands and document staged adoption.
+
 ## [0.21.0] - 2026-11-30
 
 ### Added
