@@ -5,6 +5,7 @@ Provide disposable consumer records, source repositories, and artifact reports.
 """
 
 import json
+import plistlib
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -175,6 +176,30 @@ def git(
 
 
 # SECTION: FIXTURES
+
+
+@pytest.fixture(name='artifact_inputs')
+def artifact_inputs_fixture(release_consumer: Path) -> Path:
+    """
+    Capture synthetic plist and signature observations without native tools.
+
+    Parameters
+    ----------
+    release_consumer : pathlib.Path
+        Disposable configured root shared with the report tests.
+
+    Returns
+    -------
+    pathlib.Path
+        Explicit input directory with three ordinary captured files.
+    """
+    root = release_consumer / 'Captured'
+    root.mkdir()
+    report = artifact()
+    (root / 'Info.plist').write_bytes(plistlib.dumps(report['info']))
+    (root / 'entitlements.plist').write_bytes(plistlib.dumps(report['entitlements']))
+    (root / 'signature.txt').write_text('TeamIdentifier=ABCDEFGHIJ\n')
+    return root
 
 
 @pytest.fixture(name='release_consumer')
