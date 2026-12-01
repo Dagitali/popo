@@ -51,6 +51,29 @@ runtime-order = "latest"
 # SECTION: FIXTURES
 
 
+@pytest.fixture(name='qualified_simulator_inventory')
+def qualified_simulator_inventory_fixture(
+    simulator_inventory: dict[str, Any],
+) -> dict[str, Any]:
+    """Include a hardware-specific runtime alongside ordinary releases."""
+    base = 'com.apple.CoreSimulator.SimRuntime.iOS-26-10'
+    identifier = base + '-iPhone19-4'
+    simulator_inventory['devices'][identifier] = simulator_inventory['devices'].pop(
+        base,
+    )
+    for runtime in simulator_inventory['runtimes']:
+        if runtime['identifier'] == base:
+            runtime['identifier'] = identifier
+    simulator_inventory['devices']['com.apple.CoreSimulator.SimRuntime.iOS-25-0'] = [
+        {
+            'name': 'Phone Removed Runtime',
+            'udid': '00000000-0000-0000-0000-000000000099',
+            'isAvailable': False,
+        },
+    ]
+    return simulator_inventory
+
+
 @pytest.fixture(name='simulator_consumer')
 def simulator_consumer_fixture(
     tmp_path: Path,

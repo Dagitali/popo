@@ -18,9 +18,14 @@ from popo.simulators import MAX_INPUT_BYTES, decode_inventory, select
 
 
 @pytest.mark.parametrize('profile', ['large', 'compat'])
+@pytest.mark.parametrize(
+    'suffixes',
+    [('', '-0'), ('', '-iPhone19-4'), ('-0-iPhone19-4', '-iPhone19-4')],
+)
 def test_equivalent_runtime_type_ties_are_explicit(
     simulator_consumer: Path,
     profile: str,
+    suffixes: tuple[str, str],
 ) -> None:
     """
     Do not let equivalent runtime spellings make type choice order-dependent.
@@ -29,7 +34,7 @@ def test_equivalent_runtime_type_ties_are_explicit(
     values = [
         {
             'identifier': identifier + suffix,
-            'version': '26.2' + suffix.replace('-', '.'),
+            'version': '26.2' + suffix.partition('-iPhone')[0].replace('-', '.'),
             'isAvailable': True,
             'supportedDeviceTypes': [
                 {
@@ -38,13 +43,14 @@ def test_equivalent_runtime_type_ties_are_explicit(
                 },
             ],
         }
-        for suffix in ('', '-0')
+        for suffix in suffixes
     ]
     rules = load_simulator_profiles(simulator_consumer)
     first = select({'runtimes': values}, rules, profile, kind='device-type')
     values.reverse()
     assert select({'runtimes': values}, rules, profile, kind='device-type') == first
-    assert first is not None and first['runtime'] == identifier
+    assert first is not None
+    assert first['runtime'] == min(value['identifier'] for value in values)
 
 
 def test_finite_json_numbers_and_overflow() -> None:
@@ -52,6 +58,61 @@ def test_finite_json_numbers_and_overflow() -> None:
     assert decode_inventory(b'{"value": 0.5}') == {'value': 0.5}
     with pytest.raises(ValueError):
         decode_inventory(b'{"value": 1e999}')
+
+
+@pytest.mark.parametrize('kind', ['device', 'device-type'])
+def test_hardware_qualified_runtime(
+    simulator_consumer: Path,
+    qualified_simulator_inventory: dict[str, Any],
+    kind: Literal['device', 'device-type'],
+) -> None:
+    """Select by the OS release while retaining the full native runtime identity."""
+    profiles = load_simulator_profiles(simulator_consumer)
+    result = select(
+        qualified_simulator_inventory,
+        profiles,
+        'large',
+        os_version='26.10',
+        kind=kind,
+    )
+    assert result is not None
+    assert (
+        result['runtime'] == 'com.apple.CoreSimulator.SimRuntime.iOS-26-10-iPhone19-4'
+    )
+    assert result['os'] == '26.10'
+    assert result['name'] == 'Phone Max'
+    assert (
+        select(
+            qualified_simulator_inventory,
+            profiles,
+            'large',
+            os_version='26.2',
+            kind=kind,
+        )
+        is None
+    )
+    qualified_simulator_inventory['runtimes'].reverse()
+    assert (
+        select(
+            qualified_simulator_inventory,
+            profiles,
+            'large',
+            os_version='26.10',
+            kind=kind,
+        )
+        == result
+    )
+    if kind == 'device':
+        del qualified_simulator_inventory['runtimes']
+        assert (
+            select(
+                qualified_simulator_inventory,
+                profiles,
+                'large',
+                os_version='26.10',
+            )
+            == result
+        )
 
 
 @pytest.mark.parametrize(
@@ -220,6 +281,35 @@ def test_invalid_selector(
         )
 
 
+@pytest.mark.parametrize(
+    'suffix',
+    [
+        '-x',
+        '-iPhone',
+        '-iPhone19',
+        '-iPhone19-4-extra',
+        '-iPhone019-4',
+        '-iPhone19-04',
+        '-iPhone19-4\n',
+        '-iPhone19-4/PRIVATE',
+        '-0-0-0',
+    ],
+)
+def test_malformed_runtime_qualifiers(
+    simulator_consumer: Path,
+    suffix: str,
+) -> None:
+    """Reject arbitrary suffixes instead of ignoring a partially parsed identifier."""
+    inventory = {
+        'devices': {'com.apple.CoreSimulator.SimRuntime.iOS-26-2' + suffix: []},
+    }
+    with pytest.raises(
+        ValueError,
+        match=r'(malformed simulator runtime identifier|invalid runtime key)',
+    ):
+        select(inventory, load_simulator_profiles(simulator_consumer), 'large')
+
+
 def test_minor_request_intersects_patch_floor(
     simulator_consumer: Path,
     simulator_inventory: dict[str, Any],
@@ -298,6 +388,55 @@ def test_numeric_selection(
     assert result['platform'] == 'iOS' and result['kind'] == 'device'
     assert 'dataPath' not in result
     assert simulator_inventory == before
+
+
+@pytest.mark.parametrize('kind', ['device', 'device-type'])
+def test_qualified_runtime_version_mismatch(
+    simulator_consumer: Path,
+    qualified_simulator_inventory: dict[str, Any],
+    kind: Literal['device', 'device-type'],
+) -> None:
+    """A hardware suffix never bypasses identifier/version consistency checks."""
+    for runtime in qualified_simulator_inventory['runtimes']:
+        if runtime['identifier'].endswith('-iPhone19-4'):
+            runtime['version'] = '26.11'
+    with pytest.raises(ValueError, match='runtime version differs'):
+        select(
+            qualified_simulator_inventory,
+            load_simulator_profiles(simulator_consumer),
+            'large',
+            kind=kind,
+        )
+
+
+@pytest.mark.parametrize(
+    'state',
+    ['unavailable', 'available', 'malformed', 'duplicate'],
+)
+def test_removed_runtime_devices(
+    simulator_consumer: Path,
+    qualified_simulator_inventory: dict[str, Any],
+    state: str,
+) -> None:
+    """Ignore removed runtimes only for valid, explicitly unavailable devices."""
+    stale = qualified_simulator_inventory['devices'][
+        'com.apple.CoreSimulator.SimRuntime.iOS-25-0'
+    ][0]
+    if state == 'available':
+        stale['isAvailable'] = True
+    elif state == 'malformed':
+        stale['isAvailable'] = 0
+    elif state == 'duplicate':
+        stale['udid'] = qualified_simulator_inventory['devices'][
+            'com.apple.CoreSimulator.SimRuntime.iOS-26-2'
+        ][0]['udid']
+    profiles = load_simulator_profiles(simulator_consumer)
+    if state == 'unavailable':
+        result = select(qualified_simulator_inventory, profiles, 'large')
+        assert result is not None and result['name'] == 'Phone Max'
+    else:
+        with pytest.raises(ValueError):
+            select(qualified_simulator_inventory, profiles, 'large')
 
 
 def test_standalone_precedence(

@@ -74,8 +74,16 @@ duplicate keys, non-finite numbers, and numeric overflow. There is no implicit i
 Device selection accepts a `devices` object keyed by CoreSimulator runtime identifiers. Relevant
 entries require nonblank names, canonical hyphenated UUIDs, and boolean `isAvailable` values. If a
 `runtimes` array is supplied, each relevant device runtime must have consistent identifier/version
-metadata and boolean availability. Unavailable devices or runtimes do not match. Duplicate device
-UUIDs fail, including case variants. Unrelated platform entries are not interpreted as candidates.
+metadata and boolean availability. Valid, explicitly unavailable devices may reference removed
+runtimes absent from that array; available devices still require matching metadata. Unavailable
+devices or runtimes do not match. Duplicate device UUIDs fail, including case variants. Unrelated
+platform entries are not interpreted as candidates.
+
+Runtime identifiers may include a hardware qualifier, such as `iOS-26-2-iPhone19-4`. Selection
+compares only the numeric release (`26.2`) and preserves the full identifier in output and metadata
+lookups. Qualifiers contain an alphabetic hardware family, a positive model number, and a numeric
+variant; arbitrary suffixes remain invalid. Supplied version metadata must still agree with the
+release in the identifier. Qualified and ordinary runtimes remain distinct inventory identities.
 
 `--kind device-type` reads available `runtimes` and their `supportedDeviceTypes` arrays. Types
 require names and CoreSimulator device-type identifiers. Duplicate identifiers within one runtime

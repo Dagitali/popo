@@ -170,6 +170,11 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+- Accept hardware-qualified CoreSimulator runtime identifiers in offline device/type selection;
+  preserve their full identities, numeric OS matching, metadata consistency, and strict rejection of
+  malformed input. Allow valid, explicitly unavailable devices to reference removed runtimes without
+  metadata, while rejecting available devices with missing metadata.
+
 ## [0.24.0] - 2026-12-01
 
 ### Added
