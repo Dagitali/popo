@@ -62,6 +62,7 @@ class TestPackageArtifacts:
                     'popo/config/apple_ci.py',
                     'popo/config/apple_simulators.py',
                     'popo/simulators.py',
+                    'popo/release_draft.py',
                     'popo/checks/apple_ci.py',
                     'popo/checks/release_evidence.py',
                     'popo/checks/apple_artifact.py',
