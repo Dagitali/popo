@@ -15,9 +15,46 @@ from tests.support.installation import Installation
 
 
 @pytest.mark.parametrize('module', (False, True))
+def test_installed_draft(
+    installation: Installation,
+    release_consumer: Path,
+    module: bool,
+) -> None:
+    """Expose pending drafts through both installed artifact entry points."""
+    args = [
+        'release-evidence-draft',
+        '--root',
+        str(release_consumer),
+        '--version',
+        '1.2.0',
+        '--build',
+        '7',
+        '--variant',
+        'cloud',
+        '--source-digest',
+        'b' * 64,
+    ]
+    result = installation.run(*args, module=module)
+    assert result.returncode == 0, result.stderr
+    record = json.loads(result.stdout)
+    assert record['schemaVersion'] == 3
+    assert record['status'] == 'draft'
+    assert all(gate['status'] == 'pending' for gate in record['evidence'].values())
+    args[-1] = 'PRIVATE invalid digest'
+    result = installation.run(*args, module=module)
+    assert result.returncode == 1
+    assert result.stdout == ''
+    assert 'PRIVATE' not in result.stderr
+
+
+@pytest.mark.parametrize('module', (False, True))
 @pytest.mark.parametrize(
     'command',
-    ('check-release-evidence', 'check-apple-artifact', 'release-source-fingerprint'),
+    (
+        'check-release-evidence',
+        'check-apple-artifact',
+        'release-source-fingerprint',
+    ),
 )
 def test_installed_release_contracts(
     installation: Installation,
@@ -26,7 +63,8 @@ def test_installed_release_contracts(
     command: str,
 ) -> None:
     """
-    Require packaged runtime modules and public entry points outside the source.
+    Require packaged runtime modules and public entry points outside the
+    source.
 
     Parameters
     ----------
@@ -62,7 +100,8 @@ def test_installed_release_contracts(
     else:
         assert document['passed'] is True
     (release_consumer / 'Sources/input.txt').write_text('PRIVATE PAYLOAD')
-    (release_consumer / 'Evidence/candidate.json').write_text('PRIVATE PAYLOAD')
+    evidence = release_consumer / 'Evidence/candidate.json'
+    evidence.write_text('PRIVATE PAYLOAD')
     (release_consumer / 'Reports/export.json').write_text('PRIVATE PAYLOAD')
     if command == 'release-source-fingerprint':
         args.append('--require-committed')

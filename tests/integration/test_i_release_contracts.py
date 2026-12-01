@@ -5,6 +5,7 @@ Verify public evidence/report CLI selection, redaction, and source binding.
 """
 
 import json
+import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
@@ -171,6 +172,69 @@ def test_cli_usage_exits_two(command: str, arguments: list[str]) -> None:
     with pytest.raises(SystemExit) as result:
         main([command, *arguments])
     assert result.value.code == 2
+
+
+@pytest.mark.parametrize('standalone', (False, True))
+def test_draft_cli_is_readonly(
+    release_consumer: Path,
+    capsys: pytest.CaptureFixture[str],
+    standalone: bool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Emit draft JSON without Git, native tools, or stored-record reads."""
+
+    def forbidden(*args: object, **kwargs: object) -> None:
+        """Reject any attempted Git or native process invocation."""
+        pytest.fail('Draft reporting must not start subprocesses')
+
+    monkeypatch.setattr(subprocess, 'run', forbidden)
+    monkeypatch.setattr(subprocess, 'check_output', forbidden)
+    if standalone:
+        policy = (release_consumer / 'pyproject.toml').read_text()
+        (release_consumer / 'popo.toml').write_text(
+            policy.replace('[tool.popo]\n', '').replace('tool.popo.', ''),
+        )
+        (release_consumer / 'pyproject.toml').write_text('PRIVATE invalid TOML')
+    (release_consumer / 'Evidence/candidate.json').write_text('PRIVATE invalid record')
+    before = snapshot_files(release_consumer)
+    args = [
+        'release-evidence-draft',
+        '--root',
+        str(release_consumer),
+        '--version',
+        '1.2.0',
+        '--build',
+        '7',
+        '--variant',
+        'local',
+        '--source-digest',
+        'a' * 64,
+    ]
+    assert main(args) == 0
+    output = capsys.readouterr()
+    record = json.loads(output.out)
+    assert record['status'] == 'draft'
+    assert record['evidence']['sync']['status'] == 'not_applicable'
+    assert record['evidence']['build']['status'] == 'pending'
+    assert output.err == ''
+    args[-1] = 'PRIVATE invalid digest'
+    assert main(args) == 1
+    output = capsys.readouterr()
+    assert output.out == ''
+    assert 'PRIVATE' not in output.err
+    assert str(release_consumer) not in output.err
+    assert snapshot_files(release_consumer) == before
+
+
+def test_draft_requires_explicit_inputs(
+    release_consumer: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Reject incomplete arguments as usage errors without a report."""
+    with pytest.raises(SystemExit) as error:
+        main(['release-evidence-draft', '--root', str(release_consumer)])
+    assert error.value.code == 2
+    assert capsys.readouterr().out == ''
 
 
 # !SECTION
