@@ -18,6 +18,11 @@ command invokes Apple tools, starts simulators, downloads runtimes, modifies fil
 GitHub environment outputs. Validation works on non-Apple hosts. It checks declarations, not whether
 the requested Xcode, devices, or runtimes exist on a runner.
 
+- [Configuration](#configuration)
+- [Validation Rules](#validation-rules)
+- [Commands and Output](#commands-and-output)
+- [Staged Adoption](#staged-adoption)
+
 ## Configuration
 
 Use standalone `popo.toml` or embedded `[tool.popo]` settings. Standalone configuration takes

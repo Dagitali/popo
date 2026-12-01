@@ -70,10 +70,10 @@ To get started:
 
 ## Release Status
 
-[Popo v0.21.0](docs/releases/v0.21.0.md) introduces configurable Apple CI-policy validation and
-read-only JSON matrix resolution. Its release notes are documented in released form; recorded local
-checks remain preparation evidence. Tagging, hosted validation, and publication are separate
-operations, and earlier records retain their original evidence.
+[Popo v0.22.0](docs/releases/v0.22.0.md) introduces read-only simulator inventory selection with
+configurable profiles and numeric runtime rules. Its release notes are documented in released form;
+recorded local checks remain preparation evidence. Tagging, hosted validation, and publication are
+separate operations, and earlier records retain their original evidence.
 
 Popo is a pre-1.0 package with alpha development status. Review the [changelog] and [release
 archive] for compatibility changes and release status. The release badge reports Git tags; it does
@@ -83,6 +83,9 @@ configured; see the [release policy].
 
 ## Features
 
+- [Offline simulator inventory selection](docs/apple-simulators.md) (added in v0.22.0): configurable
+  device/type profiles, numeric runtime selection, and read-only JSON reporting without native
+  tools.
 - [Apple CI policy and matrices](docs/apple-ci-policy.md) (added in v0.21.0): strict declarations,
   configurable coverage rules, and JSON matrix resolution without native tools.
 - [Apple project and resource contracts](docs/apple-contracts.md): configured Xcode relationships,
