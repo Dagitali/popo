@@ -1,0 +1,220 @@
+"""
+:mod:`tests.integration.test_i_simulators` module.
+
+Exercise offline inventory CLI output, privacy, confinement, and exit codes.
+"""
+
+import io
+import json
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from popo.cli import main
+from tests.support.files import snapshot_files
+
+# SECTION: TESTS
+
+
+@pytest.mark.parametrize('contents', [b'PRIVATE!', b'\xff'])
+def test_bad_configuration(
+    simulator_consumer: Path,
+    contents: bytes,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Keep malformed configuration contents and paths out of diagnostics."""
+    (simulator_consumer / 'pyproject.toml').write_bytes(contents)
+    assert (
+        main(
+            [
+                'apple-simulator-select',
+                '--root',
+                str(simulator_consumer),
+                '--profile',
+                'compact',
+                '--inventory',
+                'missing.json',
+            ],
+        )
+        == 1
+    )
+    result = capsys.readouterr()
+    assert result.out == '' and 'PRIVATE' not in result.err
+    assert str(simulator_consumer) not in result.err
+
+
+@pytest.mark.parametrize('allow_empty', [False, True])
+def test_empty_and_invalid_are_distinct(
+    simulator_consumer: Path,
+    capsys: pytest.CaptureFixture[str],
+    allow_empty: bool,
+) -> None:
+    """Permit explicit empty lookup without accepting malformed inventories."""
+    source = simulator_consumer / 'inventory.json'
+    source.write_text('{"devices": {}}')
+    args = [
+        'apple-simulator-select',
+        '--root',
+        str(simulator_consumer),
+        '--inventory',
+        'inventory.json',
+        '--profile',
+        'compact',
+    ]
+    if allow_empty:
+        args.append('--allow-empty')
+    assert main(args) == (0 if allow_empty else 1)
+    output = capsys.readouterr()
+    assert output.out == ('null\n' if allow_empty else '')
+    source.write_text('PRIVATE SENSITIVE INVENTORY')
+    assert main(args) == 1
+    output = capsys.readouterr()
+    assert output.out == '' and 'PRIVATE' not in output.err
+    assert str(simulator_consumer) not in output.err
+
+
+@pytest.mark.parametrize('stdin', [False, True])
+@pytest.mark.parametrize('kind', ['device', 'device-type'])
+def test_readonly_cli(
+    simulator_consumer: Path,
+    simulator_inventory: dict[str, Any],
+    stdin: bool,
+    kind: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Read supplied JSON without native executables or environment writes."""
+    source = simulator_consumer / 'inventory.json'
+    source.write_text(json.dumps(simulator_inventory))
+    monkeypatch.setenv('PATH', '')
+    monkeypatch.setenv('GITHUB_OUTPUT', str(simulator_consumer / 'outputs'))
+    if stdin:
+        monkeypatch.setattr(
+            'sys.stdin',
+            io.TextIOWrapper(io.BytesIO(source.read_bytes())),
+        )
+    before = snapshot_files(simulator_consumer)
+    args = [
+        'apple-simulator-select',
+        '--root',
+        str(simulator_consumer),
+        '--inventory',
+        '-' if stdin else 'inventory.json',
+        '--profile',
+        'large',
+        '--kind',
+        kind,
+    ]
+    assert main(args) == 0
+    document = json.loads(capsys.readouterr().out)
+    assert document['kind'] == kind
+    assert 'PRIVATE' not in json.dumps(document)
+    assert snapshot_files(simulator_consumer) == before
+
+
+def test_stdin_has_the_same_size_limit(
+    simulator_consumer: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Bound stdin before parsing or exposing a partial selected result."""
+    monkeypatch.setattr(
+        'sys.stdin',
+        io.TextIOWrapper(io.BytesIO(b'x' * (8 * 1024 * 1024 + 1))),
+    )
+    assert (
+        main(
+            [
+                'apple-simulator-select',
+                '--root',
+                str(simulator_consumer),
+                '--profile',
+                'compact',
+                '--inventory',
+                '-',
+                '--allow-empty',
+            ],
+        )
+        == 1
+    )
+    assert capsys.readouterr().out == ''
+
+
+def test_symlinked_inventory_is_rejected(
+    simulator_consumer: Path,
+    symlink: Callable[[Path, Path], None],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Keep file-based inventory reads confined without following symlinks."""
+    target = simulator_consumer / 'real.json'
+    target.write_text('{"devices": {}}')
+    link = simulator_consumer / 'inventory.json'
+    symlink(link, target)
+    assert (
+        main(
+            [
+                'apple-simulator-select',
+                '--root',
+                str(simulator_consumer),
+                '--profile',
+                'compact',
+                '--inventory',
+                'inventory.json',
+                '--allow-empty',
+            ],
+        )
+        == 1
+    )
+    assert capsys.readouterr().out == ''
+
+
+@pytest.mark.parametrize(
+    'inventory',
+    ['../outside.json', '/PRIVATE/inventory.json', 'missing.json'],
+)
+def test_unsafe_or_missing_input(
+    simulator_consumer: Path,
+    inventory: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """
+    Reject unsafe file references with empty stdout and redacted diagnostics.
+    """
+    assert (
+        main(
+            [
+                'apple-simulator-select',
+                '--root',
+                str(simulator_consumer),
+                '--profile',
+                'compact',
+                '--inventory',
+                inventory,
+            ],
+        )
+        == 1
+    )
+    result = capsys.readouterr()
+    assert result.out == '' and 'PRIVATE' not in result.err
+    assert str(simulator_consumer) not in result.err
+
+
+def test_usage_rejects_native_mutation_flags() -> None:
+    """Never introduce native preparation through the read-only reporter."""
+    with pytest.raises(SystemExit) as result:
+        main(
+            [
+                'apple-simulator-select',
+                '--inventory',
+                '-',
+                '--profile',
+                'compact',
+                '--prepare',
+            ],
+        )
+    assert result.value.code == 2
+
+
+# !SECTION

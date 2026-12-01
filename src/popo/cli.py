@@ -13,12 +13,13 @@ from typing import cast
 
 import yaml
 
-from . import __version__, apple_release, coverage, inventory
+from . import __version__, apple_release, coverage, inventory, simulators
 from ._commands import NATIVE_HANDLERS, Command
 from .checks import actionlint, apple_ci, hosted, release_evidence
-from .checks._apple_inputs import ContractViolation
+from .checks._apple_inputs import ContractViolation, read_bytes
 from .config import ConfigurationError
 from .config.apple_ci import load_apple_ci_config
+from .config.apple_simulators import load_simulator_profiles
 from .config.hosted import load_hosted_config
 from .config.release_contracts import load_release_config
 from .config.selection import load_plan
@@ -26,6 +27,30 @@ from .reporting import CheckResult, report_results
 from .support import report
 
 # SECTION: PROTECTED FUNCTIONS
+
+
+def _add_root(
+    parser: argparse.ArgumentParser,
+) -> None:
+    """
+    Add ``--root``, capturing the working directory as its default immediately.
+
+    Parameters
+    ----------
+    parser : argparse.ArgumentParser
+        Parser to mutate by adding the repository-root option.
+
+    Raises
+    ------
+    OSError
+        If the current working directory cannot be determined.
+    """
+    parser.add_argument(
+        '--root',
+        type=Path,
+        default=Path.cwd(),
+        help='Repository root (default: current directory)',
+    )
 
 
 def _apple_ci_matrix(
@@ -61,30 +86,6 @@ def _apple_ci_matrix(
         return 1
     print(json.dumps(document))
     return 0
-
-
-def _add_root(
-    parser: argparse.ArgumentParser,
-) -> None:
-    """
-    Add ``--root``, capturing the working directory as its default immediately.
-
-    Parameters
-    ----------
-    parser : argparse.ArgumentParser
-        Parser to mutate by adding the repository-root option.
-
-    Raises
-    ------
-    OSError
-        If the current working directory cannot be determined.
-    """
-    parser.add_argument(
-        '--root',
-        type=Path,
-        default=Path.cwd(),
-        help='Repository root (default: current directory)',
-    )
 
 
 def _apple_release_identity(
@@ -124,6 +125,57 @@ def _apple_release_identity(
         )
     else:
         print(f'Release identity: {result.version} / build {result.build}')
+    return 0
+
+
+def _apple_simulator_select(
+    args: argparse.Namespace,
+) -> int:
+    """
+    Select from explicit inventory JSON with trusted failure diagnostics.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Consumer root, inventory filename or stdin marker, profile, runtime,
+        kind, and optional successful empty-result permission.
+
+    Returns
+    -------
+    int
+        Zero with JSON metadata/null, one for invalid input or a required
+        missing match. No native tools are invoked and no files are written.
+    """
+    try:
+        profiles = load_simulator_profiles(args.root)
+        if args.inventory == '-':
+            data = sys.stdin.buffer.read(simulators.MAX_INPUT_BYTES + 1)
+        else:
+            data = read_bytes(args.root.resolve(), args.inventory)
+        document = simulators.select(
+            simulators.decode_inventory(data),
+            profiles,
+            args.profile,
+            os_version=args.os,
+            kind=args.kind,
+        )
+        if document is None and not args.allow_empty:
+            print(
+                'error: apple-simulator-select: no available simulator matches request',
+                file=sys.stderr,
+            )
+            return 1
+    except ContractViolation as error:
+        print(f'error: apple-simulator-select: {error}', file=sys.stderr)
+        return 1
+    except (ConfigurationError, OSError, ValueError, UnicodeError, RecursionError):
+        print(
+            'error: apple-simulator-select: '
+            'invalid configuration, request, or inventory',
+            file=sys.stderr,
+        )
+        return 1
+    print(json.dumps(document))
     return 0
 
 
@@ -504,6 +556,25 @@ def create_parser() -> argparse.ArgumentParser:
     evidence.add_argument('--build', type=int)
     evidence.add_argument('--match-source', action='store_true')
     evidence.add_argument('--require-ready', action='store_true')
+    simulator = commands.add_parser(
+        'apple-simulator-select',
+        help='Select from supplied simulator inventory JSON',
+    )
+    _add_root(simulator)
+    simulator.add_argument(
+        '--inventory',
+        required=True,
+        help='Root-relative JSON or - for stdin',
+    )
+    simulator.add_argument('--profile', required=True)
+    simulator.add_argument('--os')
+    simulator.add_argument(
+        '--kind',
+        choices=('device', 'device-type'),
+        default='device',
+    )
+    simulator.add_argument('--allow-empty', action='store_true')
+
     matrix = commands.add_parser(
         'apple-ci-matrix',
         help='Resolve Apple CI JSON matrices',
@@ -630,6 +701,8 @@ def main(
     from check profiles. It reads no Git state and invokes no native tools.
     coverage-summary emits aggregate Markdown or JSON to stdout and redacted
     failures to stderr. It is excluded from check profiles and runs no tools.
+    apple-simulator-select reads supplied inventory JSON and emits selected
+    metadata without querying or mutating devices; it is not a check profile.
     apple-ci-matrix emits configured JSON versions and matrices without native
     tools or file writes and is excluded from check profiles.
     audit-github-settings is an explicit network operation, excluded from
@@ -639,6 +712,8 @@ def main(
     if args.command == 'upstream':
         args.command = f'upstream {args.upstream_operation}'
         args.handler = NATIVE_HANDLERS['check-upstream-manifests']
+    if args.command == 'apple-simulator-select':
+        return _apple_simulator_select(args)
     if args.command == 'apple-ci-matrix':
         return _apple_ci_matrix(args)
     if args.command == 'release-source-fingerprint':
