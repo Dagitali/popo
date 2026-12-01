@@ -21,6 +21,7 @@ in standalone `popo.toml`, which takes precedence without merging.
 - [Release Evidence](#release-evidence)
 - [Draft Reports](#draft-reports)
 - [Source Fingerprints](#source-fingerprints)
+- [Captured Artifact Reports](#captured-artifact-reports)
 - [Apple Artifact Reports](#apple-artifact-reports)
 - [Selection and Reporting](#selection-and-reporting)
 - [Adoption and Verification Boundaries](#adoption-and-verification-boundaries)
@@ -99,7 +100,8 @@ This reporter reads policy only; it does not invoke Git or native tools, inspect
 select candidates/history, create files, overwrite reports, or publish. It is excluded from
 aggregate checks and profiles. Success exits zero; invalid configuration or draft values exit one
 with empty stdout and redacted stderr; missing/invalid arguments exit two. Callers retain explicit
-file creation and overwrite protection. Native artifact-report generation remains outside Popo.
+file creation and overwrite protection. Native capture and signature verification remain outside Popo; the captured-report command below
+normalizes supplied observations.
 
 ## Source Fingerprints
 
@@ -124,6 +126,53 @@ sources are rejected. File-size/identity/mtime changes detected during hashing f
 provide an atomic repository snapshot against concurrent changes. These inspection limits do not
 change framing for accepted ordinary inputs. No tags, records, or Git objects are created or
 updated.
+
+## Captured Artifact Reports
+
+The unreleased `apple-artifact-report` command constructs and validates schema-v1 JSON from captured
+Info.plist, entitlements, and codesign detail files. It starts no native tools and does not verify
+signatures. Invoke it only after independently verifying the exact selected artifact:
+
+```sh
+popo apple-artifact-report --root . --input-root captured \
+  --info Info.plist --entitlements entitlements.plist \
+  --signature-details signature-details.log --variant local --signature-verified
+```
+
+`--signature-verified` is a required, explicit caller assertion of successful native verification.
+The detail log is not proof of that success. The report retains the supplied claim; an exit-zero
+result means the captured claims satisfy effective policy, not that Popo independently authenticated
+an artifact. Keep capture, native verification, artifact association, and retained evidence
+together.
+
+Policy comes from the existing `apple-artifact` domain, using normal standalone/embedded precedence.
+`--input-root` explicitly selects the captured-file boundary and defaults to `--root`. Each filename
+is root-relative, ordinary, confined, and free of symlink components. Each file is bounded to eight
+MiB. Expanded report JSON is also bounded to eight MiB before materialization, including shared
+binary-plist subtrees and escaped strings. XML/binary plists preserve JSON-compatible types;
+duplicate dictionary keys, nonfinite numbers, and plist-only values such as data or dates fail
+rather than being coerced. Details require UTF-8, exactly one valid signing-team observation, and no
+ad-hoc signature marker.
+
+Optional overrides apply to an independent in-memory policy copy:
+
+| Option | Contract |
+| --- | --- |
+| `--bundle-id` | Replace the declared global expected `CFBundleIdentifier` with a dotted identifier. |
+| `--team` | Require the explicit ten-character uppercase alphanumeric signing team. |
+| `--cloud-container` | Replace declared container string-array rules for the selected variant only; no rule is invented. |
+
+These options do not override other metadata, entitlement, platform, debug-signing, or signature
+requirements. There are no environment-derived overrides or special variant-name assumptions. Map
+consumer environment variables explicitly at the caller. No temporary TOML or report file is
+created.
+
+Success exits zero with one report JSON document, which can contain private captured metadata and
+entitlements. Treat successful output as private evidence. Failure exits one with empty stdout and
+trusted/value-redacted diagnostics; usage errors exit two. The command is excluded from aggregate
+checks and profiles. It does not unpack archives, select application bundles, sign, verify native
+signatures, write evidence, or publish. Existing `check-apple-artifact` continues to validate
+supplied JSON reports without performing any native verification.
 
 ## Apple Artifact Reports
 
