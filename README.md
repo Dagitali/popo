@@ -84,8 +84,8 @@ configured; see the [release policy].
 ## Features
 
 - [Offline simulator inventory selection](docs/apple-simulators.md) (added in v0.22.0): configurable
-  device/type profiles, numeric runtime selection, and read-only JSON reporting without native
-  tools.
+  device/type profiles, numeric runtime selection (including hardware-qualified identifiers), and
+  read-only JSON reporting without native tools.
 - [Apple CI policy and matrices](docs/apple-ci-policy.md) (added in v0.21.0): strict declarations,
   configurable coverage rules, and JSON matrix resolution without native tools.
 - [Apple project and resource contracts](docs/apple-contracts.md): configured Xcode relationships,
