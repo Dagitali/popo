@@ -48,6 +48,38 @@ def test_installed_draft(
 
 
 @pytest.mark.parametrize('module', (False, True))
+def test_installed_artifact_report(
+    installation: Installation,
+    artifact_inputs: Path,
+    module: bool,
+) -> None:
+    """Expose supplied-claim normalization from both installed distributions."""
+    args = [
+        'apple-artifact-report',
+        '--root',
+        str(artifact_inputs.parent),
+        '--input-root',
+        str(artifact_inputs),
+        '--info',
+        'Info.plist',
+        '--entitlements',
+        'entitlements.plist',
+        '--signature-details',
+        'signature.txt',
+        '--variant',
+        'local',
+        '--signature-verified',
+    ]
+    result = installation.run(*args, module=module)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)['signature']['verified'] is True
+    result = installation.run(*args, '--team', 'PRIVATE', module=module)
+    assert result.returncode == 1
+    assert result.stdout == ''
+    assert 'PRIVATE' not in result.stderr
+
+
+@pytest.mark.parametrize('module', (False, True))
 @pytest.mark.parametrize(
     'command',
     (

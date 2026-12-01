@@ -146,9 +146,10 @@ reads supplied records; explicit fingerprint requests inspect configured Git/wor
 compatibility-preserving framing. Apple artifact checks inspect report claims, not signature truth.
 The standalone `release_draft.py` composer shares the evidence validator and emits pending records
 from explicit inputs and configured applicability; it never inspects source truth or writes files.
-Native tools, extraction, artifact-report generation, historical/candidate selection, and
-publication remain outside these validators. See the [release-contract
-guide](docs/release-contracts.md).
+The standalone `artifact_report.py` composer normalizes captured plists and signing observations,
+uses narrow in-memory policy overrides, and validates supplied claims without proving signature
+truth. Native tools, extraction, verification, historical/candidate selection, and publication
+remain outside these validators. See the [release-contract guide](docs/release-contracts.md).
 
 Apple CI contracts separate `config/apple_ci.py` selector/group rules from `checks/apple_ci.py`
 declaration validation and pure matrix resolution. The registered check uses standard reporting; the
