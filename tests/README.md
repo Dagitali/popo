@@ -75,6 +75,10 @@ Within `tests/unit/`:
   escaping and checking malformed includes/excludes and missing policies with exact diagnostics.
   `config/test_u_python_source.py` covers Python-specific rule switches and limits without parsing
   source files; checker suites retain native syntax and diagnostic behavior tests.
+- Actionlint adapter tests separate selection/normalization (`checks/test_u_actionlint.py`),
+  temporary source views and cleanup (`checks/test_u_actionlint_view.py`), and dependency/source
+  collection (`checks/test_u_actionlint_collection.py`). Mirror assertions require a mocked tool
+  invocation, compare complete normalized bytes, and verify cleanup without installing actionlint.
 - Apple native contracts separate configured input boundaries (`checks/test_u_apple_contracts.py`),
   project graphs/schemes/test plans (`checks/test_u_apple_project.py`), and source/app resources
   (`checks/test_u_apple_resources.py`). Symlink cases use the shared platform-aware creator so
