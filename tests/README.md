@@ -52,14 +52,17 @@ Within `tests/unit/`:
   share the fixture in `tests/support/source_checks.py`. Its frozen `SourceCase` class names the
   domain, filename, and validator instead of relying on positional tuple unpacking.
   `test_u_documentation_parity.py` covers comparable NumPy/DocC evidence and intentional markup
-  differences; `test_u_logs.py` covers log diagnostics, artifact roots and exact root selection
-  under resolution failures. `test_u_test_results.py` verifies result schemas and thresholds,
-  pre-discovery failures and single-summary reads that leave sibling reports untouched.
-  `test_u_changelog.py` covers calendar boundaries, first-matching-heading semantics and version
-  validation before filesystem inspection. `test_u_github_adapter.py` uses a fresh mocked process
-  runner to verify complete GET commands, sanitized responses and pagination failures without
-  network access. Hosted audits separate observations (`test_u_hosted.py`), evidence parsing and
-  boundaries (`test_u_hosted_evidence.py`), and repository-scoped approvals/expiry
+  differences; `test_u_documentation_evaluation.py` covers evaluation, dialect mapping, and reader
+  contracts; `test_u_documentation_numpy.py` covers NumPy section selection/offsets. These suites
+  share a unit-only `documentation_case` fixture with a frozen `DocumentationCase` containing named
+  markup, policy-domain, and interpreter fields. `test_u_logs.py` covers log diagnostics, artifact
+  roots and exact root selection under resolution failures. `test_u_test_results.py` verifies result
+  schemas and thresholds, pre-discovery failures and single-summary reads that leave sibling reports
+  untouched. `test_u_changelog.py` covers calendar boundaries, first-matching-heading semantics and
+  version validation before filesystem inspection. `test_u_github_adapter.py` uses a fresh mocked
+  process runner to verify complete GET commands, sanitized responses and pagination failures
+  without network access. Hosted audits separate observations (`test_u_hosted.py`), evidence parsing
+  and boundaries (`test_u_hosted_evidence.py`), and repository-scoped approvals/expiry
   (`test_u_hosted_exceptions.py`). Observation and evidence suites share the duplicate-checking
   status helper in `support/hosted.py`.
 - `config/` covers `popo.config`: project loading and shared loader contracts in
