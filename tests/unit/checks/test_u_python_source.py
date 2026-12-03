@@ -13,6 +13,7 @@ from typing import Self
 import pytest
 
 from popo.checks import _python_declarations, python_source
+from popo.checks._python_signatures import CallableSignature
 from popo.config.source_checks import load_source_check
 from tests.support.files import FileWriter, snapshot_files
 
@@ -302,7 +303,7 @@ class TestPythonDocumentation:
         source = f'{prefix}def f(value: int) -> None:\n    {body}\n'
         syntax = ast.parse(source).body[0]
         assert isinstance(syntax, (ast.FunctionDef, ast.AsyncFunctionDef))
-        signature = _python_declarations._signature(syntax)
+        signature = CallableSignature.from_node(syntax)
         assert signature.parameter_names == ('value',)
         assert signature.annotated
         assert not signature.returns
@@ -452,7 +453,7 @@ class TestPythonSource:
             '**kwargs: int) -> None: pass',
         ).body[0]
         assert isinstance(syntax, ast.FunctionDef)
-        parameters = _python_declarations._parameters(syntax)
+        parameters = CallableSignature.parameters(syntax)
         assert tuple(parameter.arg for parameter in parameters) == (
             'value',
             'option',

@@ -18,6 +18,7 @@ from popo.checks import (
     _swift_declarations,
     _swift_syntax,
 )
+from popo.checks._python_signatures import CallableSignature
 from popo.checks._source_declarations import (
     CallableRequirements,
     ParameterSpan,
@@ -66,7 +67,7 @@ class TestSourceConventions:
             assert isinstance(syntax, ast.FunctionDef)
             requirements = _python_declarations._requirements(
                 syntax,
-                _python_declarations._signature(syntax),
+                CallableSignature.from_node(syntax),
             )
         else:
             tail = {
@@ -355,7 +356,7 @@ class TestSourceConventions:
             source = f'def f({parameters}) -> int: return value'
             syntax = ast.parse(source).body[0]
             assert isinstance(syntax, ast.FunctionDef)
-            signature = _python_declarations._signature(syntax)
+            signature = CallableSignature.from_node(syntax)
             assert signature.annotated
             assert signature.returns
         else:
