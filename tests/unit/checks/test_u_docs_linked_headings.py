@@ -22,7 +22,8 @@ def test_linked_heading_uses_visible_text(
     tmp_path: Path,
     heading: str,
 ) -> None:
-    """Accept a real anchor without counting a link's destination.
+    """
+    Accept a real anchor without counting a link's destination.
 
     Parameters
     ----------
@@ -45,7 +46,8 @@ def test_linked_heading_uses_visible_text(
 def test_linked_and_plain_duplicates_share_counter(
     tmp_path: Path,
 ) -> None:
-    """Count rendered duplicate headings together.
+    """
+    Count rendered duplicate headings together.
 
     Parameters
     ----------
@@ -63,7 +65,8 @@ def test_linked_and_plain_duplicates_share_counter(
 def test_destinations_do_not_create_spurious_heading_anchors(
     tmp_path: Path,
 ) -> None:
-    """Reject the previous incorrect destination-containing anchor.
+    """
+    Reject the previous incorrect destination-containing anchor.
 
     Parameters
     ----------

@@ -186,7 +186,9 @@ class TestMakefile:
         assert aliased.stdout == direct.stdout
 
     def test_build_preserves_distribution_commands(self, make: MakeRunner) -> None:
-        """Build the configured artifacts through the shared build aggregate."""
+        """
+        Build the configured artifacts through the shared build aggregate.
+        """
         variables = (
             'DIST_BUILD_COMMAND=build-tool',
             'DIST_CHECK_COMMAND=validate-tool',

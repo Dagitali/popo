@@ -35,7 +35,8 @@ class ConfigurationError(ValueError):
 def configuration_path(
     root: Path,
 ) -> Path:
-    """Select standalone consumer policy before Python project metadata.
+    """
+    Select standalone consumer policy before Python project metadata.
 
     Parameters
     ----------

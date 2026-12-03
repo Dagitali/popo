@@ -48,7 +48,9 @@ def _runtime(
     identifier: str,
     platform: str,
 ) -> tuple[str, tuple[int, int, int]] | None:
-    """Parse a release and optional hardware qualifier for the requested platform."""
+    """
+    Parse a release and optional hardware qualifier for the requested platform.
+    """
     prefix = f'com.apple.CoreSimulator.SimRuntime.{platform}-'
     if not identifier.startswith(prefix):
         return None

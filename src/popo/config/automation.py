@@ -52,7 +52,8 @@ class AutomationConfig:
 def load_automation_config(
     root: Path,
 ) -> AutomationConfig:
-    """Load and validate automation settings without modifying any files.
+    """
+    Load and validate automation settings without modifying any files.
 
     Parameters
     ----------

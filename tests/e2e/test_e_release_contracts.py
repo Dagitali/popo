@@ -53,7 +53,9 @@ def test_installed_artifact_report(
     artifact_inputs: Path,
     module: bool,
 ) -> None:
-    """Expose supplied-claim normalization from both installed distributions."""
+    """
+    Expose supplied-claim normalization from both installed distributions.
+    """
     args = [
         'apple-artifact-report',
         '--root',

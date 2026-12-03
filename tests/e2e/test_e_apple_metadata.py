@@ -19,7 +19,9 @@ from tests.support.installation import Installation
 
 
 class TestInstalledAppleMetadata:
-    """Require equivalent public behavior in console and module entry points."""
+    """
+    Require equivalent public behavior in console and module entry points.
+    """
 
     @pytest.mark.parametrize('module', (False, True), ids=('console', 'module'))
     def test_installed_metadata_contract(
