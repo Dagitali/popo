@@ -48,12 +48,11 @@ class TestSourceInputDiscovery:
         interrupted : bool
             Whether discovery fails after yielding partial results.
         """
-        domain, filename, _ = source_case
-        path = write_file(filename, 'PRIVATE source')
+        path = write_file(source_case.filename, 'PRIVATE source')
         before = snapshot_files(tmp_path)
         config = SourceCheckConfig(
             tmp_path,
-            domain,
+            source_case.domain,
             ('first', 'second', 'missing'),
             (),
             {},
@@ -167,14 +166,16 @@ class TestSourceInputFailures:
         messages : tuple[str, ...]
             Ordered diagnostic templates with native filename placeholders.
         """
-        domain, filename, validate = source_case
-        write_file('popo.toml', f'[{domain}]\ninclude=["{filename}"]')
-        path = tmp_path / filename
+        write_file(
+            'popo.toml',
+            f'[{source_case.domain}]\ninclude=["{source_case.filename}"]',
+        )
+        path = tmp_path / source_case.filename
         if kind == 'directory':
             path.mkdir()
         else:
             path.write_bytes(b'\xff' if kind == 'decode' else b'value = 1')
-        config = load_source_check(tmp_path, domain)
+        config = load_source_check(tmp_path, source_case.domain)
         before = snapshot_files(tmp_path)
         context = (
             patch.object(Path, operation, side_effect=PermissionError('PRIVATE'))
@@ -182,8 +183,8 @@ class TestSourceInputFailures:
             else nullcontext()
         )
         with context:
-            assert validate(config) == [
-                message.format(filename=filename) for message in messages
+            assert source_case.validate(config) == [
+                message.format(filename=source_case.filename) for message in messages
             ]
         assert snapshot_files(tmp_path) == before
 

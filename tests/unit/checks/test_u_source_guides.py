@@ -76,11 +76,10 @@ class TestSourceGuides:
         missing : tuple[str, ...]
             Missing paths in required diagnostic order, retaining duplicates.
         """
-        domain, _, _ = source_case
         write_file('Guide.md', '\n'.join(f'`{entry}`' for entry in entries))
         config = SourceCheckConfig(
             tmp_path,
-            domain,
+            source_case.domain,
             (),
             (),
             {'source-guide': 'Guide.md'},
@@ -124,18 +123,17 @@ class TestSourceGuides:
         selected : bool
             Whether to select an unreadable native source as a read guard.
         """
-        domain, filename, _ = source_case
         guide = tmp_path / 'Guide.md'
         if failure == 'directory':
             guide.mkdir()
         elif failure != 'missing':
             guide.write_bytes(b'PRIVATE\xff' if failure == 'decode' else b'PRIVATE')
-        paths = [tmp_path / filename] if selected else []
+        paths = [tmp_path / source_case.filename] if selected else []
         for path in paths:
             path.write_bytes(b'PRIVATE SOURCE\xff')
         config = SourceCheckConfig(
             tmp_path,
-            domain,
+            source_case.domain,
             (),
             (),
             {'source-guide': 'Guide.md'},
