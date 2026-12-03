@@ -36,8 +36,11 @@ top-level directory.
 
 Within `tests/unit/`:
 
-- `checks/` mirrors `popo.checks`; larger checker suites may span focused test modules. Python and
-  Swift source suites use `test_u_python_source.py` and `test_u_swift_source.py`;
+- `checks/` mirrors `popo.checks`; larger checker suites may span focused test modules.
+  Automation discovery remains in `test_u_automation.py`; action contracts and shared-target
+  snapshots, template metadata/boundaries, and reusable-workflow inputs have separate
+  `test_u_automation_actions.py`, `test_u_automation_templates.py`, and
+  `test_u_automation_workflows.py` suites. Python and Swift source suites use `test_u_python_source.py` and `test_u_swift_source.py`;
   `test_u_python_signatures.py` checks native receiver/argument groups without AST mutation;
   `test_u_source_parity.py` covers their common contracts, `test_u_source_inputs.py` covers shared
   discovery/reads, and `test_u_source_guides.py` covers exact guide entries. Their language cases
@@ -123,8 +126,9 @@ predicates that also pass on empty output. For mutation cases, verify the source
 before replacing it. Compare file-byte snapshots when checking that validation preserves consumer
 inputs, including rejected configurations. For read-only AST helpers, compare structural snapshots
 including source locations as well as node identities and traversal order. The `write_file` fixture
-creates temporary UTF-8 repository files. Keep domain-specific policy fixtures local to their test
-module unless multiple layers use them. Hosted observations live in `tests/support/hosted.py`, with
+supplies a frozen callable `FileWriter` that creates temporary UTF-8 repository files with a root
+retained per fixture instance. Keep domain-specific policy fixtures local to their test module
+unless multiple layers use them. Hosted observations live in `tests/support/hosted.py`, with
 prefixed fixture names and function scope so mutable API responses remain isolated. Hosted
 configuration cases belong in `unit/config/`, GET-adapter and observation cases in `unit/checks/`,
 and public CLI reporting in `integration/`. Python boundary consumers in
