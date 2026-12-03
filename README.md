@@ -531,6 +531,9 @@ them.
 Release validation, opt-in GitHub publication, and disposable installation tests are documented in
 the [release policy].
 
+CLI argument construction is separate from command execution, with fresh parser state and
+construction-time root defaults for each invocation.
+
 Markdown anchor validation uses visible link/image labels in linked headings. One CommonMark parser
 is reused per document, with reference definitions kept local; missing anchors still fail and
 duplicate headings retain their numbered suffixes.

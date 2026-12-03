@@ -176,6 +176,8 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+- Separate argument construction into a command-family parser builder, preserving CLI help,
+  defaults, command order, handlers, and the `popo.cli.create_parser` entry point.
 - Reuse one CommonMark parser per inspected Markdown document while preserving document-local
   references, visible heading labels, and duplicate anchors.
 - Simplify output-command dispatch through a shared handler lookup without

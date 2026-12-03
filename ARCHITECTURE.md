@@ -59,7 +59,8 @@ independently confined; no native tool execution or built-in consumer identity i
 
 | Component | Source | Responsibility |
 | --- | --- | --- |
-| Entry points | `src/popo/__main__.py`, `src/popo/cli.py` | Parse commands, select roots, dispatch checks, and return statuses |
+| Entry points | `src/popo/__main__.py`, `src/popo/cli.py` | Dispatch commands and return statuses; retain the `create_parser` import |
+| Argument construction | `src/popo/_parser.py` | Build isolated parsers by command family, capture root defaults, and share the native adapter registry without executing checks |
 | Native commands | `src/popo/_commands.py` | Adapt offline checks and share their handler registry between individual and aggregate dispatch |
 | Configuration | `src/popo/config/` | Load consumer settings and domain-specific defaults; separate Python/Swift policy loading from parsing |
 | Validators | `src/popo/checks/` | Inspect files and return findings; automation contracts reuse successful YAML reads within a run while validating each caller independently |

@@ -52,7 +52,8 @@ system-level instructions take precedence.
 
 ## Repository Map
 
-- `src/popo/cli.py` owns command parsing, dispatch, and exit behavior.
+- `src/popo/cli.py` owns dispatch and exit behavior; `src/popo/_parser.py` owns argument
+  construction behind the existing `create_parser` entry point.
 - `src/popo/_commands.py` owns native offline adapters, defaults, and their shared registry.
 - `src/popo/config/` owns configuration models, shared parsing, and domain defaults.
 - `src/popo/checks/` owns read-only validators; `src/popo/support.py` owns discovery and text reporting.
