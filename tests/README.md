@@ -75,6 +75,10 @@ Within `tests/unit/`:
   escaping and checking malformed includes/excludes and missing policies with exact diagnostics.
   `config/test_u_python_source.py` covers Python-specific rule switches and limits without parsing
   source files; checker suites retain native syntax and diagnostic behavior tests.
+- Python-policy checker suites separate consistency/runtime declarations
+  (`checks/test_u_python_policy.py`), shared-input boundaries
+  (`checks/test_u_python_policy_inputs.py`), and scoped workflow observations/provenance
+  (`checks/test_u_python_policy_workflows.py`).
 - `test_u_parser.py` covers construction-time root capture and isolated repeatable argument defaults
   through the existing parser factory, without running checks.
 - `test_u_makefile.py` covers target/command contracts; `test_u_makefile_environment.py` covers
@@ -125,7 +129,9 @@ infrastructure or examples that this project does not have.
 Keep helpers used by one unit module in that module. Fixtures shared only by unit modules belong in
 `tests/unit/conftest.py`; register cross-layer fixtures from `support/` in the root conftest. The
 unit-only `headers` fixture shares a function-scoped consumer policy and restores its simulated
-Git-unavailable boundary independently for each case. `support/symlinks.py` provides the
+Git-unavailable boundary independently for each case. The `python_policy` and
+`unresolved_python_reference` fixtures provide independent policy inputs and workflow expressions
+for Python-policy checker suites, without running validation during fixture setup. `support/symlinks.py` provides the
 unit/integration `symlink` fixture, preserving directory targets on Windows and skipping only
 unavailable operations or permission restrictions. Unexpected filesystem errors propagate.
 
