@@ -531,9 +531,9 @@ them.
 Release validation, opt-in GitHub publication, and disposable installation tests are documented in
 the [release policy].
 
-Markdown anchor validation uses visible link/image labels in linked headings.
-Reference definitions are resolved within each document; missing anchors still
-fail and duplicate headings retain their numbered suffixes.
+Markdown anchor validation uses visible link/image labels in linked headings. One CommonMark parser
+is reused per document, with reference definitions kept local; missing anchors still fail and
+duplicate headings retain their numbered suffixes.
 
 [Python support]: #requirements
 [agent instructions]: AGENTS.md

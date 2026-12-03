@@ -176,6 +176,13 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+- Reuse one CommonMark parser per inspected Markdown document while preserving document-local
+  references, visible heading labels, and duplicate anchors.
+- Simplify output-command dispatch through a shared handler lookup without
+  changing command-specific error handling or reports.
+- Organize the remaining standalone unit tests into fixture-driven class suites
+  without changing their scenarios or parameterization.
+
 ## [0.24.3] - 2026-12-03
 
 ### Fixed
