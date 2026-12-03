@@ -219,6 +219,12 @@ fence/comment/anchor syntax in `test_u_docs_syntax.py`. Containment cases preser
 and external fixture bytes, and missing-root checks verify no directory is created. The split
 preserves the original scenarios and detailed method documentation.
 
+Safety regression suites separate workflow trust/approval policy (`test_u_safety.py`), npm
+manifest/lockfile contracts (`test_u_safety_npm.py`), and cyclic/shared aliases with failure
+isolation (`test_u_safety_traversal.py`). The workflow matrix distinguishes native YAML parse
+failures from exact policy diagnostics without inspecting source strings to choose assertions. npm
+matrices share one immutable dependency-group list and require complete drift diagnostics.
+
 Shared YAML traversal tests cover deep parsed containers, depth-first order, caller-supplied visited
 sets, and repeated aliases. Checker tests separately verify cyclic YAML input, retained policy
 diagnostics and unchanged source bytes; use parameterized fixtures for mapping and sequence cycles.
