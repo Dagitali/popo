@@ -1,17 +1,83 @@
 """
 :mod:`tests.support.hosted` module.
 
-Function-scoped hosted-policy and API evidence fixtures shared across layers.
+Function-scoped hosted-policy and API evidence fixtures shared across layers,
+plus shared single-repository status assertions.
 
 Maintainer Notes
 ----------------
 Keep each consumer's mutable observations isolated; never contact GitHub.
 """
 
+from datetime import date
+
 import pytest
 
-from popo.checks.hosted import Response
-from popo.config.hosted import RepositoryPolicy
+from popo.checks.hosted import Response, audit
+from popo.config.hosted import ExceptionPolicy, HostedConfig, RepositoryPolicy
+
+# SECTION: CONSTANTS
+
+
+# Independent expected identities for the representative hosted_policy fixture.
+HOSTED_CHECKS = (
+    'private-vulnerability-reporting',
+    'secret-scanning',
+    'secret-scanning-push-protection',
+    'label:bug',
+    'codeowners',
+    'branch:main:protected',
+    'branch:main:check:quality',
+)
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
+def audit_statuses(
+    hosted_policy: RepositoryPolicy,
+    github_responses: dict[str, Response],
+    exceptions: tuple[ExceptionPolicy, ...] = (),
+) -> dict[str, str]:
+    """
+    Return check statuses from deterministic API fixtures.
+
+    Parameters
+    ----------
+    hosted_policy : RepositoryPolicy
+        Consumer-owned repository expectations for the audit.
+    github_responses : dict[str, Response]
+        Isolated endpoint-to-response mapping; no network is used.
+    exceptions : tuple[ExceptionPolicy, ...]
+        Exception evidence or policy selected for the scenario.
+
+    Returns
+    -------
+    dict[str, str]
+        Observed finding statuses indexed by check identity.
+
+    Raises
+    ------
+    AssertionError
+        The single-repository audit returns duplicate finding identities.
+    KeyError
+        The audit requests an endpoint missing from the in-memory responses.
+    """
+    result = audit(
+        HostedConfig((hosted_policy,), exceptions),
+        lambda endpoint, paginate: github_responses[endpoint],
+        today=date(2026, 10, 5),
+    )
+    checks = [item.check for item in result.findings]
+    assert len(checks) == len(set(checks)), 'duplicate audit findings'
+    return {item.check: item.status for item in result.findings}
+
+
+# !SECTION
+
 
 # SECTION: FIXTURES
 
