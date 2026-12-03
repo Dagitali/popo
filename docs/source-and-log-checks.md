@@ -197,20 +197,22 @@ replace Python's `Yields` convention.
 Both collectors use `_declaration_syntax` to discover syntax and `_declarations` to yield final
 `Declaration` records. In both modules, `_declaration` converts one discovered declaration,
 including nominal declarations and callables; `_declarations` preserves discovery order while
-iterating those conversions. `_parameters` extracts `_ParameterSyntax` values, and
-`_parameter_names` interprets documentable names, retaining Python receiver exclusions and Swift
-internal/unnamed argument rules and unsupported markers. `_parameter_lines` checks physical layout.
-Both adapters supply shared `ParameterSpan` observations to one evaluator for distinct single-line
-parameters after the declaration. Python retains its sole-`self` exception and separate AST
-default-expression checks; Swift derives spans from masked signature text, including defaults.
-Python aliases native `ast.arg` nodes; Swift uses immutable records with named `offset` and `text`
-fields, preserving lexical spans and nested type/default delimiters. Python's `_DeclarationSyntax`
-aliases native AST nodes; Swift's record of that name retains lexical positions and bounded callable
-facts. Both expose `_signature` and immutable `_Signature` observations with named parameter/layout
-fields. Python reads the parser's existing signatures and retains annotation facts before body
-analysis; Swift balances source text and retains trailing signature text and offsets. Swift excludes
-callable bodies from member discovery. Both `_returns` helpers classify native result syntax against
-language-specific non-value spellings without resolving types. Python retains exact
+iterating those conversions. Python signature interpretation belongs to `CallableSignature` in
+`_python_signatures.py`; its `from_node` factory and `parameters` helper use native `ast.arg` nodes.
+Swift retains `_parameters` and immutable `_ParameterSyntax` values. Their name interpreters retain
+Python receiver exclusions and Swift internal/unnamed argument rules and unsupported markers.
+`_parameter_lines` checks physical layout. Both adapters supply shared `ParameterSpan` observations
+to one evaluator for distinct single-line parameters after the declaration. Python retains its
+sole-`self` exception and separate AST default-expression checks; Swift derives spans from masked
+signature text, including defaults. Python retains native `ast.arg` nodes; Swift uses immutable
+records with named `offset` and `text` fields, preserving lexical spans and nested type/default
+delimiters. Python's `_DeclarationSyntax` aliases native AST nodes; Swift's record of that name
+retains lexical positions and bounded callable facts. Python exposes immutable `CallableSignature`
+observations; Swift retains `_signature` and immutable `_Signature` observations. Both provide named
+parameter/layout fields. Python reads the parser's existing signatures and retains annotation facts
+before body analysis; Swift balances source text and retains trailing signature text and offsets.
+Swift excludes callable bodies from member discovery. Both `_returns` helpers classify native result
+syntax against language-specific non-value spellings without resolving types. Python retains exact
 quoted-annotation handling and Swift retains bounded return-arrow interpretation. Both
 `_requirements` helpers produce the same immutable `CallableRequirements` result/exception model.
 Its `from_observations` factory selects the shared `ResultSection` vocabulary, giving Yields

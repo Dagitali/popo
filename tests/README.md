@@ -38,6 +38,7 @@ Within `tests/unit/`:
 
 - `checks/` mirrors `popo.checks`; larger checker suites may span focused test modules. Python and
   Swift source suites use `test_u_python_source.py` and `test_u_swift_source.py`;
+  `test_u_python_signatures.py` checks native receiver/argument groups without AST mutation;
   `test_u_source_parity.py` covers their common contracts, `test_u_source_inputs.py` covers shared
   discovery/reads, and `test_u_source_guides.py` covers exact guide entries. Their language cases
   share the fixture in `tests/support/source_checks.py`. `test_u_documentation_parity.py` covers
