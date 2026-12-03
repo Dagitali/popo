@@ -58,6 +58,8 @@ Within `tests/unit/`:
   escaping and checking malformed includes/excludes and missing policies with exact diagnostics.
   `config/test_u_python_source.py` covers Python-specific rule switches and limits without parsing
   source files; checker suites retain native syntax and diagnostic behavior tests.
+- `test_u_parser.py` covers construction-time root capture and isolated repeatable argument defaults
+  through the existing parser factory, without running checks.
 - Tests for reporting, shared support, Make, hooks, and repository workflows remain at the
   unit-layer root; `test_u_reporting.py` covers single-pass text and structured result contracts.
 
