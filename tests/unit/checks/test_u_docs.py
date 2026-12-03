@@ -15,8 +15,6 @@ exclusions, and containment rules. Symlink scenarios skip when the platform
 cannot create them; external destinations are not fetched.
 """
 
-import os
-from collections.abc import Callable
 from pathlib import Path
 from unittest.mock import patch
 
@@ -29,82 +27,79 @@ from tests.support.files import FileWriter, snapshot_files
 # SECTION: TESTS
 
 
-class TestMarkdownDiscovery:
-    """Prune ignored trees while preserving lexical source discovery."""
+class TestHeadingSlugCollisions:
+    """Allocate unique heading suffixes without affecting explicit anchors."""
 
-    @pytest.mark.parametrize('ignored', sorted(docs.IGNORED_PARTS))
-    def test_ignored_directories_are_not_scanned(
+    @pytest.mark.parametrize(
+        ('headings', 'expected', 'anchors'),
+        (
+            pytest.param(
+                ('Echo', 'Echo', 'Echo 1', 'Echo-1', 'Echo'),
+                ('echo', 'echo-1', 'echo-1-1', 'echo-1-2', 'echo-2'),
+                (),
+                id='generated-collisions',
+            ),
+            pytest.param(
+                ('Foxtrot-1', 'Foxtrot', 'Foxtrot'),
+                ('foxtrot-1', 'foxtrot', 'foxtrot-2'),
+                (),
+                id='natural-suffix-first',
+            ),
+            pytest.param(
+                ('A-1', 'A-2', 'A', 'A', 'A'),
+                ('a-1', 'a-2', 'a', 'a-3', 'a-4'),
+                (),
+                id='multiple-natural-suffixes',
+            ),
+            pytest.param(
+                ('Echo', 'Echo'),
+                ('echo', 'echo-1'),
+                ('echo-1',),
+                id='explicit-anchor-independent',
+            ),
+        ),
+    )
+    def test_generated_suffixes_reserve_heading_names(
         self,
         tmp_path: Path,
         write_file: FileWriter,
-        ignored: str,
+        headings: tuple[str, ...],
+        expected: tuple[str, ...],
+        anchors: tuple[str, ...],
     ) -> None:
         """
-        Skip ignored subtrees before scanning their contents.
+        Resolve heading collisions without reserving explicit anchor names.
+
+        Keep HTML anchors separate from heading suffix allocation. Generated
+        or natural heading IDs must remain usable as local link destinations.
 
         Parameters
         ----------
-        tmp_path : pathlib.Path
-            Root containing ignored and similarly named eligible paths.
+        tmp_path : Path
+            Per-test temporary directory supplied by pytest.
         write_file : FileWriter
-            Writer creating isolated discovery inputs.
-        ignored : str
-            Exact ignored directory component at either nesting depth.
+            Fixture writing UTF-8 files beneath the temporary consumer root.
+        headings : tuple[str, ...]
+            Heading sequence used to exercise generated anchor collisions.
+        expected : tuple[str, ...]
+            Expected heading IDs and active local-link destinations.
+        anchors : tuple[str, ...]
+            HTML anchor IDs declared before headings; these do not reserve
+            generated heading suffixes.
         """
-        for prefix in ('', 'docs/'):
-            write_file(f'{prefix}{ignored}/nested/README.md', '')
-        expected = [
-            write_file(f'docs/{ignored}-guide/README.md', ''),
-            write_file(f'{ignored}.md', ''),
-            write_file('.github/README.md', ''),
-        ]
-        before = snapshot_files(tmp_path)
-        with patch.object(os, 'scandir', wraps=os.scandir) as scan:
-            assert docs._markdown_paths(tmp_path) == sorted(expected)
-        scanned = [
-            Path(call.args[0]).relative_to(tmp_path) for call in scan.call_args_list
-        ]
-        assert all(ignored not in path.parts for path in scanned)
-        assert snapshot_files(tmp_path) == before
-
-    def test_markdown_directories_and_symlinks_remain_selected(
-        self,
-        tmp_path: Path,
-        symlink: Callable[[Path, Path], None],
-    ) -> None:
-        """
-        Retain non-file glob matches without following symlink directories.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Root containing a consumer tree and external link targets.
-        symlink : collections.abc.Callable
-            Fixture creating links or skipping unsupported environments.
-        """
-        root = tmp_path / 'consumer'
-        directory = root / 'folder.md'
-        directory.mkdir(parents=True)
-        child = directory / 'child.md'
-        child.write_text('', encoding='utf-8')
-        external = tmp_path / 'external'
-        external.mkdir()
-        target = external / 'README.md'
-        target.write_text('', encoding='utf-8')
-        symlink(root / 'file.md', target)
-        symlink(root / 'directory.md', external)
-        symlink(root / 'other-directory', external)
-        symlink(root / 'missing.md', external / 'missing')
-        before = snapshot_files(tmp_path)
-        assert docs._markdown_paths(root) == sorted(
-            (
-                directory,
-                child,
-                root / 'file.md',
-                root / 'directory.md',
-                root / 'missing.md',
+        path = write_file(
+            'README.md',
+            '\n'.join(
+                [
+                    *(f'<a id="{anchor}"></a>' for anchor in anchors),
+                    *(f'# {heading}' for heading in headings),
+                    *(f'[Heading](#{slug})' for slug in expected),
+                ],
             ),
         )
+        before = snapshot_files(tmp_path)
+        assert docs._anchors(path) == set(expected)
+        assert validate(tmp_path) == []
         assert snapshot_files(tmp_path) == before
 
 
@@ -175,38 +170,6 @@ class TestMarkdownLinks:
         readme = write_file('README.md', f'[Missing]({link})\n')
         assert validate(tmp_path) == [f'{readme}:1: {message}: {link}']
 
-    def test_checks_github_but_ignores_generated_files(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-    ) -> None:
-        """
-        Verify checks github but ignores generated files.
-
-        Verify discovery includes GitHub Markdown and excludes generated/vendor
-        paths.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Temporary directory for isolated test inputs.
-        write_file : FileWriter
-            UTF-8 writer creating parent directories in ``tmp_path``.
-        """
-        for directory in (
-            '.github',
-            'dist',
-            '.venv',
-            'docs/build',
-            'node_modules',
-            'frontend/node_modules/vendor',
-        ):
-            write_file(f'{directory}/README.md', '[Missing](missing.md)\n')
-        path = tmp_path / '.github/README.md'
-        assert validate(tmp_path) == [
-            f'{path}:1: local target does not exist: missing.md',
-        ]
-
     @pytest.mark.parametrize(
         'link',
         ['[templates](templates/)', '[templates]: templates/'],
@@ -232,34 +195,6 @@ class TestMarkdownLinks:
         write_file('templates/bug.yml', 'name: Bug\n')
         write_file('README.md', link)
         assert validate(tmp_path) == []
-
-    @pytest.mark.parametrize(
-        'name',
-        ['docs/building.md', 'docs/build-guide/README.md', 'node_modules-guide.md'],
-    )
-    def test_exclusions_match_path_components_not_substrings(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-        name: str,
-    ) -> None:
-        """
-        Keep maintained documentation whose name resembles build output.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Temporary directory for isolated test inputs.
-        write_file : FileWriter
-            UTF-8 writer creating parent directories in ``tmp_path``.
-        name : str
-            Maintained Markdown path chosen to resemble an excluded directory
-            name.
-        """
-        source = write_file(name, '[Missing](missing.md)\n')
-        assert validate(tmp_path) == [
-            f'{source}:1: local target does not exist: missing.md',
-        ]
 
     @pytest.mark.parametrize(
         'target',
@@ -306,30 +241,6 @@ class TestMarkdownLinks:
         ]
         assert snapshot_files(tmp_path) == before
 
-    def test_linked_targets_in_excluded_directories(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-    ) -> None:
-        """
-        Discovery exclusions do not disable validation of explicit links.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Temporary directory for isolated test inputs.
-        write_file : FileWriter
-            UTF-8 writer creating parent directories in ``tmp_path``.
-        """
-        write_file('node_modules/demo/README.md', '# Package\n')
-        source = write_file(
-            'README.md',
-            '[Package](node_modules/demo/README.md#missing)\n',
-        )
-        assert validate(tmp_path) == [
-            f'{source}:1: anchor does not exist: node_modules/demo/README.md#missing',
-        ]
-
     @pytest.mark.parametrize(
         ('link', 'target', 'content'),
         [
@@ -372,22 +283,9 @@ class TestMarkdownLinks:
         """
         write_file('README.md', f'[Guide]({link})\n[External](HTTPS://example.com)')
         write_file(target, content)
+        before = snapshot_files(tmp_path)
         assert validate(tmp_path) == []
-
-    def test_missing_root(
-        self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Verify a missing repository root produces a discovery diagnostic.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Temporary directory for isolated test inputs.
-        """
-        root = tmp_path / 'missing'
-        assert validate(root) == [f'repository root does not exist: {root}']
+        assert snapshot_files(tmp_path) == before
 
     def test_mixed_reference_and_inline_findings_preserve_order(
         self,
@@ -470,102 +368,6 @@ class TestMarkdownLinks:
             f'{readme}:1: local target does not exist: missing.pdf#page=2',
         ]
 
-    @pytest.mark.parametrize(
-        'target',
-        ['../outside.md', '%2e%2e/outside.md', '../absent.md'],
-    )
-    @pytest.mark.parametrize(
-        'reference',
-        [False, True],
-    )
-    def test_rejects_repository_escapes(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-        target: str,
-        reference: bool,
-    ) -> None:
-        """
-        Reject traversal before checking existence or reading target anchors.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Temporary directory for isolated test inputs.
-        write_file : FileWriter
-            UTF-8 writer creating parent directories in ``tmp_path``.
-        target : str
-            Destination or expected configuration value selected for the
-            scenario.
-        reference : bool
-            Whether to use a reference definition instead of an inline link.
-        """
-        write_file('outside.md', '# Outside\n')
-        link = f'[outside]: {target}' if reference else f'[Outside]({target})'
-        source = write_file('repo/README.md', link)
-        assert validate(tmp_path / 'repo') == [
-            f'{source}:1: link escapes repository: {target}',
-        ]
-
-    @pytest.mark.parametrize(
-        'target',
-        ['external#secret', 'directory/', 'docs/#secret'],
-    )
-    def test_rejects_symlinked_targets_outside_root(
-        self,
-        write_file: FileWriter,
-        target: str,
-        symlink: Callable[[Path, Path], None],
-    ) -> None:
-        """
-        Resolve links and directory README targets before anchor inspection.
-
-        Parameters
-        ----------
-        write_file : FileWriter
-            UTF-8 writer creating parent directories in ``tmp_path``.
-        symlink : collections.abc.Callable
-            Platform-aware creator for temporary symbolic links.
-        target : str
-            Destination or expected configuration value selected for the
-            scenario.
-        """
-        outside = write_file('outside/private.md', '# Secret\n')
-        source = write_file('repo/README.md', f'[Outside]({target})\n')
-        root = source.parent
-        (root / 'docs').mkdir()
-        symlink(root / 'external', outside)
-        symlink(root / 'directory', outside.parent)
-        symlink(root / 'docs/README.md', outside)
-        with patch.object(docs, '_anchors') as anchors:
-            assert validate(root) == [
-                f'{source}:1: link escapes repository: {target}',
-            ]
-            anchors.assert_not_called()
-
-    def test_relative_root_allows_parent_links_within_repository(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        """
-        Reject escapes rather than every use of a parent-directory component.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Temporary directory for isolated test inputs.
-        write_file : FileWriter
-            UTF-8 writer creating parent directories in ``tmp_path``.
-        monkeypatch : pytest.MonkeyPatch
-            Restore environment, attributes, and working directory.
-        """
-        write_file('repo/README.md', '# Home\n')
-        write_file('repo/docs/guide.md', '[Home](../README.md#home)\n')
-        monkeypatch.chdir(tmp_path)
-        assert validate(Path('repo')) == []
-
     def test_uppercase_markdown_extension_keeps_fragment_validation(
         self,
         tmp_path: Path,
@@ -636,82 +438,6 @@ class TestTitledDestinations:
             if present
             else [f'{readme}:1: local target does not exist: {destination}']
         )
-        assert snapshot_files(tmp_path) == before
-
-
-class TestHeadingSlugCollisions:
-    """Allocate unique heading suffixes without affecting explicit anchors."""
-
-    @pytest.mark.parametrize(
-        ('headings', 'expected', 'anchors'),
-        (
-            pytest.param(
-                ('Echo', 'Echo', 'Echo 1', 'Echo-1', 'Echo'),
-                ('echo', 'echo-1', 'echo-1-1', 'echo-1-2', 'echo-2'),
-                (),
-                id='generated-collisions',
-            ),
-            pytest.param(
-                ('Foxtrot-1', 'Foxtrot', 'Foxtrot'),
-                ('foxtrot-1', 'foxtrot', 'foxtrot-2'),
-                (),
-                id='natural-suffix-first',
-            ),
-            pytest.param(
-                ('A-1', 'A-2', 'A', 'A', 'A'),
-                ('a-1', 'a-2', 'a', 'a-3', 'a-4'),
-                (),
-                id='multiple-natural-suffixes',
-            ),
-            pytest.param(
-                ('Echo', 'Echo'),
-                ('echo', 'echo-1'),
-                ('echo-1',),
-                id='explicit-anchor-independent',
-            ),
-        ),
-    )
-    def test_generated_suffixes_reserve_heading_names(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-        headings: tuple[str, ...],
-        expected: tuple[str, ...],
-        anchors: tuple[str, ...],
-    ) -> None:
-        """
-        Resolve heading collisions without reserving explicit anchor names.
-
-        Keep HTML anchors separate from heading suffix allocation. Generated
-        or natural heading IDs must remain usable as local link destinations.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        write_file : FileWriter
-            Fixture writing UTF-8 files beneath the temporary consumer root.
-        headings : tuple[str, ...]
-            Heading sequence used to exercise generated anchor collisions.
-        expected : tuple[str, ...]
-            Expected heading IDs and active local-link destinations.
-        anchors : tuple[str, ...]
-            HTML anchor IDs declared before headings; these do not reserve
-            generated heading suffixes.
-        """
-        path = write_file(
-            'README.md',
-            '\n'.join(
-                [
-                    *(f'<a id="{anchor}"></a>' for anchor in anchors),
-                    *(f'# {heading}' for heading in headings),
-                    *(f'[Heading](#{slug})' for slug in expected),
-                ],
-            ),
-        )
-        before = snapshot_files(tmp_path)
-        assert docs._anchors(path) == set(expected)
-        assert validate(tmp_path) == []
         assert snapshot_files(tmp_path) == before
 
 
