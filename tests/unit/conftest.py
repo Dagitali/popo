@@ -1,7 +1,7 @@
 """
 :mod:`tests.unit.conftest` module.
 
-Share isolated consumer policies and Make runners across unit suites.
+Share isolated consumer policies, markup cases, and Make runners.
 """
 
 import re
@@ -11,10 +11,42 @@ from unittest.mock import Mock
 
 import pytest
 
+from popo.checks import _python_documentation, _swift_documentation
 from popo.config.files import HeaderRule, HeadersConfig
+from tests.support.documentation import DocumentationCase
 from tests.support.make import MakeRunner
 
 # SECTION: FIXTURES
+
+
+@pytest.fixture(name='documentation_case', params=['numpy', 'docc'])
+def documentation_case_fixture(
+    request: pytest.FixtureRequest,
+) -> DocumentationCase:
+    """
+    Select an independent markup interpreter with a common evidence type.
+
+    Parameters
+    ----------
+    request : pytest.FixtureRequest
+        Pytest request carrying the selected fixture parameter.
+
+    Returns
+    -------
+    DocumentationCase
+        Native documentation reader and markup helpers for the selected
+        language.
+    """
+    style = str(request.param)
+    return (
+        DocumentationCase(style, 'python-source', _python_documentation._documentation)
+        if style == 'numpy'
+        else DocumentationCase(
+            style,
+            'swift-source',
+            _swift_documentation._documentation,
+        )
+    )
 
 
 @pytest.fixture(name='headers')
