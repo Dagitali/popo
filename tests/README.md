@@ -58,7 +58,10 @@ Within `tests/unit/`:
   `test_u_changelog.py` covers calendar boundaries, first-matching-heading semantics and version
   validation before filesystem inspection. `test_u_github_adapter.py` uses a fresh mocked process
   runner to verify complete GET commands, sanitized responses and pagination failures without
-  network access.
+  network access. Hosted audits separate observations (`test_u_hosted.py`), evidence parsing and
+  boundaries (`test_u_hosted_evidence.py`), and repository-scoped approvals/expiry
+  (`test_u_hosted_exceptions.py`). Observation and evidence suites share the duplicate-checking
+  status helper in `support/hosted.py`.
 - `config/` covers `popo.config`: project loading and shared loader contracts in
   `test_u_project.py`, shared calendar parsing in `test_u_common.py`, and domain-specific modules
   for automation, files, guardrails, hosted audits, safety, and selection. `config/test_u_logs.py`
@@ -140,10 +143,10 @@ inputs, including rejected configurations. For read-only AST helpers, compare st
 including source locations as well as node identities and traversal order. The `write_file` fixture
 supplies a frozen callable `FileWriter` that creates temporary UTF-8 repository files with a root
 retained per fixture instance. Keep domain-specific policy fixtures local to their test module
-unless multiple layers use them. Hosted observations live in `tests/support/hosted.py`, with
-prefixed fixture names and function scope so mutable API responses remain isolated. Hosted
-configuration cases belong in `unit/config/`, GET-adapter and observation cases in `unit/checks/`,
-and public CLI reporting in `integration/`. Python boundary consumers in
+unless multiple layers use them. Hosted policy/API fixtures and shared status assertions live in
+`tests/support/hosted.py`, with prefixed fixture names and function scope so mutable API responses
+remain isolated. Hosted configuration cases belong in `unit/config/`, GET-adapter and observation
+cases in `unit/checks/`, and public CLI reporting in `integration/`. Python boundary consumers in
 `tests/support/python_boundaries.py` share inert source and policy cases across native checker unit
 tests and direct/aggregate CLI integration tests.
 
