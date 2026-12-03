@@ -71,6 +71,10 @@ Within `tests/unit/`:
   source files; checker suites retain native syntax and diagnostic behavior tests.
 - `test_u_parser.py` covers construction-time root capture and isolated repeatable argument defaults
   through the existing parser factory, without running checks.
+- `test_u_makefile.py` covers target/command contracts; `test_u_makefile_environment.py` covers
+  interpreter selection and safe environment management. Their unit-only `make` fixture supplies a
+  frozen callable `MakeRunner` from `support/make.py`, with current-environment sanitization and
+  bounded subprocess execution for every call.
 - Tests for reporting, shared support, Make, hooks, and repository workflows remain at the
   unit-layer root; `test_u_reporting.py` covers single-pass text and structured result contracts.
 
