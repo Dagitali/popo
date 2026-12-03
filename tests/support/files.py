@@ -4,13 +4,64 @@
 Types and byte snapshots shared by temporary repository fixtures.
 """
 
-from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
-# SECTION: TYPE ALIASES
+# SECTION: DATA CLASSES
 
 
-type FileWriter = Callable[[str, str], Path]
+@dataclass(frozen=True, slots=True)
+class FileWriter:
+    """
+    Write trusted UTF-8 fixture paths beneath a retained consumer root.
+
+    Attributes
+    ----------
+    root : pathlib.Path
+        Temporary consumer directory joined with each supplied fixture path.
+        Construction creates no files or directories. Callers own containment;
+        absolute paths and parent traversal are not rejected or normalized.
+
+    Notes
+    -----
+    Each fixture receives its own immutable writer with no shared mutable
+    state. Calling it creates parent directories and overwrites existing files,
+    preserving the fixture's callable interface and filesystem error behavior.
+    """
+
+    root: Path
+
+    def __call__(
+        self,
+        relative_path: str,
+        content: str,
+    ) -> Path:
+        """
+        Create a UTF-8 fixture file and return its path.
+
+        Parameters
+        ----------
+        relative_path : str
+            Path joined to the writer's ``root``. The caller is
+            responsible for supplying a trusted path; containment is not
+            enforced.
+        content : str
+            Text written to the file, replacing any existing contents.
+
+        Returns
+        -------
+        pathlib.Path
+            Written file path after creating its parent directories.
+
+        Raises
+        ------
+        OSError, UnicodeError
+            If directory creation or UTF-8 writing fails.
+        """
+        path = self.root / relative_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding='utf-8')
+        return path
 
 
 # !SECTION
