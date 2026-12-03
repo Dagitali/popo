@@ -838,24 +838,19 @@ def main(
     if args.command == 'upstream':
         args.command = f'upstream {args.upstream_operation}'
         args.handler = NATIVE_HANDLERS['check-upstream-manifests']
-    if args.command == 'apple-simulator-select':
-        return _apple_simulator_select(args)
-    if args.command == 'apple-ci-matrix':
-        return _apple_ci_matrix(args)
-    if args.command == 'apple-artifact-report':
-        return _apple_artifact_report(args)
-    if args.command == 'release-evidence-draft':
-        return _release_evidence_draft(args)
-    if args.command == 'release-source-fingerprint':
-        return _release_fingerprint(args)
-    if args.command == 'apple-release-identity':
-        return _apple_release_identity(args)
-    if args.command == 'coverage-summary':
-        return _coverage_summary(args)
-    if args.command == 'source-inventory':
-        return _source_inventory(args)
-    if args.command == 'audit-github-settings':
-        return _hosted_audit(args)
+    output_handlers = {
+        'apple-simulator-select': _apple_simulator_select,
+        'apple-ci-matrix': _apple_ci_matrix,
+        'apple-artifact-report': _apple_artifact_report,
+        'release-evidence-draft': _release_evidence_draft,
+        'release-source-fingerprint': _release_fingerprint,
+        'apple-release-identity': _apple_release_identity,
+        'coverage-summary': _coverage_summary,
+        'source-inventory': _source_inventory,
+        'audit-github-settings': _hosted_audit,
+    }
+    if handler := output_handlers.get(args.command):
+        return handler(args)
     if args.command == 'check-actionlint':
         try:
             return actionlint.run(args.root, args.paths, args.actionlint)
