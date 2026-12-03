@@ -172,6 +172,9 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+- Fix Markdown heading anchors to use visible inline/reference link and image
+  labels instead of destinations; preserve duplicate-anchor validation.
+
 ## [0.24.1] - 2026-12-01
 
 ### Fixed

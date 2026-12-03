@@ -10,6 +10,10 @@ from itertools import chain
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from markdown_it import MarkdownIt
+from markdown_it.token import Token
+from markdown_it.utils import EnvType
+
 # SECTION: CONSTANTS
 
 
@@ -80,14 +84,17 @@ def _anchors(
     """
     anchors: set[str] = set()
     counts: dict[str, int] = {}
-    for _, line in _content_lines(path):
+    lines = list(_content_lines(path))
+    environment: EnvType = {}
+    MarkdownIt('commonmark').parse('\n'.join(line for _, line in lines), environment)
+    for _, line in lines:
         anchors.update(
             match[1].lower() for match in EXPLICIT_ANCHOR_PATTERN.finditer(line)
         )
         match = HEADING_PATTERN.match(line)
         if match is None:
             continue
-        base = _slugify(match.group('heading'))
+        base = _slugify(match.group('heading'), environment)
         slug = base
         while slug in counts:
             counts[base] += 1
@@ -207,8 +214,35 @@ def _markdown_paths(
     return sorted(paths)
 
 
+def _inline_text(
+    tokens: list[Token],
+) -> str:
+    """Collect visible text from parsed heading tokens, including image labels.
+
+    Parameters
+    ----------
+    tokens : list[markdown_it.token.Token]
+        Inline tokens with nesting bounded by the parser's configured limit.
+
+    Returns
+    -------
+    str
+        Label/code text without link destinations or formatting delimiters.
+    """
+    parts = []
+    for token in tokens:
+        if token.type == 'image':
+            parts.append(_inline_text(token.children or []))
+        elif token.type in ('text', 'code_inline'):
+            parts.append(token.content)
+        elif token.type in ('softbreak', 'hardbreak'):
+            parts.append(' ')
+    return ''.join(parts)
+
+
 def _slugify(
     heading: str,
+    environment: EnvType | None = None,
 ) -> str:
     """
     Convert heading text to the checker's simplified lowercase anchor slug.
@@ -217,6 +251,8 @@ def _slugify(
     ----------
     heading : str
         Heading text after removal of the Markdown heading markers.
+    environment : markdown_it.utils.EnvType or None, optional
+        Document reference definitions collected by the CommonMark parser.
 
     Returns
     -------
@@ -225,13 +261,17 @@ def _slugify(
 
     Notes
     -----
-    Strip HTML tags and surrounding whitespace, retain word characters,
+    Use visible inline/link labels instead of their destinations, then strip
+    HTML tags and surrounding whitespace and retain word characters,
     hyphens, and spaces, then replace surviving space runs with hyphens.
     Underscores are retained. Duplicate suffixes are added by
     :func:`~popo.checks.docs._anchors`, not here; full Markdown rendering and
     entity decoding are not performed.
     """
-    heading = re.sub(r'<[^>]+>', '', heading).strip().lower()
+    heading = re.sub(r'<[^>]+>', '', heading)
+    parser = MarkdownIt('commonmark').disable('entity')
+    inline = parser.parseInline(heading, environment if environment is not None else {})
+    heading = _inline_text(inline[0].children or []).strip().lower()
     heading = re.sub(r'[^\w\- ]', '', heading)
     return re.sub(r'[\s]+', '-', heading)
 
