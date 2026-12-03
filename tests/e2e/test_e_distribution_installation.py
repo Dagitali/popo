@@ -140,11 +140,22 @@ class TestInstalledCLI:
         ('content', 'status', 'message'),
         [
             ('# Consumer\n', 0, 'PASS:'),
+            (
+                '[Jump](#quick-start)\n\n## [Quick Start](https://example.invalid/guide)\n',
+                0,
+                'PASS:',
+            ),
             ('[missing](missing.md)\n', 1, 'FAIL:'),
             ('[Text][missing]\n', 1, 'undefined reference:'),
             ('![Image](missing.png)\n', 1, 'local target does not exist:'),
         ],
-        ids=['valid-project', 'broken-link', 'undefined-reference', 'missing-image'],
+        ids=[
+            'valid-project',
+            'linked-heading-anchor',
+            'broken-link',
+            'undefined-reference',
+            'missing-image',
+        ],
     )
     def test_checks_consumer(
         self,
