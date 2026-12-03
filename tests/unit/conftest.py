@@ -12,8 +12,10 @@ from unittest.mock import Mock
 import pytest
 
 from popo.checks import _python_documentation, _swift_documentation
+from popo.config import PythonPolicyConfig
 from popo.config.files import HeaderRule, HeadersConfig
 from tests.support.documentation import DocumentationCase
+from tests.support.files import FileWriter
 from tests.support.make import MakeRunner
 
 # SECTION: FIXTURES
@@ -148,6 +150,81 @@ def make_fixture(
     )
 
     return MakeRunner(executable, checkout, frozenset(override_names))
+
+
+@pytest.fixture(name='python_policy')
+def python_policy_fixture(
+    tmp_path: Path,
+    write_file: FileWriter,
+) -> PythonPolicyConfig:
+    """
+    Prepare consistent Python-policy inputs for an isolated test.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Consumer root for temporary metadata, version file, and workflow.
+    write_file : tests.support.files.FileWriter
+        Helper creating the UTF-8 policy input files.
+
+    Returns
+    -------
+    PythonPolicyConfig
+        Python >=3.13,<3.15 policy with preferred version 3.13, Ruff target
+        py313, and mypy version 3.13, pointing to the prepared input files.
+
+    Raises
+    ------
+    OSError, UnicodeError
+        If writing a fixture file fails.
+
+    Notes
+    -----
+    Individual scenarios modify only the relevant input or replace a model
+    field. Creating the fixture does not run the policy validator or contact
+    services.
+    """
+    metadata = write_file(
+        'pyproject.toml',
+        '[project]\nrequires-python = ">=3.13,<3.15"\n'
+        '[tool.mypy]\npython_version = "3.13"\n'
+        '[tool.ruff]\ntarget-version = "py313"\n',
+    )
+    version = write_file('.python-version', '3.13\n')
+    workflow = write_file('.github/workflows/ci.yml', 'python-version: "3.13"\n')
+    return PythonPolicyConfig(
+        metadata,
+        '>=3.13,<3.15',
+        '3.13',
+        version,
+        metadata,
+        'py313',
+        '3.13',
+        workflow.parent,
+    )
+
+
+@pytest.fixture(
+    name='unresolved_python_reference',
+    params=['${{ env.MISSING }}', '${{ matrix.missing }}'],
+)
+def unresolved_python_reference_fixture(
+    request: pytest.FixtureRequest,
+) -> str:
+    """
+    Supply recognized version references with no matching declaration.
+
+    Parameters
+    ----------
+    request : pytest.FixtureRequest
+        Pytest request carrying the selected fixture parameter.
+
+    Returns
+    -------
+    str
+        Workflow expression selected for the unresolved-reference scenario.
+    """
+    return str(request.param)
 
 
 # !SECTION
