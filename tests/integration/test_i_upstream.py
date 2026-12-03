@@ -63,7 +63,8 @@ class TestUpstreamCLI:
         operation: str,
         report: str,
     ) -> None:
-        """Keep metadata, drift, privacy, and reporting contracts distinct.
+        """
+        Keep metadata, drift, privacy, and reporting contracts distinct.
 
         Parameters
         ----------

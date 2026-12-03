@@ -26,7 +26,8 @@ type _TreeEntry = tuple[str, str, bytes]
 
 @dataclass(frozen=True, slots=True)
 class SourceFile:
-    """Retain a committed path, Git mode and content checksums.
+    """
+    Retain a committed path, Git mode and content checksums.
 
     Attributes
     ----------

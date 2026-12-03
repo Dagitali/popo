@@ -71,7 +71,8 @@ class TestPythonDocumentation:
 
             def outer():
                 def inner():
-                    """Yield an item.
+                    """
+                    Yield an item.
 
                     Yields
                     ------

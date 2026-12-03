@@ -87,7 +87,8 @@ def write_project(
     """
 
     def encode(value: Any) -> str:
-        """Render a supported synthetic OpenStep value.
+        """
+        Render a supported synthetic OpenStep value.
 
         Parameters
         ----------

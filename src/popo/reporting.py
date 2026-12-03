@@ -14,7 +14,8 @@ from .support import report
 
 @dataclass(frozen=True, slots=True)
 class CheckResult:
-    """Keep a stable check identifier with its unchanged validator messages.
+    """
+    Keep a stable check identifier with its unchanged validator messages.
 
     Attributes
     ----------
@@ -42,7 +43,8 @@ def report_results(
     results: list[CheckResult],
     output_format: str,
 ) -> int:
-    """Print text or schema-versioned JSON and return the aggregate status.
+    """
+    Print text or schema-versioned JSON and return the aggregate status.
 
     Parameters
     ----------

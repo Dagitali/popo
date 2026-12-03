@@ -50,7 +50,9 @@ def test_public_cli(
     command: str,
     expanded: bool,
 ) -> None:
-    """Resolve via public commands without native tools or GitHub output writes."""
+    """
+    Resolve via public commands without native tools or GitHub output writes.
+    """
     monkeypatch.setenv('PATH', '')
     output = apple_ci_consumer / 'github-output'
     monkeypatch.setenv('GITHUB_OUTPUT', str(output))

@@ -18,7 +18,8 @@ def swift_policy_consumer_fixture(
     tmp_path: Path,
     write_file: FileWriter,
 ) -> Path:
-    """Prepare independent local, manifest and scoped CI declarations.
+    """
+    Prepare independent local, manifest and scoped CI declarations.
 
     Parameters
     ----------

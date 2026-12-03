@@ -128,7 +128,8 @@ class Declaration:
 def _body(
     node: _CallableSyntax,
 ) -> Iterator[ast.AST]:
-    """Walk a callable body without attributing nested callables' contracts.
+    """
+    Walk a callable body without attributing nested callables' contracts.
 
     Parameters
     ----------

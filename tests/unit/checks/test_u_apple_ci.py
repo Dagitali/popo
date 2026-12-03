@@ -102,7 +102,9 @@ def test_invalid_swift(apple_ci_consumer: Path, version: str) -> None:
     ],
 )
 def test_invalid_config(apple_ci_consumer: Path, before: str, after: str) -> None:
-    """Reject unsafe paths, unknown fields, wrong types, and alias collisions."""
+    """
+    Reject unsafe paths, unknown fields, wrong types, and alias collisions.
+    """
     source = apple_ci_consumer / 'pyproject.toml'
     source.write_text(source.read_text().replace(before, after))
     with pytest.raises(ConfigurationError):
@@ -129,7 +131,9 @@ def test_normalized_duplicate(apple_ci_consumer: Path) -> None:
 
 @pytest.mark.parametrize('expanded,count', [(False, 3), (True, 4)])
 def test_resolve_readonly(apple_ci_consumer: Path, expanded: bool, count: int) -> None:
-    """Preserve order, distinct layouts, independent versions, and input bytes."""
+    """
+    Preserve order, distinct layouts, independent versions, and input bytes.
+    """
     before = snapshot_files(apple_ci_consumer)
     config = load_apple_ci_config(apple_ci_consumer)
     result = resolve(config, expanded=expanded)
@@ -151,7 +155,9 @@ def test_resolve_readonly(apple_ci_consumer: Path, expanded: bool, count: int) -
 
 
 def test_shared_coverage_checks_all_referencing_groups(apple_ci_consumer: Path) -> None:
-    """Prevent a more permissive group from hiding another group's violations."""
+    """
+    Prevent a more permissive group from hiding another group's violations.
+    """
     source = apple_ci_consumer / 'pyproject.toml'
     source.write_text(
         source.read_text() + '\n[tool.popo.apple-ci-policy.groups.other]\n'

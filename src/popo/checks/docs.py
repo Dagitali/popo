@@ -217,7 +217,8 @@ def _markdown_paths(
 def _inline_text(
     tokens: list[Token],
 ) -> str:
-    """Collect visible text from parsed heading tokens, including image labels.
+    """
+    Collect visible text from parsed heading tokens, including image labels.
 
     Parameters
     ----------

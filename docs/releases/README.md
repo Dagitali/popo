@@ -51,6 +51,11 @@ Use the [changelog] for concise change history, the [release playbook] for prepa
 
 ## 0.24 Series
 
+- [v0.24.3] — 2026-12-03: Hotfix restoring the missing v0.24.2 release records and providing the
+  dated v0.24.3 entry required by delivery validation; released-form record, with tagging and
+  publication separate.
+- [v0.24.2] — 2026-12-03: Visible-label Markdown heading anchors and explicit CommonMark runtime
+  dependency; retrospective record added in v0.24.3 after the original tag failed CD validation.
 - [v0.24.1] — 2026-12-01: Compatible simulator-selection fixes for hardware-qualified runtime
   identifiers and unavailable devices referencing removed runtimes; released-form record, with tagging
   and publication separate.
@@ -302,6 +307,8 @@ prepared.
 [v0.23.0]: v0.23.0.md
 [v0.24.0]: v0.24.0.md
 [v0.24.1]: v0.24.1.md
+[v0.24.2]: v0.24.2.md
+[v0.24.3]: v0.24.3.md
 [v0.3.0]: v0.3.0.md
 [v0.3.1]: v0.3.1.md
 [v0.3.2]: v0.3.2.md

@@ -59,7 +59,8 @@ class GuardrailsConfig:
 def load_guardrails_config(
     root: Path,
 ) -> GuardrailsConfig:
-    """Validate a consumer-owned parity contract without executing commands.
+    """
+    Validate a consumer-owned parity contract without executing commands.
 
     Parameters
     ----------
