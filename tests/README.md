@@ -75,6 +75,10 @@ Within `tests/unit/`:
   escaping and checking malformed includes/excludes and missing policies with exact diagnostics.
   `config/test_u_python_source.py` covers Python-specific rule switches and limits without parsing
   source files; checker suites retain native syntax and diagnostic behavior tests.
+- Apple native contracts separate configured input boundaries (`checks/test_u_apple_contracts.py`),
+  project graphs/schemes/test plans (`checks/test_u_apple_project.py`), and source/app resources
+  (`checks/test_u_apple_resources.py`). Symlink cases use the shared platform-aware creator so
+  unexpected filesystem failures propagate rather than being skipped.
 - Python-policy checker suites separate consistency/runtime declarations
   (`checks/test_u_python_policy.py`), shared-input boundaries
   (`checks/test_u_python_policy_inputs.py`), and scoped workflow observations/provenance
