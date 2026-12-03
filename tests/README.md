@@ -40,7 +40,10 @@ Within `tests/unit/`:
   Automation discovery remains in `test_u_automation.py`; action contracts and shared-target
   snapshots, template metadata/boundaries, and reusable-workflow inputs have separate
   `test_u_automation_actions.py`, `test_u_automation_templates.py`, and
-  `test_u_automation_workflows.py` suites. Python and Swift source suites use `test_u_python_source.py` and `test_u_swift_source.py`;
+  `test_u_automation_workflows.py` suites. File-policy coverage separates required files and
+  inspection failures (`test_u_files.py`), header syntax/rules (`test_u_file_headers.py`), and
+  Git/filesystem discovery (`test_u_header_discovery.py`). Python and Swift source suites use
+  `test_u_python_source.py` and `test_u_swift_source.py`;
   `test_u_python_signatures.py` checks native receiver/argument groups without AST mutation;
   `test_u_source_parity.py` covers their common contracts, `test_u_source_inputs.py` covers shared
   discovery/reads, and `test_u_source_guides.py` covers exact guide entries. Their language cases
@@ -106,10 +109,11 @@ the narrowest useful scope and put cross-layer helpers in `support/`. Do not add
 infrastructure or examples that this project does not have.
 
 Keep helpers used by one unit module in that module. Fixtures shared only by unit modules belong in
-`tests/unit/conftest.py`; register cross-layer fixtures from `support/` in the root conftest.
-`support/symlinks.py` provides the unit/integration `symlink` fixture, preserving directory targets
-on Windows and skipping only unavailable operations or permission restrictions. Unexpected
-filesystem errors propagate.
+`tests/unit/conftest.py`; register cross-layer fixtures from `support/` in the root conftest. The
+unit-only `headers` fixture shares a function-scoped consumer policy and restores its simulated
+Git-unavailable boundary independently for each case. `support/symlinks.py` provides the
+unit/integration `symlink` fixture, preserving directory targets on Windows and skipping only
+unavailable operations or permission restrictions. Unexpected filesystem errors propagate.
 
 ## Suite Design
 
