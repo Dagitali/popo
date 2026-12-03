@@ -393,7 +393,8 @@ def validate(
     *,
     pins_only: bool = False,
 ) -> list[str]:
-    """Report automation contract and reference-pin failures for a consumer.
+    """
+    Report automation contract and reference-pin failures for a consumer.
 
     Parameters
     ----------

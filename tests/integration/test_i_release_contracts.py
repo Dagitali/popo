@@ -111,7 +111,9 @@ def test_explicit_reports_do_not_fall_back(
     flag: str,
     symlink: Callable[[Path, Path], None],
 ) -> None:
-    """Do not silently replace a missing or linked explicitly selected input."""
+    """
+    Do not silently replace a missing or linked explicitly selected input.
+    """
     assert main([command, '--root', str(release_consumer), flag, 'missing.json']) == 1
     link = release_consumer / 'linked.json'
     symlink(link, release_consumer / 'Reports/export.json')
@@ -122,7 +124,9 @@ def test_profiles_and_artifact_variants(
     release_consumer: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Use standard explicit profiles and reject wrong expected artifact modes."""
+    """
+    Use standard explicit profiles and reject wrong expected artifact modes.
+    """
     base = ['--root', str(release_consumer)]
     assert main(['explain', *base, '--profile', 'release-preview']) == 0
     capsys.readouterr()
@@ -148,7 +152,9 @@ def test_missing_configuration_and_git_are_redacted(
     capsys: pytest.CaptureFixture[str],
     release_consumer: Path,
 ) -> None:
-    """Keep source inspection failures at standard status one without raw errors."""
+    """
+    Keep source inspection failures at standard status one without raw errors.
+    """
     empty = tmp_path / 'unconfigured'
     empty.mkdir()
     assert main(['release-source-fingerprint', '--root', str(empty)]) == 1

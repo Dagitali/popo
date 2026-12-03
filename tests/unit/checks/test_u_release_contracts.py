@@ -139,14 +139,18 @@ def test_drafts_remain_incomplete(release_consumer: Path, status: str) -> None:
     ),
 )
 def test_explicit_identity_binding(release_consumer: Path, options: dict) -> None:
-    """Compare caller-selected identities without inferring current releases."""
+    """
+    Compare caller-selected identities without inferring current releases.
+    """
     config = load_release_config(release_consumer, 'release-evidence')
     with pytest.raises(ValueError):
         release_evidence.validate_record(evidence('a' * 64), config.rules, **options)
 
 
 def test_legacy_records_cannot_claim_current_readiness(release_consumer: Path) -> None:
-    """Retain legacy structure acceptance while rejecting current source claims."""
+    """
+    Retain legacy structure acceptance while rejecting current source claims.
+    """
     config = load_release_config(release_consumer, 'release-evidence')
     for options in ({'require_ready': True}, {'source_digest': 'a' * 64}):
         with pytest.raises(ValueError, match='source binding'):
@@ -304,7 +308,9 @@ def test_strict_configuration(
     old: str,
     new: str,
 ) -> None:
-    """Reject unsafe paths, invalid variant references, and duplicate profiles."""
+    """
+    Reject unsafe paths, invalid variant references, and duplicate profiles.
+    """
     policy = release_consumer / 'pyproject.toml'
     policy.write_text(policy.read_text().replace(old, new))
     with pytest.raises(ConfigurationError):

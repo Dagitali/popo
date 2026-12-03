@@ -70,11 +70,11 @@ To get started:
 
 ## Release Status
 
-[Popo v0.24.1](docs/releases/v0.24.1.md) fixes offline simulator selection for hardware-qualified
-runtime identifiers and unavailable devices referencing removed runtimes. Its release notes are
-documented in released form; recorded local checks remain preparation evidence. Tagging, hosted
-validation, and publication are separate operations, and earlier records retain their original
-evidence.
+[Popo v0.24.3](docs/releases/v0.24.3.md) restores the missing v0.24.2 release records and provides
+the dated hotfix entry required by delivery validation. The v0.24.2 heading-anchor fix uses visible
+link and image labels when validating Markdown jumps. These release notes are documented in released
+form; tagging, hosted validation, and publication remain separate evidence. The original v0.24.2 tag
+is preserved, including its historical missing-changelog CD failure.
 
 Popo is a pre-1.0 package with alpha development status. Review the [changelog] and [release
 archive] for compatibility changes and release status. The release badge reports Git tags; it does

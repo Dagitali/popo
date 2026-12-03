@@ -66,7 +66,9 @@ def test_hardware_qualified_runtime(
     qualified_simulator_inventory: dict[str, Any],
     kind: Literal['device', 'device-type'],
 ) -> None:
-    """Select by the OS release while retaining the full native runtime identity."""
+    """
+    Select by the OS release while retaining the full native runtime identity.
+    """
     profiles = load_simulator_profiles(simulator_consumer)
     result = select(
         qualified_simulator_inventory,
@@ -299,7 +301,10 @@ def test_malformed_runtime_qualifiers(
     simulator_consumer: Path,
     suffix: str,
 ) -> None:
-    """Reject arbitrary suffixes instead of ignoring a partially parsed identifier."""
+    """
+    Reject arbitrary suffixes instead of ignoring a partially parsed
+    identifier.
+    """
     inventory = {
         'devices': {'com.apple.CoreSimulator.SimRuntime.iOS-26-2' + suffix: []},
     }
@@ -418,7 +423,9 @@ def test_removed_runtime_devices(
     qualified_simulator_inventory: dict[str, Any],
     state: str,
 ) -> None:
-    """Ignore removed runtimes only for valid, explicitly unavailable devices."""
+    """
+    Ignore removed runtimes only for valid, explicitly unavailable devices.
+    """
     stale = qualified_simulator_inventory['devices'][
         'com.apple.CoreSimulator.SimRuntime.iOS-25-0'
     ][0]
