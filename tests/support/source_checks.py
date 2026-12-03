@@ -5,16 +5,35 @@ Share independent Python and Swift source-check cases across unit suites.
 """
 
 from collections.abc import Callable
+from dataclasses import dataclass
 
 import pytest
 
 from popo.checks import python_source, swift_source
 from popo.config.source_checks import SourceCheckConfig
 
-# SECTION: TYPE ALIASES
+# SECTION: DATA CLASSES
 
 
-type SourceCase = tuple[str, str, Callable[[SourceCheckConfig], list[str]]]
+@dataclass(frozen=True, slots=True)
+class SourceCase:
+    """
+    Name one language's independent source-policy inputs and validator.
+
+    Attributes
+    ----------
+    domain : str
+        Explicit opt-in policy table used to load source-check configuration.
+    filename : str
+        Synthetic source filename retaining the selected language's suffix.
+    validate : collections.abc.Callable[[SourceCheckConfig], list[str]]
+        Native read-only validator. Constructing a case never invokes it;
+        tests retain responsibility for isolated inputs and configuration.
+    """
+
+    domain: str
+    filename: str
+    validate: Callable[[SourceCheckConfig], list[str]]
 
 
 # !SECTION
@@ -44,9 +63,9 @@ def source_case_fixture(
         Native source policy/parser helpers for the selected language.
     """
     return (
-        ('python-source', 'sample.py', python_source.validate)
+        SourceCase('python-source', 'sample.py', python_source.validate)
         if request.param == 'python'
-        else ('swift-source', 'sample.swift', swift_source.validate)
+        else SourceCase('swift-source', 'sample.swift', swift_source.validate)
     )
 
 
