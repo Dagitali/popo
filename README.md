@@ -531,6 +531,9 @@ them.
 Release validation, opt-in GitHub publication, and disposable installation tests are documented in
 the [release policy].
 
+Python source checks interpret signature annotations and parameter layout separately from
+callable-body documentation requirements, using native AST nodes without executing consumer code.
+
 CLI argument construction is separate from command execution, with fresh parser state and
 construction-time root defaults for each invocation.
 

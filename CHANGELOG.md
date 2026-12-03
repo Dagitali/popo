@@ -176,6 +176,8 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+- Encapsulate Python callable signature analysis in an immutable class, separating annotation,
+  receiver, and parameter-layout rules from declaration/body collection.
 - Separate argument construction into a command-family parser builder, preserving CLI help,
   defaults, command order, handlers, and the `popo.cli.create_parser` entry point.
 - Reuse one CommonMark parser per inspected Markdown document while preserving document-local
