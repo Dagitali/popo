@@ -36,25 +36,29 @@ top-level directory.
 
 Within `tests/unit/`:
 
-- `checks/` mirrors `popo.checks`; larger checker suites may span focused test modules.
-  Automation discovery remains in `test_u_automation.py`; action contracts and shared-target
-  snapshots, template metadata/boundaries, and reusable-workflow inputs have separate
+- `checks/` mirrors `popo.checks`; larger checker suites may span focused test modules. Automation
+  discovery remains in `test_u_automation.py`; action contracts and shared-target snapshots,
+  template metadata/boundaries, and reusable-workflow inputs have separate
   `test_u_automation_actions.py`, `test_u_automation_templates.py`, and
   `test_u_automation_workflows.py` suites. File-policy coverage separates required files and
   inspection failures (`test_u_files.py`), header syntax/rules (`test_u_file_headers.py`), and
   Git/filesystem discovery (`test_u_header_discovery.py`). Python and Swift source suites use
-  `test_u_python_source.py` and `test_u_swift_source.py`;
-  `test_u_python_signatures.py` checks native receiver/argument groups without AST mutation;
-  `test_u_source_parity.py` covers their common contracts, `test_u_source_inputs.py` covers shared
+  `test_u_python_source.py` and `test_u_swift_source.py`; `test_u_python_signatures.py` checks
+  native receiver/argument groups without AST mutation; `test_u_source_parity.py` covers shared
+  limits, guide checks, and evaluation order; `test_u_source_collectors.py` isolates native
+  collector conventions and syntax differences; `test_u_source_contracts.py` covers callable
+  requirements and physical parameter spans; `test_u_source_inputs.py` covers shared
   discovery/reads, and `test_u_source_guides.py` covers exact guide entries. Their language cases
-  share the fixture in `tests/support/source_checks.py`. `test_u_documentation_parity.py` covers
-  comparable NumPy/DocC evidence and intentional markup differences; `test_u_logs.py` covers log
-  diagnostics, artifact roots and exact root selection under resolution failures.
-  `test_u_test_results.py` verifies result schemas and thresholds, pre-discovery failures and
-  single-summary reads that leave sibling reports untouched. `test_u_changelog.py` covers calendar
-  boundaries, first-matching-heading semantics and version validation before filesystem inspection.
-  `test_u_github_adapter.py` uses a fresh mocked process runner to verify complete GET commands,
-  sanitized responses and pagination failures without network access.
+  share the fixture in `tests/support/source_checks.py`. Its frozen `SourceCase` class names the
+  domain, filename, and validator instead of relying on positional tuple unpacking.
+  `test_u_documentation_parity.py` covers comparable NumPy/DocC evidence and intentional markup
+  differences; `test_u_logs.py` covers log diagnostics, artifact roots and exact root selection
+  under resolution failures. `test_u_test_results.py` verifies result schemas and thresholds,
+  pre-discovery failures and single-summary reads that leave sibling reports untouched.
+  `test_u_changelog.py` covers calendar boundaries, first-matching-heading semantics and version
+  validation before filesystem inspection. `test_u_github_adapter.py` uses a fresh mocked process
+  runner to verify complete GET commands, sanitized responses and pagination failures without
+  network access.
 - `config/` covers `popo.config`: project loading and shared loader contracts in
   `test_u_project.py`, shared calendar parsing in `test_u_common.py`, and domain-specific modules
   for automation, files, guardrails, hosted audits, safety, and selection. `config/test_u_logs.py`
