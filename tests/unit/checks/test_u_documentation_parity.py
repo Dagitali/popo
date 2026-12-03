@@ -1,7 +1,7 @@
 """
 :mod:`tests.unit.checks.test_u_documentation_parity` module.
 
-Compare callable documentation evidence without merging markup conventions.
+Compare native markup evidence and declaration documentation policies.
 """
 
 from pathlib import Path
@@ -16,58 +16,14 @@ from popo.checks import (
     _swift_declarations,
     _swift_documentation,
 )
-from popo.checks._source_declarations import DeclarationFacts, ResultSection
+from popo.checks._source_declarations import DeclarationFacts
 from popo.checks._source_documentation import (
     CallableDocumentation,
-    DocumentationDialect,
-    DocumentationInterpreter,
     DocumentationPresence,
-    callable_findings,
     contract_findings,
 )
 from popo.config.source_checks import DOMAINS, SourceCheckConfig
-
-# SECTION: TYPE ALIASES
-
-
-type DocumentationCase = tuple[str, DocumentationInterpreter]
-
-
-# !SECTION
-
-
-# SECTION: FIXTURES
-
-
-@pytest.fixture(name='documentation_case', params=['numpy', 'docc'])
-def documentation_case_fixture(
-    request: pytest.FixtureRequest,
-) -> DocumentationCase:
-    """
-    Select an independent markup interpreter with a common evidence type.
-
-    Parameters
-    ----------
-    request : pytest.FixtureRequest
-        Pytest request carrying the selected fixture parameter.
-
-    Returns
-    -------
-    DocumentationCase
-        Native documentation reader and markup helpers for the selected
-        language.
-    """
-    style = str(request.param)
-    interpret = (
-        _python_documentation._documentation
-        if style == 'numpy'
-        else _swift_documentation._documentation
-    )
-    return style, interpret
-
-
-# !SECTION
-
+from tests.support.documentation import DocumentationCase
 
 # SECTION: TESTS
 
@@ -94,18 +50,17 @@ class TestCallableDocumentation:
         present : bool
             Whether the selected input or evidence field exists.
         """
-        style, interpret = documentation_case
         doc = {
             'numpy': 'Parameters\n----------\nvalue : int\n    Input.\n\n'
             'Returns\n-------\nint\n    Result.\n\n'
             'Raises\n------\nValueError\n    Invalid input.\n',
             'docc': '- Parameter value: Input.\n- Returns: Result.\n'
             '- Throws: Invalid input.\n',
-        }[style]
+        }[documentation_case.style]
         facts = DeclarationFacts(7, 'function', '', ('value',), 'Returns', True)
         config = SourceCheckConfig(
             tmp_path,
-            'python-source' if style == 'numpy' else 'swift-source',
+            'python-source' if documentation_case.style == 'numpy' else 'swift-source',
             (),
             (),
             {'parameter-docs': True, 'return-docs': True, 'raises-docs': True},
@@ -114,7 +69,7 @@ class TestCallableDocumentation:
             facts,
             config,
             'sample',
-            interpret(doc if present else '', 'Returns'),
+            documentation_case.interpret(doc if present else '', 'Returns'),
         )
         assert findings == (
             []
@@ -198,12 +153,11 @@ class TestCallableDocumentation:
         documentation_case : DocumentationCase
             Native documentation reader and language-specific markup.
         """
-        style, interpret = documentation_case
         doc = {
             'numpy': 'Parameters\n----------\n\nReturns\n-------\n\nRaises\n------\n',
             'docc': '- Parameters:\n- Returns:\n- Throws:\n',
-        }[style]
-        assert interpret(doc, 'Returns') == CallableDocumentation()
+        }[documentation_case.style]
+        assert documentation_case.interpret(doc, 'Returns') == CallableDocumentation()
 
     def test_grouped_parameter_notation(
         self,
@@ -217,12 +171,11 @@ class TestCallableDocumentation:
         documentation_case : DocumentationCase
             Native documentation reader and language-specific markup.
         """
-        style, interpret = documentation_case
         doc = {
             'numpy': 'Parameters\n----------\nvalue, options : int\n    Inputs.\n',
             'docc': '- Parameters:\n  - value: Input.\n  - options: Options.\n',
-        }[style]
-        assert interpret(doc, '') == CallableDocumentation(
+        }[documentation_case.style]
+        assert documentation_case.interpret(doc, '') == CallableDocumentation(
             frozenset({'value', 'options'}),
         )
 
@@ -238,12 +191,13 @@ class TestCallableDocumentation:
         documentation_case : DocumentationCase
             Native documentation reader and language-specific markup.
         """
-        style, interpret = documentation_case
         doc = {
             'numpy': 'Parameters\n----------\nValue : int\n    Input.\n',
             'docc': '- Parameter Value: Input.\n',
-        }[style]
-        assert interpret(doc, '').parameter_names == frozenset({'Value'})
+        }[documentation_case.style]
+        assert documentation_case.interpret(doc, '').parameter_names == frozenset(
+            {'Value'},
+        )
 
     @pytest.mark.parametrize(
         'required,complete',
@@ -276,15 +230,14 @@ class TestCallableDocumentation:
         complete : bool
             Whether the scenario supplies complete evidence.
         """
-        style, interpret = documentation_case
         doc = {
             'numpy': 'Parameters\n----------\nvalue, value, extra : int\n    Inputs.\n',
             'docc': '- Parameter value: Input.\n- Parameters:\n'
             '  - value: Repeated input.\n  - extra: Extra input.\n',
-        }[style]
-        evidence = interpret(doc, '')
+        }[documentation_case.style]
+        evidence = documentation_case.interpret(doc, '')
         assert evidence.parameter_names == frozenset({'value', 'extra'})
-        domain = 'python-source' if style == 'numpy' else 'swift-source'
+        domain = documentation_case.domain
         config = SourceCheckConfig(
             tmp_path,
             domain,
@@ -311,12 +264,13 @@ class TestCallableDocumentation:
         documentation_case : DocumentationCase
             Native documentation reader and language-specific markup.
         """
-        style, interpret = documentation_case
         doc = {
             'numpy': 'returns\n-------\nint\n    Result.\n',
             'docc': '- rEtUrNs: Result.\n',
-        }[style]
-        assert interpret(doc, 'Returns').result_documented is (style == 'docc')
+        }[documentation_case.style]
+        assert documentation_case.interpret(doc, 'Returns').result_documented is (
+            documentation_case.style == 'docc'
+        )
 
     def test_variadic_and_singular_parameter_notation(
         self,
@@ -330,13 +284,12 @@ class TestCallableDocumentation:
         documentation_case : DocumentationCase
             Native documentation reader and language-specific markup.
         """
-        style, interpret = documentation_case
         doc = {
             'numpy': 'Parameters\n----------\n*args : int\n    Inputs.\n'
             '**kwargs : int\n    Named inputs.\n',
             'docc': '- Parameter `args`: Inputs.\n- Parameter kwargs: Named inputs.',
-        }[style]
-        assert interpret(doc, '') == CallableDocumentation(
+        }[documentation_case.style]
+        assert documentation_case.interpret(doc, '') == CallableDocumentation(
             frozenset({'args', 'kwargs'}),
         )
 
@@ -375,14 +328,13 @@ class TestDeclarationDocumentation:
         documented : bool
             Whether the scenario supplies declaration documentation.
         """
-        style, _ = documentation_case
-        domain = 'python-source' if style == 'numpy' else 'swift-source'
+        domain = documentation_case.domain
         settings = {
             key: False if type(value) is bool else value
             for key, value in DOMAINS[domain].items()
         }
         doc = 'Details.' if documented else ''
-        if style == 'numpy':
+        if documentation_case.style == 'numpy':
             settings['declaration-docs'] = required
             facts = DeclarationFacts(5, 'class' if nominal else 'function', doc, ())
             declaration = _python_declarations.Declaration(facts)
@@ -407,214 +359,6 @@ class TestDeclarationDocumentation:
         )
 
 
-class TestNumPyDocumentation:
-    """Retain the distinction between value returns and generator yields."""
-
-    @pytest.mark.parametrize('section', ['Returns', 'Yields'])
-    @pytest.mark.parametrize('required', ['Returns', 'Yields'])
-    def test_result_section_selection(
-        self,
-        section: str,
-        required: ResultSection,
-    ) -> None:
-        """
-        Require the section selected by the declaration's own facts.
-
-        Parameters
-        ----------
-        section : str
-            Documentation section or required result kind under test.
-        required : ResultSection
-            Required evidence or policy setting selected by the scenario.
-        """
-        doc = f'{section}\n-------\nint\n    Result.\n'
-        evidence = _python_documentation._documentation(doc, required)
-        assert evidence.result_documented is (section == required)
-
-    @pytest.mark.parametrize(
-        'doc,expected',
-        [
-            ('Returns\n-------\nint\n    Result.', 'int\n    Result.'),
-            (
-                'Overview.\n\nReturns\n-------\n\nint\n    Result.\n\n'
-                'Notes\n-----\nPrivate notes.',
-                'int\n    Result.',
-            ),
-            ('Returns\n-------\n\nNotes\n-----\nPrivate notes.', ''),
-            ('Returns\n-------\nFirst.\nReturns\n-------\nSecond.', 'First.'),
-        ],
-    )
-    def test_section_boundaries_use_original_offsets(
-        self,
-        doc: str,
-        expected: str,
-    ) -> None:
-        """
-        Stop at any underlined heading and preserve first-section content.
-
-        Parameters
-        ----------
-        doc : str
-            Documentation text supplied to the native interpreter.
-        expected : str
-            Expected result for the selected parameterized scenario.
-        """
-        assert _python_documentation._section(doc, 'Returns') == expected
-
-
-class TestDocumentationRunner:
-    """Keep overview diagnostics before declarations across both languages."""
-
-    @pytest.mark.parametrize('language', ('python', 'swift'))
-    def test_overview_precedes_declarations(
-        self,
-        tmp_path: Path,
-        language: str,
-    ) -> None:
-        """
-        Preserve source order and redact names and bodies in diagnostics.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        language : str
-            Native source language selected by the scenario.
-        """
-        domain = f'{language}-source'
-        config = SourceCheckConfig(
-            tmp_path,
-            domain,
-            ('*',),
-            (),
-            dict(DOMAINS[domain])
-            | {
-                'file-overviews': True,
-                'declaration-docs': True,
-            },
-        )
-        parser = _python_declarations if language == 'python' else _swift_declarations
-        interpreter = (
-            _python_documentation if language == 'python' else _swift_documentation
-        )
-        text = (
-            'class PrivateFirst: pass\nclass PrivateSecond: pass'
-            if language == 'python'
-            else 'struct PrivateFirst {}\nstruct PrivateSecond {}'
-        )
-        findings = interpreter.documentation_findings(
-            parser.parse(text),
-            config,
-            'source',
-        )
-        assert len(findings) == 3
-        assert findings[0].startswith('source:')
-        assert 'overview' in findings[0]
-        assert findings[1].startswith('source:1:')
-        assert findings[2].startswith('source:2:')
-        assert 'Private' not in '\n'.join(findings)
-
-
-class TestDisabledCallableContracts:
-    """Keep shared dispatch independent of a consumer's selected rules."""
-
-    @pytest.mark.parametrize('language', ('python', 'swift'))
-    def test_disabled_rules_do_not_require_sections(
-        self,
-        tmp_path: Path,
-        language: str,
-    ) -> None:
-        """
-        Leave absent callable markup valid when all relevant rules are off.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        language : str
-            Native source language selected by the scenario.
-        """
-        domain = f'{language}-source'
-        settings = dict(DOMAINS[domain]) | {
-            'file-overviews': False,
-            'declaration-docs': False,
-        }
-        config = SourceCheckConfig(tmp_path, domain, ('*',), (), settings)
-        parser = _python_declarations if language == 'python' else _swift_declarations
-        interpreter = (
-            _python_documentation if language == 'python' else _swift_documentation
-        )
-        source = (
-            'def f(value: int) -> int:\n    raise ValueError()'
-            if language == 'python'
-            else 'func f(value: Int) throws -> Int { throw Failure() }'
-        )
-        assert (
-            interpreter.documentation_findings(
-                parser.parse(source),
-                config,
-                'source',
-            )
-            == []
-        )
-
-    @pytest.mark.parametrize(
-        'kind,names,enabled',
-        [('class', (), True), ('function', None, True), ('function', (), False)],
-    )
-    def test_inapplicable_contracts_skip_markup(
-        self,
-        tmp_path: Path,
-        kind: str,
-        names: tuple[str, ...] | None,
-        enabled: bool,
-    ) -> None:
-        """
-        Avoid evidence readers when no callable contract can be checked.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        kind : str
-            Native syntax kind or policy variant under test.
-        names : tuple[str, ...] | None
-            Names checked against the selected matching rule.
-        enabled : bool
-            Whether the optional rule is enabled.
-        """
-        interpret = Mock(side_effect=AssertionError('unexpected markup read'))
-        config = SourceCheckConfig(
-            tmp_path,
-            'python-source',
-            (),
-            (),
-            dict(DOMAINS['python-source'])
-            | dict.fromkeys(('parameter-docs', 'return-docs', 'raises-docs'), enabled),
-        )
-        assert (
-            callable_findings(
-                DeclarationFacts(1, kind, 'Unparsed documentation.', names),
-                config,
-                'sample',
-                ('function',),
-                interpret,
-            )
-            == []
-        )
-        interpret.assert_not_called()
-        if names is None:
-            assert (
-                contract_findings(
-                    DeclarationFacts(1, kind, '', None),
-                    config,
-                    'sample',
-                    CallableDocumentation(),
-                )
-                == []
-            )
-
-
 class TestDeclarationDocumentationOrder:
     """Share reporting order while preserving native whitespace and spacing."""
 
@@ -637,15 +381,14 @@ class TestDeclarationDocumentationOrder:
         doc : str
             Documentation text supplied to the native interpreter.
         """
-        style, _ = documentation_case
-        domain = 'python-source' if style == 'numpy' else 'swift-source'
+        domain = documentation_case.domain
         settings = dict(DOMAINS[domain]) | {
             'declaration-docs': True,
             'return-docs': True,
         }
-        kind = 'function' if style == 'numpy' else 'func'
+        kind = 'function' if documentation_case.style == 'numpy' else 'func'
         facts = DeclarationFacts(7, kind, doc, (), 'Returns')
-        if style == 'numpy':
+        if documentation_case.style == 'numpy':
             declaration = _python_declarations.Declaration(facts)
             findings = _python_documentation._declaration_findings(
                 declaration,
@@ -668,58 +411,6 @@ class TestDeclarationDocumentationOrder:
             ]
         assert findings == [*expected, 'source:7: return documentation missing']
         assert 'PRIVATE' not in '\n'.join(findings)
-
-
-class TestDocumentationDialectMapping:
-    """Map shared result requirements through each native markup dialect."""
-
-    @pytest.mark.parametrize('required', ('', 'Returns', 'Yields'))
-    def test_result_section_mapping_preserves_native_semantics(
-        self,
-        documentation_case: DocumentationCase,
-        required: ResultSection,
-    ) -> None:
-        """
-        Keep NumPy result selection and DocC's fixed Returns field distinct.
-
-        Parameters
-        ----------
-        documentation_case : DocumentationCase
-            Native documentation reader and language-specific markup.
-        required : ResultSection
-            Required evidence or policy setting selected by the scenario.
-        """
-        style, interpret = documentation_case
-        doc = (
-            'Yields\n------\nint\n    Values.\n'
-            if style == 'numpy'
-            else '- Returns: A value.'
-        )
-        evidence = interpret(doc, required)
-        assert evidence.parameter_names == frozenset()
-        assert not evidence.exception_documented
-        assert evidence.result_documented == (
-            required == 'Yields' if style == 'numpy' else bool(required)
-        )
-
-
-class TestDocumentationReaderContract:
-    """Accept native name iterables without imposing mutable collections."""
-
-    def test_single_pass_names_retain_case_and_are_frozen(
-        self,
-    ) -> None:
-        """Consume one-shot evidence once and skip unrequested result reads."""
-        names = iter(('value', 'value', 'Value'))
-        read_names = Mock(return_value=names)
-        read_section = Mock(return_value='')
-        dialect = DocumentationDialect(read_names, read_section, 'Throws')
-        assert dialect.interpret('Native text.', '') == CallableDocumentation(
-            frozenset({'value', 'Value'}),
-        )
-        read_names.assert_called_once_with('Native text.')
-        read_section.assert_called_once_with('Native text.', 'Throws')
-        assert list(names) == []
 
 
 # !SECTION
