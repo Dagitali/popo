@@ -159,8 +159,11 @@ Within `tests/unit/`:
 - Source inventory tests separate Git collection and fixture isolation (`test_u_inventory.py`) from
   rendered evidence and CLI errors (`test_u_inventory_documents.py`). A unit-only
   `expected_inventory_files` fixture shares immutable committed-file expectations. Tests compare
-  complete JSON file records, SPDX checksums and relationship targets, and executable/link modes;
-  symlink cases cover dangling and existing external targets without changing their bytes.
+  complete JSON/SPDX documents, independently derived file identifiers, checksums and relationship
+  targets, canonical UTC timestamps and UUID namespaces, and executable/link modes. Both formats
+  cover literal Unicode names and reject invalid names before collection. Malformed Git responses
+  carry explicit expected diagnostics; symlink cases cover dangling and existing external targets
+  without changing their bytes.
 - Workflow tests separate document permissions/publication contracts (`test_u_workflows.py`) from
   locally executed guards (`test_u_workflow_guards.py`). The unit-only `workflow` fixture supplies a
   frozen callable `WorkflowLoader` from `support/workflows.py`; each call reads fresh string-valued
