@@ -237,14 +237,18 @@ observer runs. A shared function-scoped selection factory in that conftest confi
 explicit aggregate and profile dispatch for a caller-supplied consumer root. Source-command success
 and missing-input cases use separate consumers and byte snapshots; YAML text/file parser cases use a
 parameterized fixture so failures are reported independently. Toolchain suites likewise isolate
-scoped workflow states and CI preference modes. Missing, undecodable and permission-denied Swift
-inputs assert exact diagnostics and unchanged input bytes; loader defaults are tested under
-`config/`. Subprocess tests use timeouts; Make runs against a temporary copy of the Makefile, and
-Make and Git fixtures exclude inherited tool configuration where it can change the result. Synthetic
-inventory Git commands discard inherited `GIT_*` controls and disable system/global configuration,
-preserving ordinary process settings such as `PATH`. The Make runner derives configurable variables
-from the copied Makefile and strips caller overrides such as `TEST_ARGS`; pass deliberate overrides
-as Make command arguments instead. Header-policy unit fixtures simulate missing Git by default, with
+scoped workflow states and CI preference modes. Shared workflow version tests separate complete
+observation/provenance contracts (`checks/test_u_toolchain_policy.py`) from malformed documents,
+missing declarations, and unsupported references (`checks/test_u_toolchain_inputs.py`). Resolution
+never borrows environment or matrix values from sibling jobs; roles come from the caller, and each
+workflow retains its original bytes. Missing, undecodable and permission-denied Swift inputs assert
+exact diagnostics and unchanged input bytes; loader defaults are tested under `config/`. Subprocess
+tests use timeouts; Make runs against a temporary copy of the Makefile, and Make and Git fixtures
+exclude inherited tool configuration where it can change the result. Synthetic inventory Git
+commands discard inherited `GIT_*` controls and disable system/global configuration, preserving
+ordinary process settings such as `PATH`. The Make runner derives configurable variables from the
+copied Makefile and strips caller overrides such as `TEST_ARGS`; pass deliberate overrides as Make
+command arguments instead. Header-policy unit fixtures simulate missing Git by default, with
 explicit subprocess outcomes for inventory cases. Required-file and header-policy cases use separate
 class suites. Configuration cases share a writer for standalone and embedded policy tables,
 including array tables. Directive presence, optional schema preambles, required maintainer notes and
