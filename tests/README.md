@@ -85,27 +85,30 @@ Within `tests/unit/`:
   (`config/test_u_hosted_exceptions.py`) exercise both policy sources with shared `PolicyWriter`.
   Exception cases compare complete models, exact repository/check scopes, and literal approval URLs;
   all cases preserve consumer bytes. Synthetic approval parsing does not verify remote evidence.
-  Apple metadata configuration separates general policy rejection
-  (`config/test_u_apple_metadata_policy.py`) from discovery coverage, optional assertions, and
-  all-configuration selectors (`config/test_u_apple_metadata.py`). Rejected settings assert exact
-  loader diagnostics and unchanged policy bytes; optional plist values compare complete mappings and
-  native types, including false, zero, empty collections, and nested values. Apple release policy
-  cases (`config/test_u_apple_release.py`) compare complete default and explicit selectors under
-  both policy sources, verify that only the policy file is opened, and preserve input bytes.
-  `config/test_u_logs.py` covers named log rules and the complete `str.splitlines()` separator set,
-  independently of checker execution under both policy sources. Accepted literals preserve tabs,
-  Unicode, and regex-like characters without normalization or regex compilation. Python-policy tests
-  share policy setup while reporting each rejected parser value and loader independently with exact
-  diagnostics, including padded and multiline names. Independent and aggregate loaders compare
-  complete models against separately specified metadata/tooling defaults, open only policy/default
-  metadata files, and preserve input bytes. Swift-policy configuration tests
-  (`config/test_u_swift_policy.py`) create only the selected policy file under both namespaces,
-  compare complete independent models, and preserve preloaded mappings and policy bytes. Direct
-  parsing must not open files; loading opens only the selected policy. Pure version syntax has its
-  own class suite. Shared source-selection cases use a local frozen `SourcePolicyWriter` layered on
-  `PolicyWriter` for Python, Swift, and logs under both standalone and embedded policy sources.
-  Caller overrides remain unchanged, while logs retain valid unrelated rules. Cases check path
-  escaping, malformed includes/excludes, and absent or explicitly empty policies with exact
+  Safety configuration cases (`config/test_u_safety.py`) reuse `PolicyWriter` for both policy
+  sources, distinguish absent policy from explicit empty opt-in, and compare complete approval
+  models while retaining exact diagnostics and unchanged input bytes. Accepted scopes cover both
+  privileged triggers and literal namespace/Unicode paths. Apple metadata configuration separates
+  general policy rejection (`config/test_u_apple_metadata_policy.py`) from discovery coverage,
+  optional assertions, and all-configuration selectors (`config/test_u_apple_metadata.py`). Rejected
+  settings assert exact loader diagnostics and unchanged policy bytes; optional plist values compare
+  complete mappings and native types, including false, zero, empty collections, and nested values.
+  Apple release policy cases (`config/test_u_apple_release.py`) compare complete default and
+  explicit selectors under both policy sources, verify that only the policy file is opened, and
+  preserve input bytes. `config/test_u_logs.py` covers named log rules and the complete
+  `str.splitlines()` separator set, independently of checker execution under both policy sources.
+  Accepted literals preserve tabs, Unicode, and regex-like characters without normalization or regex
+  compilation. Python-policy tests share policy setup while reporting each rejected parser value and
+  loader independently with exact diagnostics, including padded and multiline names. Independent and
+  aggregate loaders compare complete models against separately specified metadata/tooling defaults,
+  open only policy/default metadata files, and preserve input bytes. Swift-policy configuration
+  tests (`config/test_u_swift_policy.py`) create only the selected policy file under both
+  namespaces, compare complete independent models, and preserve preloaded mappings and policy bytes.
+  Direct parsing must not open files; loading opens only the selected policy. Pure version syntax
+  has its own class suite. Shared source-selection cases use a local frozen `SourcePolicyWriter`
+  layered on `PolicyWriter` for Python, Swift, and logs under both standalone and embedded policy
+  sources. Caller overrides remain unchanged, while logs retain valid unrelated rules. Cases check
+  path escaping, malformed includes/excludes, and absent or explicitly empty policies with exact
   diagnostics. JSON-based TOML fixtures emit Unicode directly so emoji do not become invalid
   surrogate escapes; ordered Unicode exclusions run independently for every domain and policy
   source. `config/test_u_python_source.py` covers Python-specific rule switches, positive limits,
