@@ -30,7 +30,8 @@ class PolicyWriter:
     Notes
     -----
     Construction performs no I/O. Complete inputs use tool.popo table or
-    array-table headers. Standalone cases remove tool.popo only from leading
+    array-table headers, with root settings beneath [tool.popo]. Standalone
+    cases remove the root header and tool.popo only from leading
     table headers; literal field values remain unchanged. This is a trusted
     fixture namespace transform, not a general TOML parser or configuration
     merger. Each call replaces the selected policy file without loading it.
@@ -66,6 +67,7 @@ class PolicyWriter:
         if self.table:
             settings = f'[tool.popo.{self.table}]\n{settings}'
         if self.filename == 'popo.toml':
+            settings = re.sub(r'(?m)^\[tool\.popo\]\n?', '', settings)
             settings = re.sub(r'(?m)^(\[\[?)tool\.popo\.', r'\1', settings)
         return self.write_file(self.filename, settings)
 
