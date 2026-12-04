@@ -183,6 +183,10 @@ Within `tests/unit/`:
   single-pass text reporting: its local iterable rejects truthiness, length queries, and repeated
   iteration requests. Iterator and print failures propagate unchanged, preserving partial output
   where applicable and leaving later diagnostics unconsumed after a print failure.
+  `test_u_pre_commit.py` selects exactly one hook within its configured repository, preserving
+  intentional remote/local ID reuse. Hook YAML and package metadata are parsed once and verified
+  unchanged at module teardown. Ruff dependency selection uses the parsed package name and requires
+  one canonical requirement; hook contracts are inspected without installation or execution.
   `test_u_support.py` separates discovery, release normalization, and source-version class suites.
   Discovery expectations are independent of glob traversal and retain native path-case rules;
   matching symlinks remain unopened, and empty-input cases preserve their bytes and existence.
