@@ -197,12 +197,17 @@ Use the session-scoped `repository_root` fixture for project-level fixture needs
 the narrowest useful scope and put cross-layer helpers in `support/`. Do not add empty layers for
 infrastructure or examples that this project does not have.
 
-Automation and file-policy configuration fixtures share the frozen callable `PolicyWriter` in
+Automation, file-policy, and selection fixtures share the frozen callable `PolicyWriter` in
 `support/policies.py`. It writes complete embedded tables/array tables or one explicit domain's
-contents, removing namespace prefixes only from standalone table headers. Literal values remain
-unchanged; this fixture transform does not parse or merge arbitrary TOML. Automation array suites
-parameterize keys directly and retain duplicates and declaration order for all six settings under
-both policy sources, including interleaved values that would change under sorting.
+contents, removing the root header and namespace prefixes from standalone table headers. Values
+remain unchanged; this fixture transform does not parse or merge arbitrary TOML. Automation array
+suites parameterize keys directly and retain duplicates and declaration order for all six settings
+under both policy sources, including interleaved values that would change under sorting.
+
+Selection tests (`unit/config/test_u_selection.py`) specify baseline checks independently, compare
+complete plans, and require exact diagnostics; named profiles override even invalid default
+selections. Authoritative input and standalone precedence cases live separately in
+`unit/config/test_u_consumer_policy.py`, preserving unreadable-policy and no-fallback boundaries.
 
 Keep helpers used by one unit module in that module. Fixtures shared only by unit modules belong in
 `tests/unit/conftest.py`; register cross-layer fixtures from `support/` in the root conftest. The
