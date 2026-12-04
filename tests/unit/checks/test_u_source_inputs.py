@@ -6,13 +6,13 @@ Verify source discovery, read failures and inspection without source writes.
 
 from collections.abc import Iterator
 from contextlib import nullcontext
+from itertools import chain, islice
 from pathlib import Path
-from typing import Self
 from unittest.mock import Mock, call, patch
 
 import pytest
 
-from popo.checks import _source_inputs, logs
+from popo.checks import _source_inputs
 from popo.config.source_checks import SourceCheckConfig, load_source_check
 from tests.support.files import FileWriter, snapshot_files
 from tests.support.source_checks import SourceCase
@@ -114,6 +114,12 @@ class TestSourceInputFailures:
                 id='decode',
             ),
             pytest.param(
+                'read',
+                'read_text',
+                ('{filename}: cannot read UTF-8 input',),
+                id='read-failure',
+            ),
+            pytest.param(
                 'directory',
                 None,
                 ('no inputs match: {filename}',),
@@ -140,7 +146,7 @@ class TestSourceInputFailures:
         ),
     )
     def test_failed_inputs(
-        self: Self,
+        self,
         source_case: SourceCase,
         write_file: FileWriter,
         tmp_path: Path,
@@ -160,7 +166,7 @@ class TestSourceInputFailures:
         tmp_path : Path
             Per-test temporary directory supplied by pytest.
         kind : str
-            Invalid encoding, directory, inspection or discovery failure.
+            Invalid encoding, directory, read, inspection or discovery failure.
         operation : str | None
             Path operation to fail, or None to inspect real malformed inputs.
         messages : tuple[str, ...]
@@ -178,39 +184,22 @@ class TestSourceInputFailures:
         config = load_source_check(tmp_path, source_case.domain)
         before = snapshot_files(tmp_path)
         context = (
-            patch.object(Path, operation, side_effect=PermissionError('PRIVATE'))
+            patch.object(
+                Path,
+                operation,
+                autospec=True,
+                side_effect=PermissionError('PRIVATE'),
+            )
             if operation is not None
             else nullcontext()
         )
-        with context:
+        with context as failed_operation:
             assert source_case.validate(config) == [
                 message.format(filename=source_case.filename) for message in messages
             ]
+        if operation is not None:
+            failed_operation.assert_called_once()
         assert snapshot_files(tmp_path) == before
-
-    def test_undecodable_logs_do_not_disclose_content(
-        self: Self,
-        write_file: FileWriter,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Verify undecodable logs do not disclose content.
-
-        Parameters
-        ----------
-        write_file : FileWriter
-            Fixture writing UTF-8 files beneath the temporary consumer root.
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        """
-        write_file(
-            'popo.toml',
-            '[logs]\ninclude=["*.log"]\npatterns={ warning="WARNING" }',
-        )
-        (tmp_path / 'private.log').write_bytes(b'PRIVATE\xff')
-        assert logs.validate(load_source_check(tmp_path, 'logs')) == [
-            'private.log: cannot read UTF-8 input',
-        ]
 
 
 class TestSourceInspection:
@@ -246,20 +235,29 @@ class TestSourceInspection:
             read.assert_not_called()
             inspect.assert_not_called()
             expected = ['first', 'first', 'last', 'last']
-            assert [next(findings) for _ in range(consumed)] == expected[:consumed]
+            assert list(islice(findings, consumed)) == expected[:consumed]
             reached = paths[: (consumed + 1) // 2]
             assert read.call_args_list == [call(path, tmp_path) for path in reached]
             assert inspect.call_args_list == [call(path, path.name) for path in reached]
             assert list(findings) == expected[consumed:]
             assert list(findings) == []
-            assert read.call_count == inspect.call_count == 2
+            assert read.call_args_list == [call(path, tmp_path) for path in paths]
+            assert inspect.call_args_list == [call(path, path.name) for path in paths]
         assert snapshot_files(tmp_path) == before
 
-    @pytest.mark.parametrize('during_iteration', (False, True))
+    @pytest.mark.parametrize(
+        'during_iteration,emitted',
+        [
+            pytest.param(False, (), id='call'),
+            pytest.param(True, (), id='iteration-start'),
+            pytest.param(True, ('partial finding',), id='after-finding'),
+        ],
+    )
     def test_inspector_failures_propagate(
         self,
         tmp_path: Path,
         during_iteration: bool,
+        emitted: tuple[str, ...],
     ) -> None:
         """
         Propagate inspector failures instead of reporting partial success.
@@ -270,21 +268,39 @@ class TestSourceInspection:
             Per-test temporary directory supplied by pytest.
         during_iteration : bool
             Raise while consuming findings instead of calling the inspector.
+        emitted : tuple[str, ...]
+            Findings emitted before an iteration failure, including no output.
         """
         path = tmp_path / 'input'
         path.write_text('text', encoding='utf-8')
+        later = tmp_path / 'later'
+        later.write_text('unreached', encoding='utf-8')
+        before = snapshot_files(tmp_path)
         error = RuntimeError('inspection failed')
         inspect = (
-            Mock(return_value=iter(Mock(side_effect=error), None))
+            Mock(return_value=chain(emitted, iter(Mock(side_effect=error), None)))
             if during_iteration
             else Mock(side_effect=error)
         )
-        with pytest.raises(
-            RuntimeError,
-            match='inspection failed',
-            check=lambda raised: raised is error,
-        ):
-            list(_source_inputs.inspect_sources((path,), tmp_path, inspect))
+        with patch.object(
+            _source_inputs,
+            'read_source',
+            wraps=_source_inputs.read_source,
+        ) as read:
+            findings = _source_inputs.inspect_sources((path, later), tmp_path, inspect)
+            read.assert_not_called()
+            inspect.assert_not_called()
+            assert list(islice(findings, len(emitted))) == list(emitted)
+            with pytest.raises(
+                RuntimeError,
+                match='inspection failed',
+                check=lambda raised: raised is error,
+            ):
+                list(findings)
+            read.assert_called_once_with(path, tmp_path)
+            inspect.assert_called_once_with(path, 'text')
+            assert list(findings) == []
+        assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize('failure', ('decode', 'missing'))
     def test_reads_once_and_continues_after_input_errors(

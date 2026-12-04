@@ -5,7 +5,6 @@ Exercise redacted log diagnostics and artifact boundaries.
 """
 
 from pathlib import Path
-from typing import Self
 from unittest.mock import patch
 
 import pytest
@@ -69,7 +68,7 @@ class TestRedactedLogs:
         ),
     )
     def test_named_literal_findings_and_clean_inputs(
-        self: Self,
+        self,
         tmp_path: Path,
         artifact_root: Path | None,
         write_file: FileWriter,
@@ -109,7 +108,7 @@ class TestRedactedLogs:
         assert snapshot_files(tmp_path) == before
 
     def test_overlapping_rules_preserve_redacted_order(
-        self: Self,
+        self,
         tmp_path: Path,
         artifact_root: Path | None,
         write_file: FileWriter,
@@ -148,7 +147,7 @@ class TestRedactedLogs:
 
     @pytest.mark.parametrize('error', [OSError, ValueError])
     def test_root_resolution_failures_are_redacted(
-        self: Self,
+        self,
         tmp_path: Path,
         write_file: FileWriter,
         error: type[Exception],
@@ -185,6 +184,36 @@ class TestRedactedLogs:
                 'cannot resolve selected input root',
             ]
         resolve.assert_called_once_with(artifact_root or config.root)
+        assert snapshot_files(tmp_path) == before
+
+    def test_undecodable_logs_do_not_disclose_content(
+        self,
+        write_file: FileWriter,
+        tmp_path: Path,
+        artifact_root: Path | None,
+    ) -> None:
+        """
+        Verify undecodable logs do not disclose content.
+
+        Parameters
+        ----------
+        write_file : FileWriter
+            Fixture writing UTF-8 files beneath the temporary consumer root.
+        tmp_path : Path
+            Per-test temporary directory supplied by pytest.
+        artifact_root : Path or None
+            Explicit log root, or None for default consumer-root discovery.
+        """
+        write_file(
+            'popo.toml',
+            '[logs]\ninclude=["*.log"]\npatterns={ warning="WARNING" }',
+        )
+        boundary = artifact_root or tmp_path
+        (boundary / 'private.log').write_bytes(b'PRIVATE\xff')
+        before = snapshot_files(tmp_path)
+        assert logs.validate(load_source_check(tmp_path, 'logs'), artifact_root) == [
+            'private.log: cannot read UTF-8 input',
+        ]
         assert snapshot_files(tmp_path) == before
 
 
