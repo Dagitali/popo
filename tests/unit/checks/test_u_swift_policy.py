@@ -6,9 +6,10 @@ Exercise Swift declaration drift without launching tools or manifests.
 
 import subprocess
 from collections.abc import Callable, Iterator
+from contextlib import ExitStack
 from dataclasses import replace
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import pytest
 
@@ -256,16 +257,28 @@ class TestSwiftPolicy:
         message : str
             Expected error message or scenario diagnostic.
         """
-        root = swift_policy_consumer
-        outside = root.parent / 'outside-toolchain-input'
+        root = swift_policy_consumer / 'consumer'
+        for relative, content in snapshot_files(swift_policy_consumer).items():
+            selected = root / relative
+            selected.parent.mkdir(parents=True, exist_ok=True)
+            selected.write_bytes(content)
+        outside = swift_policy_consumer / 'outside-toolchain-input'
         outside.write_bytes(b'\xffPRIVATE')
         target = root / path
         target.unlink()
         symlink(target, outside)
-        before = snapshot_files(root)
-        assert validate(load_swift_policy_config(root)) == [f'{path}: {message}']
-        assert snapshot_files(root) == before
-        assert outside.read_bytes() == b'\xffPRIVATE'
+        config = load_swift_policy_config(root)
+        before = snapshot_files(swift_policy_consumer)
+        with patch.object(Path, 'open', autospec=True, side_effect=Path.open) as opened:
+            assert validate(config) == [f'{path}: {message}']
+        expected = [
+            root / name
+            for name in ('.swift-version', 'Package.swift', '.github/workflows/ci.yml')
+            if name != path
+        ]
+        assert [args[0] for args, _ in opened.call_args_list] == expected
+        assert target.is_symlink() and target.resolve() == outside.resolve()
+        assert snapshot_files(swift_policy_consumer) == before
 
     @pytest.mark.parametrize(
         'path',
@@ -275,7 +288,6 @@ class TestSwiftPolicy:
     def test_missing_and_unreadable_inputs(
         self,
         swift_policy_consumer: Path,
-        monkeypatch: pytest.MonkeyPatch,
         path: str,
         state: str,
     ) -> None:
@@ -286,12 +298,19 @@ class TestSwiftPolicy:
         ----------
         swift_policy_consumer : Path
             Isolated Swift consumer with explicit compiler policy.
-        monkeypatch : pytest.MonkeyPatch
-            Pytest fixture restoring patched attributes and environment values.
         path : str
             Input path inspected by the operation.
         state : str
             Observed audit state or scenario condition.
+
+        Notes
+        -----
+        Inject the selected permission failure with private details while
+        unaffected inputs retain their original decoded contents. These
+        reads use explicit UTF-8 and the native default decoding-error policy;
+        native errors from unaffected setup reads propagate. Permission cases
+        require every declaration to be read once in local/manifest/CI order,
+        even after the injected error becomes a redacted diagnostic.
         """
         root = swift_policy_consumer
         config = load_swift_policy_config(root)
@@ -300,45 +319,6 @@ class TestSwiftPolicy:
             target.unlink()
         elif state == 'decode':
             target.write_bytes(b'PRIVATE\xff')
-        else:
-            original = Path.read_text
-
-            def read(
-                selected: Path,
-                encoding: str | None = None,
-                errors: str | None = None,
-            ) -> str:
-                """
-                Inject the selected permission failure.
-
-                Read unaffected inputs and inject a private permission failure
-                for the target.
-
-                Parameters
-                ----------
-                selected : Path
-                    Selected input path or paths to inspect.
-                encoding : str | None
-                    Explicit text encoding, or None to use the reader default.
-                errors : str | None
-                    Text decoding error policy, or None for the reader default.
-
-                Returns
-                -------
-                str
-                    Original decoded contents for an unaffected input.
-
-                Raises
-                ------
-                PermissionError
-                    If the selected target is read; unaffected reads retain
-                    native errors.
-                """
-                if selected == target:
-                    raise PermissionError('PRIVATE PERMISSION DETAILS')
-                return original(selected, encoding=encoding, errors=errors)
-
-            monkeypatch.setattr(Path, 'read_text', read)
         if path.startswith('.github/'):
             expected = (
                 'no Swift policy workflows match: .github/workflows/ci.yml'
@@ -349,7 +329,31 @@ class TestSwiftPolicy:
         else:
             expected = f'{path}: cannot read Swift policy input'
         before = snapshot_files(root)
-        assert validate(config) == [expected]
+        with ExitStack() as stack:
+            if state == 'permission':
+                inputs = (
+                    config.version_file,
+                    config.manifest,
+                    root / '.github/workflows/ci.yml',
+                )
+                reader = stack.enter_context(
+                    patch.object(
+                        Path,
+                        'read_text',
+                        autospec=True,
+                        side_effect=[
+                            PermissionError('PRIVATE PERMISSION DETAILS')
+                            if selected == target
+                            else selected.read_text(encoding='utf-8')
+                            for selected in inputs
+                        ],
+                    ),
+                )
+            assert validate(config) == [expected]
+            if state == 'permission':
+                assert reader.call_args_list == [
+                    call(selected, encoding='utf-8') for selected in inputs
+                ]
         assert snapshot_files(root) == before
 
     @pytest.mark.parametrize('operation', ['resolve', 'glob'])
