@@ -15,6 +15,8 @@ import pytest
 from popo.checks import _python_documentation, _swift_documentation
 from popo.config import PythonPolicyConfig
 from popo.config.files import HeaderRule, HeadersConfig
+from popo.config.test_results import TestResultsConfig as ResultConfig
+from popo.config.test_results import load_test_results_config
 from popo.inventory import SourceFile
 from tests.support.documentation import DocumentationCase
 from tests.support.files import FileWriter
@@ -178,6 +180,43 @@ def make_fixture(
     )
 
     return MakeRunner(executable, checkout, frozenset(override_names))
+
+
+@pytest.fixture(name='native_result_config')
+def native_result_config_fixture(
+    tmp_path: Path,
+) -> ResultConfig:
+    """
+    Load independent report selection and thresholds for each input test.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Disposable consumer root used by the requesting test.
+
+    Returns
+    -------
+    ResultConfig
+        JSON selection and fresh acceptance settings from the public loader.
+    """
+    (tmp_path / 'popo.toml').write_text(
+        '[test-results]\nadapter="xcode-summary"\ninclude=["*.json"]',
+        encoding='utf-8',
+    )
+    return load_test_results_config(tmp_path)
+
+
+@pytest.fixture(name='passing_result_summary')
+def passing_result_summary_fixture() -> dict[str, object]:
+    """
+    Supply one accepted Xcode-summary record per scenario.
+
+    Returns
+    -------
+    dict[str, object]
+        Independent native counts with no failures, skips or warnings.
+    """
+    return {'totalTestCount': 1, 'passedTests': 1, 'failedTests': 0, 'skippedTests': 0}
 
 
 @pytest.fixture(name='python_policy')
