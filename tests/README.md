@@ -289,12 +289,16 @@ examples' Git pins, or branch enforcement.
 Guardrail contract fixtures live in `tests/support/guardrails.py` and serve configuration, checker
 and CLI tests. Cases cover non-Python consumers, explicit profiles, structured results, root
 containment and independently reported Make/hook/workflow drift without executing those inputs.
-Make-comment regressions distinguish harmless separators from extra commands; hook cases retain
-strict YAML boolean typing and assert specific diagnostic messages instead of counts alone. Shared
-parameterized fixtures prepare matching, Make, hook and workflow cases for standalone,
-default-selection and self-inspecting profile commands. In-process and installed tests give each
-combination a fresh consumer. `support/files.py` provides recursive byte snapshots, including nested
-files, for read-only comparisons; these snapshots do not record empty directories or file metadata.
+Guardrail configuration cases compare complete defaults, exact identifier/path diagnostics, and
+unchanged policy snapshots. Their dangling/existing symlink targets stay within each test's
+pytest-owned directory and must be rejected before opening the outside file. Profile validation
+reuses one configuration read and preserves the entire decoded mapping. Make-comment regressions
+distinguish harmless separators from extra commands; hook cases retain strict YAML boolean typing
+and assert specific diagnostic messages instead of counts alone. Shared parameterized fixtures
+prepare matching, Make, hook and workflow cases for standalone, default-selection and
+self-inspecting profile commands. In-process and installed tests give each combination a fresh
+consumer. `support/files.py` provides recursive byte snapshots, including nested files, for
+read-only comparisons; these snapshots do not record empty directories or file metadata.
 
 Markdown destination tests live in `unit/checks/test_u_docs.py`; heading collisions, explicit
 anchors and per-run target caching live in `test_u_docs_anchors.py`. Non-Markdown fragment cases
