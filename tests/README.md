@@ -91,8 +91,10 @@ Within `tests/unit/`:
   `config/test_u_logs.py` covers named log rules and the complete `str.splitlines()` separator set,
   independently of checker execution under both policy sources. Accepted literals preserve tabs,
   Unicode, and regex-like characters without normalization or regex compilation. Python-policy tests
-  share policy setup while reporting each rejected parser value and loader independently; accepted
-  settings still compare independent and aggregate loader results. Swift-policy configuration tests
+  share policy setup while reporting each rejected parser value and loader independently with exact
+  diagnostics, including padded and multiline names. Independent and aggregate loaders compare
+  complete models against separately specified metadata/tooling defaults, open only policy/default
+  metadata files, and preserve input bytes. Swift-policy configuration tests
   (`config/test_u_swift_policy.py`) create only the selected policy file under both namespaces,
   compare complete independent models, and preserve preloaded mappings and policy bytes. Direct
   parsing must not open files; loading opens only the selected policy. Pure version syntax has its
