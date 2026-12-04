@@ -158,6 +158,12 @@ Within `tests/unit/`:
   checked after both successful validation and rejected inputs.
 - Tests for reporting, shared support, Make, hooks, and repository workflows remain at the
   unit-layer root; `test_u_reporting.py` covers single-pass text and structured result contracts.
+  `test_u_support.py` separates discovery, release normalization, and source-version class suites.
+  Discovery expectations are independent of glob traversal and retain native path-case rules;
+  matching symlinks remain unopened, and empty-input cases preserve their bytes and existence.
+  Synthetic metadata cases preserve complete installed version strings and intentional exports,
+  retain the source-import fallback, and propagate unexpected lookup errors. They do not establish a
+  release tag or installed-artifact version.
 
 Both subdirectories inherit the `unit` marker and shared fixtures. Checker tests may construct or
 load configuration to exercise a validator; configuration-only validation belongs in `config/`.
