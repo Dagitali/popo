@@ -97,10 +97,12 @@ Within `tests/unit/`:
   project graphs/schemes/test plans (`checks/test_u_apple_project.py`), and source/app resources
   (`checks/test_u_apple_resources.py`). Symlink cases use the shared platform-aware creator so
   unexpected filesystem failures propagate rather than being skipped.
-- Python-policy checker suites separate consistency/runtime declarations
+- Python-policy checker suites separate local consistency/runtime contracts
   (`checks/test_u_python_policy.py`), shared-input boundaries
-  (`checks/test_u_python_policy_inputs.py`), and scoped workflow observations/provenance
-  (`checks/test_u_python_policy_workflows.py`).
+  (`checks/test_u_python_policy_inputs.py`), and legacy/scoped workflow declarations and provenance
+  (`checks/test_u_python_policy_workflows.py`). Runtime fallbacks use a simulated checker
+  interpreter without changing process-wide version data. Shared package/Ruff metadata is read once
+  per run, refreshed after edits, and checked without changing consumer bytes.
 - Release contract tests separate policy, fingerprints, and shared input rejection
   (`checks/test_u_release_contracts.py`), evidence records and readiness
   (`checks/test_u_release_records.py`), and supplied artifact-report structure
