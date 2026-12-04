@@ -108,6 +108,12 @@ Within `tests/unit/`:
   `expected_inventory_files` fixture shares immutable committed-file expectations. Tests compare
   complete JSON file records, SPDX checksums and relationship targets, and executable/link modes;
   symlink cases cover dangling and existing external targets without changing their bytes.
+- Workflow tests separate document permissions/publication contracts (`test_u_workflows.py`) from
+  locally executed guards (`test_u_workflow_guards.py`). The unit-only `workflow` fixture supplies a
+  frozen callable `WorkflowLoader` from `support/workflows.py`; each call reads fresh string-valued
+  YAML. Tag fixtures reuse isolated Git setup without templates, then verify emitted tag identity,
+  detached checkout, and unchanged refs. Python guard cases preserve fixture bytes; these tests
+  never dispatch hosted workflows or publish releases.
 - `test_u_parser.py` covers construction-time root capture and isolated repeatable argument defaults
   through the existing parser factory, without running checks.
 - `test_u_makefile.py` covers target/command contracts; `test_u_makefile_environment.py` covers
