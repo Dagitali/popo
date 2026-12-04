@@ -80,8 +80,10 @@ Within `tests/unit/`:
   `test_u_project.py`, dependency-layout priority and derived Python defaults in
   `test_u_project_discovery.py`, shared calendar parsing in `test_u_common.py`, and domain-specific
   modules for automation, files, guardrails, hosted audits, safety, and selection. Project cases
-  isolate domain failures, compare complete dependency models, and preserve consumer bytes. Hosted
-  inventory rejection (`config/test_u_hosted.py`) and exception parsing
+  isolate domain failures through independently parameterized loaders, compare complete project and
+  automation models, and preserve consumer bytes. Override and domain-isolation cases cover both
+  standalone and embedded policy sources using `PolicyWriter`; shared TOML parser diagnostics retain
+  runtime flexibility. Hosted inventory rejection (`config/test_u_hosted.py`) and exception parsing
   (`config/test_u_hosted_exceptions.py`) exercise both policy sources with shared `PolicyWriter`.
   Exception cases compare complete models, exact repository/check scopes, and literal approval URLs;
   all cases preserve consumer bytes. Synthetic approval parsing does not verify remote evidence.
