@@ -89,8 +89,10 @@ Within `tests/unit/`:
   covers named log rules and the complete `str.splitlines()` separator set, independently of checker
   execution. Python-policy tests share policy setup while reporting each rejected parser value and
   loader independently; accepted settings still compare independent and aggregate loader results.
-  Shared source-selection cases use one policy writer for Python, Swift and logs, preserving path
-  escaping and checking malformed includes/excludes and missing policies with exact diagnostics.
+  Shared source-selection cases use a local frozen `SourcePolicyWriter` layered on `PolicyWriter`
+  for Python, Swift, and logs under both standalone and embedded policy sources. Caller overrides
+  remain unchanged, while logs retain valid unrelated rules. Cases check path escaping, malformed
+  includes/excludes, and absent or explicitly empty policies with exact diagnostics.
   `config/test_u_python_source.py` covers Python-specific rule switches and limits without parsing
   source files; checker suites retain native syntax and diagnostic behavior tests.
 - Actionlint adapter tests separate selection/normalization (`checks/test_u_actionlint.py`),
