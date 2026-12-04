@@ -280,12 +280,14 @@ default-selection and self-inspecting profile commands. In-process and installed
 combination a fresh consumer. `support/files.py` provides recursive byte snapshots, including nested
 files, for read-only comparisons; these snapshots do not record empty directories or file metadata.
 
-Markdown link/anchor tests live in `unit/checks/test_u_docs.py`; source discovery and exclusions
-are in `test_u_docs_discovery.py`, and traversal/symlink boundaries are in
+Markdown destination tests live in `unit/checks/test_u_docs.py`; heading collisions, explicit
+anchors and per-run target caching live in `test_u_docs_anchors.py`. Non-Markdown fragment cases
+verify that only the source Markdown is opened, with binary and UTF-8 target bytes preserved. Source
+discovery and exclusions are in `test_u_docs_discovery.py`, and traversal/symlink boundaries are in
 `test_u_docs_containment.py`. Reference/image cases live in `test_u_docs_references.py`, and
-fence/comment/anchor syntax in `test_u_docs_syntax.py`. Containment cases preserve both consumer
-and external fixture bytes, and missing-root checks verify no directory is created. The split
-preserves the original scenarios and detailed method documentation.
+fence/comment/anchor syntax in `test_u_docs_syntax.py`. Containment cases preserve both consumer and
+external fixture bytes, and missing-root checks verify no directory is created. The split preserves
+the original scenarios and detailed method documentation.
 
 Safety regression suites separate workflow trust/approval policy (`test_u_safety.py`), npm
 manifest/lockfile contracts (`test_u_safety_npm.py`), and cyclic/shared aliases with failure
