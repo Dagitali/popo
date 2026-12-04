@@ -4,19 +4,22 @@
 Reject unsafe or ambiguous release policy before native inputs are read.
 """
 
+import json
 from pathlib import Path
-from typing import Self
+from unittest.mock import patch
 
 import pytest
 
 from popo.config import ConfigurationError
-from popo.config.apple_release import load_apple_release_config
+from popo.config.apple_release import AppleReleaseConfig, load_apple_release_config
 from tests.support.apple_release import POLICY
-from tests.support.files import snapshot_files
+from tests.support.files import FileWriter, snapshot_files
+from tests.support.policies import PolicyWriter
 
 # SECTION: TESTS
 
 
+@pytest.mark.parametrize('filename', ('popo.toml', 'pyproject.toml'))
 class TestAppleReleaseConfiguration:
     """Keep consumer selectors explicit and independently configurable."""
 
@@ -80,8 +83,10 @@ class TestAppleReleaseConfiguration:
         ),
     )
     def test_invalid_configuration_fails_before_input_reads(
-        self: Self,
+        self,
         tmp_path: Path,
+        write_file: FileWriter,
+        filename: str,
         before: str,
         after: str,
         message: str,
@@ -93,6 +98,10 @@ class TestAppleReleaseConfiguration:
         ----------
         tmp_path : pathlib.Path
             Policy root with no project files.
+        write_file : FileWriter
+            UTF-8 writer creating only the selected consumer policy.
+        filename : str
+            Standalone or embedded policy source exercised independently.
         before : str
             Unique policy fragment to replace; empty appends a setting.
         after : str
@@ -105,34 +114,71 @@ class TestAppleReleaseConfiguration:
             text = POLICY.replace(before, after, 1)
         else:
             text = POLICY + after
-        (tmp_path / 'pyproject.toml').write_text(text, encoding='utf-8')
+        policy = PolicyWriter(write_file, filename)(text)
         snapshot = snapshot_files(tmp_path)
-        with pytest.raises(ConfigurationError) as raised:
-            load_apple_release_config(tmp_path)
+        with patch.object(Path, 'open', autospec=True, side_effect=Path.open) as opened:
+            with pytest.raises(ConfigurationError) as raised:
+                load_apple_release_config(tmp_path)
         assert str(raised.value) == message
+        assert [args[0].resolve() for args, _ in opened.call_args_list] == [
+            policy.resolve(),
+        ]
         assert snapshot_files(tmp_path) == snapshot
 
-    def test_standalone_policy_uses_its_own_root_table(
-        self: Self,
+    @pytest.mark.parametrize('prefix', (None, '', 'release/'))
+    @pytest.mark.parametrize('product_type', (None, 'com.example.tool.popo.product'))
+    def test_policy_preserves_explicit_selectors(
+        self,
         tmp_path: Path,
+        write_file: FileWriter,
+        filename: str,
+        prefix: str | None,
+        product_type: str | None,
     ) -> None:
         """
-        Accept standard standalone configuration and an empty tag prefix.
+        Load complete selectors and retain explicit tag/product conventions.
 
         Parameters
         ----------
         tmp_path : pathlib.Path
             Consumer policy root independent of Python project metadata.
+        write_file : FileWriter
+            UTF-8 writer creating only the selected consumer policy.
+        filename : str
+            Standalone or embedded policy source exercised independently.
+        prefix : str or None
+            Explicit empty/literal prefix, or None to retain the default.
+        product_type : str or None
+            Explicit consumer product type, or None for application defaults.
+
+        Notes
+        -----
+        Accept standard standalone configuration and an empty tag prefix.
+        Both namespaces must preserve literal field values and load without
+        reading native project metadata.
         """
-        (tmp_path / 'popo.toml').write_text(
-            POLICY.replace('tool.popo.', '') + 'tag-prefix=""\n',
-            encoding='utf-8',
+        settings = {'tag-prefix': prefix, 'product-type': product_type}
+        text = POLICY + '\n'.join(
+            f'{key}={json.dumps(value)}'
+            for key, value in settings.items()
+            if value is not None
         )
+        policy = PolicyWriter(write_file, filename)(text)
         snapshot = snapshot_files(tmp_path)
-        config = load_apple_release_config(tmp_path)
-        assert config.configurations == ('Debug', 'Release')
-        assert config.tag_prefix == ''
-        assert config.product_type == 'com.apple.product-type.application'
+        with patch.object(Path, 'open', autospec=True, side_effect=Path.open) as opened:
+            config = load_apple_release_config(tmp_path)
+        assert config == AppleReleaseConfig(
+            project='Example.xcodeproj/project.pbxproj',
+            target='Example',
+            configurations=('Debug', 'Release'),
+            product_type='com.apple.product-type.application'
+            if product_type is None
+            else product_type,
+            tag_prefix='v' if prefix is None else prefix,
+        )
+        assert [args[0].resolve() for args, _ in opened.call_args_list] == [
+            policy.resolve(),
+        ]
         assert snapshot_files(tmp_path) == snapshot
 
 
