@@ -151,6 +151,11 @@ Within `tests/unit/`:
   interpreter selection and safe environment management. Their unit-only `make` fixture supplies a
   frozen callable `MakeRunner` from `support/make.py`, with current-environment sanitization and
   bounded subprocess execution for every call.
+- Native Apple release identity tests (`test_u_apple_release.py`) retain exact target/configuration
+  selection, literal agreement before normalization, and explicit tag matching. Malformed version
+  and build values are tested in either selected configuration; normalization runs in forward and
+  reversed selection order. Complete returned identities and unchanged native object graphs are
+  checked after both successful validation and rejected inputs.
 - Tests for reporting, shared support, Make, hooks, and repository workflows remain at the
   unit-layer root; `test_u_reporting.py` covers single-pass text and structured result contracts.
 
