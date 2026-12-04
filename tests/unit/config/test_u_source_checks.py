@@ -66,7 +66,8 @@ class SourcePolicyWriter:
         """
         settings = {'include': ('second/*', 'first/*'), **overrides}
         body = '\n'.join(
-            f'{key}={json.dumps(value)}' for key, value in settings.items()
+            f'{key}={json.dumps(value, ensure_ascii=False)}'
+            for key, value in settings.items()
         )
         if self.policy.table == 'logs':
             body += '\npatterns={diagnostic="warning"}'
@@ -257,6 +258,7 @@ class TestSourceSelectionPolicy:
             pytest.param(None, id='omitted'),
             pytest.param((), id='explicit-empty'),
             pytest.param(('second/*', 'first/*'), id='ordered-patterns'),
+            pytest.param(('second/😀*', 'first/é*'), id='unicode-patterns'),
         ],
     )
     def test_optional_exclusions_preserve_order(
