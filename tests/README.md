@@ -288,9 +288,11 @@ discovery and exclusions are in `test_u_docs_discovery.py`, and traversal/symlin
 wrapped, titled and spaced destinations share one matrix and symlink cases verify unread external
 targets. Fence/comment/anchor syntax lives in `test_u_docs_syntax.py`; cases cover backtick/tilde
 fences with HTML id/name anchors, preserved physical diagnostic lines, and unchanged input bytes.
-Containment cases preserve both consumer and external fixture bytes, and missing-root checks verify
-no directory is created. The split preserves the original scenarios and detailed method
-documentation.
+Discovery cases use an independent expected exclusion list and assert traversed directory scopes, so
+implementation edits cannot silently remove case coverage. Lexical source discovery retains symlink
+matches; resolved confinement applies to explicit link destinations. Containment cases preserve both
+consumer and external fixture bytes, and missing-root checks verify no directory is created. The
+split preserves the original scenarios and detailed method documentation.
 
 Safety regression suites separate workflow trust/approval policy (`test_u_safety.py`), npm
 manifest/lockfile contracts (`test_u_safety_npm.py`), and cyclic/shared aliases with failure
