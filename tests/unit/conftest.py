@@ -4,6 +4,7 @@
 Share isolated consumer policies, markup cases, and Make runners.
 """
 
+import hashlib
 import re
 import shutil
 from pathlib import Path
@@ -14,6 +15,7 @@ import pytest
 from popo.checks import _python_documentation, _swift_documentation
 from popo.config import PythonPolicyConfig
 from popo.config.files import HeaderRule, HeadersConfig
+from popo.inventory import SourceFile
 from tests.support.documentation import DocumentationCase
 from tests.support.files import FileWriter
 from tests.support.make import MakeRunner
@@ -47,6 +49,31 @@ def documentation_case_fixture(
             style,
             'swift-source',
             _swift_documentation._documentation,
+        )
+    )
+
+
+@pytest.fixture(name='expected_inventory_files')
+def expected_inventory_files_fixture() -> tuple[SourceFile, ...]:
+    """
+    Provide independent immutable expectations for committed fixture bytes.
+
+    Returns
+    -------
+    tuple[SourceFile, ...]
+        Path-ordered regular-file modes and SHA-1/SHA-256 content checksums,
+        excluding the synthetic repository's staged and worktree edits.
+    """
+    return tuple(
+        SourceFile(
+            path,
+            '100644',
+            hashlib.sha1(contents, usedforsecurity=False).hexdigest(),
+            hashlib.sha256(contents).hexdigest(),
+        )
+        for path, contents in (
+            ('a-b.txt', b'\x00\xff\nblob'),
+            ('a_b.txt', b'committed\n'),
         )
     )
 
