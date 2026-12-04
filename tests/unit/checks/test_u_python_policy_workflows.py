@@ -1,7 +1,7 @@
 """
 :mod:`tests.unit.checks.test_u_python_policy_workflows` module.
 
-Test scoped Python workflow declarations and observation provenance.
+Test text/scoped Python workflow declarations and observation provenance.
 """
 
 from dataclasses import replace
@@ -12,9 +12,189 @@ import pytest
 
 from popo.checks.python_policy import _workflow_observations, validate
 from popo.config import PythonPolicyConfig
-from tests.support.files import snapshot_files
+from tests.support.files import FileWriter, snapshot_files
 
 # SECTION: TESTS
+
+
+class TestLegacyPythonWorkflows:
+    """
+    Validate policy consistency and supported workflow version declarations.
+
+    Notes
+    -----
+    Start from consistent temporary policy files, then vary one declaration or
+    configuration field. Supply explicit checker-runtime versions to keep
+    results independent of the interpreter executing the tests.
+    """
+
+    @pytest.mark.parametrize(
+        'dimension',
+        ['python-version', 'python'],
+    )
+    @pytest.mark.parametrize(
+        'version',
+        ['3.14', '3.12', 'banana'],
+    )
+    def test_block_matrix_versions(
+        self,
+        python_policy: PythonPolicyConfig,
+        write_file: FileWriter,
+        dimension: str,
+        version: str,
+    ) -> None:
+        """
+        Resolve every block-list item, including quoted values with comments.
+
+        Parameters
+        ----------
+        python_policy : PythonPolicyConfig
+            Consistent policy inputs, isolated from the real checkout.
+        write_file : FileWriter
+            UTF-8 writer creating parent directories in ``tmp_path``.
+        dimension : str
+            Workflow matrix key used to resolve the setup-python version
+            expression.
+        version : str
+            Candidate interpreter or workflow version selected for policy
+            validation.
+        """
+        path = write_file(
+            '.github/workflows/ci.yml',
+            'jobs:\n  check:\n    strategy:\n      matrix:\n'
+            f'        {dimension}:\n'
+            '          - "3.13" # minimum\n'
+            f"          - '{version}' # candidate\n"
+            '    steps:\n'
+            f'      - uses: actions/setup-python@{'a' * 40}\n'
+            '        with:\n'
+            f'          python-version: ${{{{ matrix.{dimension} }}}}\n',
+        )
+        before = snapshot_files(python_policy.metadata.parent)
+        assert validate(python_policy, running_version='3.13') == (
+            []
+            if version == '3.14'
+            else [f'{path}: unsupported Python version {version!r}']
+        )
+
+        assert snapshot_files(python_policy.metadata.parent) == before
+
+    @pytest.mark.parametrize(
+        'declaration',
+        [
+            '',
+            'python-version: ${{ env.MISSING }}',
+            'python-version: ${{ matrix.missing }}',
+        ],
+        ids=['absent', 'unknown-environment', 'unknown-matrix'],
+    )
+    def test_setup_requires_resolvable_version(
+        self,
+        python_policy: PythonPolicyConfig,
+        write_file: FileWriter,
+        declaration: str,
+    ) -> None:
+        """
+        Verify setup-python requires a resolvable explicit version declaration.
+
+        Parameters
+        ----------
+        python_policy : PythonPolicyConfig
+            Consistent policy inputs, isolated from the real checkout.
+        write_file : FileWriter
+            UTF-8 writer creating parent directories in ``tmp_path``.
+        declaration : str
+            Workflow version declaration or expression selected for resolution.
+        """
+        path = write_file(
+            '.github/workflows/ci.yml',
+            f'uses: actions/setup-python@{'a' * 40}\n{declaration}',
+        )
+        reference = declaration.removeprefix('python-version: ')
+        message = (
+            f'unsupported Python version {reference!r}'
+            if declaration
+            else 'setup-python requires an explicit version'
+        )
+        before = snapshot_files(python_policy.metadata.parent)
+        assert validate(python_policy, running_version='3.13') == [f'{path}: {message}']
+
+        assert snapshot_files(python_policy.metadata.parent) == before
+
+    @pytest.mark.parametrize(
+        'declaration',
+        [
+            pytest.param('python-version: "3.13"', id='literal'),
+            pytest.param("python-version: '3.14' # supported", id='comment'),
+            pytest.param(
+                'env:\n  PYTHON_VERSION: "3.13"\n'
+                'python-version: ${{ env.PYTHON_VERSION }}',
+                id='environment',
+            ),
+            pytest.param(
+                "python-version: ['3.13', '3.14']\n"
+                'python-version: ${{ matrix.python-version }}',
+                id='matrix',
+            ),
+        ],
+    )
+    def test_supported_declarations(
+        self,
+        python_policy: PythonPolicyConfig,
+        write_file: FileWriter,
+        declaration: str,
+    ) -> None:
+        """
+        Verify supported literal, environment, and matrix declarations.
+
+        Parameters
+        ----------
+        python_policy : PythonPolicyConfig
+            Consistent policy inputs, isolated from the real checkout.
+        write_file : FileWriter
+            UTF-8 writer creating parent directories in ``tmp_path``.
+        declaration : str
+            Workflow version declaration or expression selected for resolution.
+        """
+        write_file(
+            '.github/workflows/ci.yml',
+            f'uses: actions/setup-python@{'a' * 40}\n{declaration}\n',
+        )
+        before = snapshot_files(python_policy.metadata.parent)
+        assert validate(python_policy, running_version='3.13') == []
+
+        assert snapshot_files(python_policy.metadata.parent) == before
+
+    @pytest.mark.parametrize('version', ['3.12', 'banana'])
+    def test_unsupported_workflow_version(
+        self,
+        python_policy: PythonPolicyConfig,
+        write_file: FileWriter,
+        version: str,
+    ) -> None:
+        """
+        Verify unsupported workflow version.
+
+        Verify invalid or unsupported workflow versions produce an exact
+        diagnostic.
+
+        Parameters
+        ----------
+        python_policy : PythonPolicyConfig
+            Consistent policy inputs, isolated from the real checkout.
+        write_file : FileWriter
+            UTF-8 writer creating parent directories in ``tmp_path``.
+        version : str
+            Candidate interpreter or workflow version selected for policy
+            validation.
+        """
+        path = write_file('.github/workflows/ci.yml', f'python-version: "{version}"\n')
+        before = snapshot_files(python_policy.metadata.parent)
+        assert validate(python_policy, running_version='3.13') == [
+            f'{path}: unsupported Python version {version!r}',
+        ]
+
+        assert snapshot_files(python_policy.metadata.parent) == before
 
 
 class TestScopedPythonPolicy:
@@ -132,9 +312,11 @@ class TestWorkflowObservationProvenance:
         path = tmp_path / 'ci.yml'
         value = '${{ env.MISSING }}'
         path.write_text(f'python-version: {value}\n', encoding='utf-8')
+        before = snapshot_files(tmp_path)
         observations, failures = _workflow_observations(path, 'text')
         assert failures == []
         assert tuple(item.value for item in observations) == (value,)
+        assert snapshot_files(tmp_path) == before
 
 
 # !SECTION

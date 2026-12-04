@@ -7,7 +7,7 @@ Test Python-policy input boundaries, snapshots, and diagnostic order.
 from dataclasses import replace
 from pathlib import Path
 from typing import Literal
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import pytest
 
@@ -113,7 +113,24 @@ class TestPythonPolicyInputBoundaries:
         ----------
         python_policy : PythonPolicyConfig
             Consumer-owned expectations used by the operation.
+
+        Notes
+        -----
+        Later validations observe edited metadata instead of retaining a
+        process-wide parse cache. Each run preserves the inspected bytes.
         """
+        contents = python_policy.metadata.read_text(encoding='utf-8')
+        marker = f'target-version = "{python_policy.ruff_target_version}"'
+        assert marker in contents
+        expected_reads = [
+            call(path, encoding='utf-8')
+            for path in (
+                python_policy.metadata,
+                python_policy.python_version_file,
+                python_policy.workflow_directory / 'ci.yml',
+            )
+        ]
+        before = snapshot_files(python_policy.metadata.parent)
         with patch.object(
             Path,
             'read_text',
@@ -121,10 +138,20 @@ class TestPythonPolicyInputBoundaries:
             side_effect=Path.read_text,
         ) as reads:
             assert validate(python_policy, running_version='3.13') == []
-        assert (
-            sum(call.args[0] == python_policy.metadata for call in reads.call_args_list)
-            == 1
-        )
+            assert reads.call_args_list == expected_reads
+            assert snapshot_files(python_policy.metadata.parent) == before
+            python_policy.metadata.write_text(
+                contents.replace(marker, 'target-version = "py314"'),
+                encoding='utf-8',
+            )
+            before = snapshot_files(python_policy.metadata.parent)
+            reads.reset_mock()
+            assert validate(python_policy, running_version='3.13') == [
+                f'{python_policy.metadata}: Ruff target-version must equal '
+                f'{python_policy.ruff_target_version!r}',
+            ]
+            assert reads.call_args_list == expected_reads
+        assert snapshot_files(python_policy.metadata.parent) == before
 
     @pytest.mark.parametrize(
         'unresolved_first',
@@ -162,9 +189,11 @@ class TestPythonPolicyInputBoundaries:
             '.github/workflows/ci.yml',
             (f'uses: actions/setup-python@{'a' * 40}\n' + '\n'.join(declarations)),
         )
+        before = snapshot_files(python_policy.metadata.parent)
         assert validate(python_policy, running_version='3.13') == [
             f'{path}: unsupported Python version {unresolved_python_reference!r}',
         ]
+        assert snapshot_files(python_policy.metadata.parent) == before
 
 
 # !SECTION
