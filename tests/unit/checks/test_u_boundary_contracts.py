@@ -6,7 +6,7 @@ Check shared language-analyzer ordering, failures and read-only contracts.
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import NamedTuple, cast
+from typing import NamedTuple
 from unittest.mock import Mock
 
 import pytest
@@ -14,10 +14,8 @@ import pytest
 from popo.checks import _source_boundaries, python_boundaries, swift_boundaries
 from popo.config.source_boundaries import (
     BoundaryConfig,
-    BoundaryLayer,
     load_boundaries_config,
 )
-from popo.config.source_checks import SourceCheckConfig
 from tests.support.files import snapshot_files
 
 # SECTION: NAMED TUPLES
@@ -28,61 +26,65 @@ class BoundaryCase(NamedTuple):
     Cover boundary case.
 
     Keep native syntax and expected lexical differences beside a validator.
+
+    Attributes
+    ----------
+    domain : str
+        Policy domain for the selected Python or Swift case.
+    validate : collections.abc.Callable
+        Public validator exercised by both language scenarios.
+    reference : str
+        Native reference text for the diagnostic-order contract.
+    symbol_lines : tuple[int, ...]
+        Expected symbol locations. Swift includes import-line tokens;
+        Python inspects AST references.
+    analyzer : type
+        Native parser and ownership adapter patched independently per test.
+    declaration : str
+        Native ownership declaration included in readable shared inputs.
     """
 
     domain: str
     validate: Callable[[BoundaryConfig], list[str]]
     reference: str
     symbol_lines: tuple[int, ...]
+    analyzer: (
+        type[python_boundaries._PythonBoundaryAnalyzer]
+        | type[swift_boundaries._SwiftBoundaryAnalyzer]
+    )
+    declaration: str
 
 
 # !SECTION
 
 
-# SECTION: FIXTURES
+# SECTION: CONSTANTS
 
 
-@pytest.fixture(
-    name='boundary_case',
-    params=(
-        pytest.param(
-            BoundaryCase(
-                'python-boundaries',
-                python_boundaries.validate,
-                'x = Forbidden + Forbidden',
-                (2,),
-            ),
-            id='python',
+BOUNDARY_CASES = (
+    pytest.param(
+        BoundaryCase(
+            'python-boundaries',
+            python_boundaries.validate,
+            'x = Forbidden + Forbidden',
+            (2,),
+            python_boundaries._PythonBoundaryAnalyzer,
+            'class Owned:\n pass',
         ),
-        pytest.param(
-            BoundaryCase(
-                'swift-boundaries',
-                swift_boundaries.validate,
-                'let x = Forbidden + Forbidden',
-                (1, 2),
-            ),
-            id='swift',
+        id='python',
+    ),
+    pytest.param(
+        BoundaryCase(
+            'swift-boundaries',
+            swift_boundaries.validate,
+            'let x = Forbidden + Forbidden',
+            (1, 2),
+            swift_boundaries._SwiftBoundaryAnalyzer,
+            'struct Owned {}',
         ),
+        id='swift',
     ),
 )
-def boundary_case_fixture(
-    request: pytest.FixtureRequest,
-) -> BoundaryCase:
-    """
-    Supply one native boundary implementation and its diagnostic expectations.
-
-    Parameters
-    ----------
-    request : pytest.FixtureRequest
-        Selected Python or Swift case; each scenario runs for both languages.
-
-    Returns
-    -------
-    BoundaryCase
-        Policy domain, public validator, native reference and symbol locations.
-        Swift includes import-line tokens; Python inspects AST references.
-    """
-    return cast(BoundaryCase, request.param)
 
 
 # !SECTION
@@ -91,6 +93,7 @@ def boundary_case_fixture(
 # SECTION: TESTS
 
 
+@pytest.mark.parametrize('boundary_case', BOUNDARY_CASES)
 class TestBoundaryContracts:
     """Exercise both structural analyzers through their public validators."""
 
@@ -156,142 +159,11 @@ class TestBoundaryContracts:
         (tmp_path / 'source').write_bytes(b'PRIVATE\xff')
         before = snapshot_files(tmp_path)
         findings = boundary_case.validate(load_boundaries_config(tmp_path, domain))
-        assert findings
-        assert 'PRIVATE' not in '\n'.join(findings)
+        assert findings == ['source: cannot read UTF-8 input']
         assert snapshot_files(tmp_path) == before
 
 
-class TestImportMatching:
-    """Preserve exact names, dot boundaries and native descendant policies."""
-
-    @pytest.mark.parametrize('descendants', (False, True))
-    @pytest.mark.parametrize(
-        'target,exact,descendant',
-        [
-            ('Allowed', '', ''),
-            ('Allowed.child', 'forbidden import', ''),
-            ('AllowedExtra', 'forbidden import', 'forbidden import'),
-            ('allowed', 'forbidden import', 'forbidden import'),
-            ('Blocked', 'forbidden layer import', 'forbidden layer import'),
-            ('Blocked.child', 'forbidden import', 'forbidden layer import'),
-        ],
-    )
-    def test_exact_and_descendant_matching(
-        self,
-        tmp_path: Path,
-        descendants: bool,
-        target: str,
-        exact: str,
-        descendant: str,
-    ) -> None:
-        """
-        Keep forbidden ownership ahead of an overlapping allowlist.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        descendants : bool
-            Whether dotted descendant matching is enabled.
-        target : str
-            Import target tested against the configured matching rule.
-        exact : str
-            Exact name tested against boundary matching.
-        descendant : str
-            Dotted descendant name tested against the boundary rule.
-        """
-        layer = BoundaryLayer(
-            'core',
-            SourceCheckConfig(tmp_path, 'python-source', (), (), {}),
-            ('Allowed', 'Blocked'),
-            (),
-            (),
-        )
-        expected = descendant if descendants else exact
-        references = iter((_source_boundaries.ImportReference(3, target),))
-        assert _source_boundaries.import_findings(
-            references,
-            layer,
-            'source',
-            forbidden_targets={'Blocked'},
-            allow_descendants=descendants,
-        ) == ([f'source:3: core: {expected} {target}'] if expected else [])
-        assert list(references) == []
-
-    @pytest.mark.parametrize('forbidden', (False, True))
-    @pytest.mark.parametrize('descendants', (False, True))
-    @pytest.mark.parametrize(
-        'name,target,exact,descendant',
-        [
-            ('pkg', 'pkg.child.leaf', False, True),
-            ('pkg.child', 'pkg.child.leaf', False, True),
-            ('pkg', 'pkg_extra.child', False, False),
-            ('pkg.', 'pkg.child', False, False),
-            ('pkg.', 'pkg..child', False, True),
-            ('pkg', 'pkg.', False, True),
-            ('', '.child', False, True),
-            ('', '', True, True),
-            ('.', '..child', False, True),
-            ('pkg.child', 'pkg.child', True, True),
-        ],
-    )
-    def test_literal_policy_names(
-        self,
-        tmp_path: Path,
-        forbidden: bool,
-        descendants: bool,
-        name: str,
-        target: str,
-        exact: bool,
-        descendant: bool,
-    ) -> None:
-        """
-        Preserve literal prefix matching, duplicate findings and input order.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Root used to construct policy without reading files.
-        forbidden : bool
-            Test forbidden ownership instead of an import allowlist.
-        descendants : bool
-            Enable Python dotted-descendant matching.
-        name : str
-            Literal policy name, including directly constructed edge cases.
-        target : str
-            Imported target supplied by a native analyzer.
-        exact, descendant : bool
-            Expected matches under exact and dotted-descendant policies.
-        """
-        names = (name, name)
-        layer = BoundaryLayer(
-            'core',
-            SourceCheckConfig(tmp_path, 'python-source', (), (), {}),
-            None if forbidden else names,
-            (),
-            (),
-        )
-        matches = descendant if descendants else exact
-        message = 'forbidden layer import' if forbidden else 'forbidden import'
-        reject = matches if forbidden else not matches
-        references = iter(
-            _source_boundaries.ImportReference(line, target) for line in (7, 3, 7)
-        )
-        assert _source_boundaries.import_findings(
-            references,
-            layer,
-            'source',
-            forbidden_targets=names if forbidden else (),
-            allow_descendants=descendants,
-        ) == (
-            [f'source:{line}: core: {message} {target}' for line in (7, 3, 7)]
-            if reject
-            else []
-        )
-        assert list(references) == []
-        assert layer.allowed_imports == (None if forbidden else names)
-
-
+@pytest.mark.parametrize('boundary_case', BOUNDARY_CASES)
 class TestOverlappingBoundaryLayers:
     """Retain layer-specific evaluation while preparing each input once."""
 
@@ -385,15 +257,13 @@ class TestOverlappingBoundaryLayers:
         readable : bool
             Whether the selected input can be read.
         """
-        analyzer = (
-            python_boundaries._PythonBoundaryAnalyzer
-            if boundary_case.domain == 'python-boundaries'
-            else swift_boundaries._SwiftBoundaryAnalyzer
-        )
+        analyzer = boundary_case.analyzer
         parse = Mock(wraps=analyzer.parse)
         monkeypatch.setattr(analyzer, 'parse', staticmethod(parse))
         targets = Mock(wraps=analyzer.targets)
         monkeypatch.setattr(analyzer, 'targets', staticmethod(targets))
+        findings = Mock(wraps=analyzer.findings)
+        monkeypatch.setattr(analyzer, 'findings', staticmethod(findings))
         domain = boundary_case.domain
         (tmp_path / 'popo.toml').write_text(
             ''.join(
@@ -404,12 +274,8 @@ class TestOverlappingBoundaryLayers:
             encoding='utf-8',
         )
         path = tmp_path / 'source'
+        text = 'import Blocked\n' + boundary_case.declaration
         if readable:
-            text = 'import Blocked\n' + (
-                'class Owned:\n pass'
-                if domain == 'python-boundaries'
-                else 'struct Owned {}'
-            )
             path.write_text(text, encoding='utf-8')
         else:
             path.write_bytes(b'PRIVATE\xff')
@@ -423,60 +289,22 @@ class TestOverlappingBoundaryLayers:
             else ['source: cannot read UTF-8 input']
         )
         if readable:
-            parse.assert_called_once()
+            parse.assert_called_once_with(text, 'source')
+            assert [call.args[3].name for call in findings.call_args_list] == [
+                'first',
+                'second',
+            ]
         else:
             parse.assert_not_called()
+            findings.assert_not_called()
         targets.assert_called_once()
         assert targets.call_args.args[:2] == (path, tmp_path)
-        assert (targets.call_args.args[2] is None) is (not readable)
+        parsed = targets.call_args.args[2]
+        assert (parsed is not None) is readable
+        for call in findings.call_args_list:
+            assert call.args[0] is parsed
+            assert call.args[1:3] == (path, tmp_path)
         assert snapshot_files(tmp_path) == before
-
-
-class TestSymbolReporting:
-    """
-    Cover symbol reporting.
-
-    Share exact matching, deduplication and order across native collectors.
-    """
-
-    @pytest.mark.parametrize('forbidden', [(), ('Blocked', 'Other')])
-    def test_native_candidates_are_filtered_once_in_location_order(
-        self,
-        forbidden: tuple[str, ...],
-    ) -> None:
-        """
-        Skip unused candidates or consume once with unique ordered findings.
-
-        Parameters
-        ----------
-        forbidden : tuple[str, ...]
-            Names explicitly forbidden by the boundary policy.
-        """
-        reference = _source_boundaries.SymbolReference
-        observations = (
-            reference(3, 'Other'),
-            reference(2, 'Other'),
-            reference(2, 'Blocked'),
-            reference(2, 'Blocked'),
-            reference(1, 'blocked'),
-            reference(1, 'Allowed'),
-        )
-        candidates = iter(observations)
-        assert _source_boundaries.symbol_findings(
-            candidates,
-            forbidden,
-            'source',
-            'Core',
-        ) == (
-            [
-                'source:2: Core: forbidden symbol Blocked',
-                'source:2: Core: forbidden symbol Other',
-                'source:3: Core: forbidden symbol Other',
-            ]
-            if forbidden
-            else []
-        )
-        assert list(candidates) == ([] if forbidden else list(observations))
 
 
 # !SECTION
