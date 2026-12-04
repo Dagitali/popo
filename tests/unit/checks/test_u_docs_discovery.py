@@ -26,13 +26,33 @@ from popo.checks import docs
 from popo.checks.docs import validate
 from tests.support.files import FileWriter, snapshot_files
 
+# SECTION: CONSTANTS
+
+
+EXPECTED_IGNORED_DIRECTORIES = (
+    '.git',
+    '.mypy_cache',
+    '.pytest_cache',
+    '.ruff_cache',
+    '.venv',
+    '__pycache__',
+    'build',
+    'dist',
+    'htmlcov',
+    'node_modules',
+)
+
+
+# !SECTION
+
+
 # SECTION: TESTS
 
 
 class TestMarkdownDiscovery:
     """Prune ignored trees while preserving lexical source discovery."""
 
-    @pytest.mark.parametrize('ignored', sorted(docs.IGNORED_PARTS))
+    @pytest.mark.parametrize('ignored', EXPECTED_IGNORED_DIRECTORIES)
     def test_ignored_directories_are_not_scanned(
         self,
         tmp_path: Path,
@@ -64,8 +84,19 @@ class TestMarkdownDiscovery:
         scanned = [
             Path(call.args[0]).relative_to(tmp_path) for call in scan.call_args_list
         ]
-        assert all(ignored not in path.parts for path in scanned)
+        assert set(scanned) == {
+            Path('.'),
+            Path('docs'),
+            Path('docs') / f'{ignored}-guide',
+            Path('.github'),
+        }
         assert snapshot_files(tmp_path) == before
+
+    def test_ignored_directory_contract(self) -> None:
+        """
+        Pin exclusions independently so policy edits cannot remove test cases.
+        """
+        assert docs.IGNORED_PARTS == set(EXPECTED_IGNORED_DIRECTORIES)
 
     def test_markdown_directories_and_symlinks_remain_selected(
         self,
@@ -96,15 +127,20 @@ class TestMarkdownDiscovery:
         symlink(root / 'other-directory', external)
         symlink(root / 'missing.md', external / 'missing')
         before = snapshot_files(tmp_path)
-        assert docs._markdown_paths(root) == sorted(
-            (
-                directory,
-                child,
-                root / 'file.md',
-                root / 'directory.md',
-                root / 'missing.md',
-            ),
-        )
+        with patch.object(os, 'scandir', wraps=os.scandir) as scan:
+            assert docs._markdown_paths(root) == sorted(
+                (
+                    directory,
+                    child,
+                    root / 'file.md',
+                    root / 'directory.md',
+                    root / 'missing.md',
+                ),
+            )
+        assert {Path(call.args[0]).resolve() for call in scan.call_args_list} == {
+            root.resolve(),
+            directory.resolve(),
+        }
         assert snapshot_files(tmp_path) == before
 
 
@@ -139,9 +175,11 @@ class TestMarkdownSourceSelection:
         ):
             write_file(f'{directory}/README.md', '[Missing](missing.md)\n')
         path = tmp_path / '.github/README.md'
+        before = snapshot_files(tmp_path)
         assert validate(tmp_path) == [
             f'{path}:1: local target does not exist: missing.md',
         ]
+        assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
         'name',
@@ -167,14 +205,19 @@ class TestMarkdownSourceSelection:
             name.
         """
         source = write_file(name, '[Missing](missing.md)\n')
+        before = snapshot_files(tmp_path)
         assert validate(tmp_path) == [
             f'{source}:1: local target does not exist: missing.md',
         ]
+        assert snapshot_files(tmp_path) == before
 
+    @pytest.mark.parametrize('fragment,valid', [('missing', False), ('package', True)])
     def test_linked_targets_in_excluded_directories(
         self,
         tmp_path: Path,
         write_file: FileWriter,
+        fragment: str,
+        valid: bool,
     ) -> None:
         """
         Discovery exclusions do not disable validation of explicit links.
@@ -185,15 +228,28 @@ class TestMarkdownSourceSelection:
             Temporary directory for isolated test inputs.
         write_file : FileWriter
             UTF-8 writer creating parent directories in ``tmp_path``.
+        fragment : str
+            Missing or existing heading in an explicitly linked ignored file.
+        valid : bool
+            Whether the requested fragment exists in the target document.
         """
-        write_file('node_modules/demo/README.md', '# Package\n')
+        target = write_file('node_modules/demo/README.md', '# Package\n')
         source = write_file(
             'README.md',
-            '[Package](node_modules/demo/README.md#missing)\n',
+            f'[Package](node_modules/demo/README.md#{fragment})\n',
         )
-        assert validate(tmp_path) == [
-            f'{source}:1: anchor does not exist: node_modules/demo/README.md#missing',
-        ]
+        before = snapshot_files(tmp_path)
+        with patch.object(docs, '_anchors', wraps=docs._anchors) as anchors:
+            assert validate(tmp_path) == (
+                []
+                if valid
+                else [
+                    f'{source}:1: anchor does not exist: '
+                    f'node_modules/demo/README.md#{fragment}',
+                ]
+            )
+        anchors.assert_called_once_with(target.resolve())
+        assert snapshot_files(tmp_path) == before
 
     def test_missing_root(
         self,

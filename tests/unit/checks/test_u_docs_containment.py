@@ -39,12 +39,14 @@ class TestMarkdownContainment:
         'reference',
         [False, True],
     )
+    @pytest.mark.parametrize('fragment', ('', '#outside'))
     def test_rejects_repository_escapes(
         self,
         tmp_path: Path,
         write_file: FileWriter,
         target: str,
         reference: bool,
+        fragment: str,
     ) -> None:
         """
         Reject traversal before checking existence or reading target anchors.
@@ -56,29 +58,42 @@ class TestMarkdownContainment:
         write_file : FileWriter
             UTF-8 writer creating parent directories in ``tmp_path``.
         target : str
-            Destination or expected configuration value selected for the
-            scenario.
+            Literal or percent-encoded parent traversal destination.
         reference : bool
             Whether to use a reference definition instead of an inline link.
+        fragment : str
+            Optional heading fragment that must not cause an external read.
         """
         write_file('outside.md', '# Outside\n')
+        target += fragment
         link = f'[outside]: {target}' if reference else f'[Outside]({target})'
         source = write_file('repo/README.md', link)
         before = snapshot_files(tmp_path)
-        assert validate(tmp_path / 'repo') == [
-            f'{source}:1: link escapes repository: {target}',
-        ]
+        with patch.object(
+            Path,
+            'open',
+            autospec=True,
+            side_effect=Path.open,
+        ) as opened:
+            assert validate(tmp_path / 'repo') == [
+                f'{source}:1: link escapes repository: {target}',
+            ]
+        assert {call.args[0].resolve() for call in opened.call_args_list} == {
+            source.resolve(),
+        }
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
         'target',
         ['external#secret', 'directory/', 'docs/#secret'],
     )
+    @pytest.mark.parametrize('reference', (False, True))
     def test_rejects_symlinked_targets_outside_root(
         self,
         write_file: FileWriter,
         target: str,
         symlink: Callable[[Path, Path], None],
+        reference: bool,
     ) -> None:
         """
         Resolve links and directory README targets before anchor inspection.
@@ -90,11 +105,13 @@ class TestMarkdownContainment:
         symlink : collections.abc.Callable
             Platform-aware creator for temporary symbolic links.
         target : str
-            Destination or expected configuration value selected for the
-            scenario.
+            Symlinked file, directory, or directory-README destination.
+        reference : bool
+            Use an unused reference definition instead of an inline link.
         """
         outside = write_file('outside/private.md', '# Secret\n')
-        source = write_file('repo/README.md', f'[Outside]({target})\n')
+        content = f'[outside]: {target}' if reference else f'[Outside]({target})'
+        source = write_file('repo/README.md', content + '\n')
         root = source.parent
         (root / 'docs').mkdir()
         symlink(root / 'external', outside)
