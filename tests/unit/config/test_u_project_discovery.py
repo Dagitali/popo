@@ -4,6 +4,7 @@
 Test dependency layout priority and derived Python-policy defaults.
 """
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -11,10 +12,12 @@ import pytest
 from popo.config import (
     DependencyConfig,
     DependencyMode,
+    ProjectConfig,
     load_config,
 )
 from popo.config.dependencies import parse_dependencies
 from tests.support.files import FileWriter, snapshot_files
+from tests.support.policies import PolicyWriter
 
 # SECTION: TESTS
 
@@ -161,6 +164,7 @@ class TestProjectDiscovery:
         self,
         tmp_path: Path,
         write_file: FileWriter,
+        expected_project_config: ProjectConfig,
         metadata: str,
         requirements: str,
         mode: DependencyMode,
@@ -175,6 +179,8 @@ class TestProjectDiscovery:
             Temporary directory for isolated test inputs.
         write_file : FileWriter
             UTF-8 writer creating parent directories in ``tmp_path``.
+        expected_project_config : ProjectConfig
+            Independent complete project defaults with layout paths replaced.
         metadata : str
             Expected repository-relative metadata file discovered for the
             layout.
@@ -196,20 +202,37 @@ class TestProjectDiscovery:
                 else '',
             )
         before = snapshot_files(tmp_path)
-        config = load_config(tmp_path)
-        assert config.dependencies == DependencyConfig(
-            tmp_path / metadata,
-            tmp_path / requirements,
-            mode,
+        root = expected_project_config.root
+        assert load_config(tmp_path) == replace(
+            expected_project_config,
+            dependencies=DependencyConfig(root / metadata, root / requirements, mode),
+            python_policy=replace(
+                expected_project_config.python_policy,
+                metadata=root / metadata,
+                ruff_config=root / metadata,
+            ),
         )
-        assert config.python_policy.requires_python == '>=3.13'
         assert snapshot_files(tmp_path) == before
 
-    @pytest.mark.parametrize('metadata', ['[', '[project]\nrequires-python = 313'])
+    @pytest.mark.parametrize('filename', ('popo.toml', 'pyproject.toml'))
+    @pytest.mark.parametrize(
+        'metadata',
+        (
+            pytest.param('[', id='invalid-toml'),
+            pytest.param('[project]\nrequires-python=313', id='integer-specifier'),
+            pytest.param('[project]\nrequires-python=false', id='boolean-specifier'),
+            pytest.param('[project]\nrequires-python=[]', id='array-specifier'),
+            pytest.param('[project]\nrequires-python={}', id='table-specifier'),
+            pytest.param('', id='missing-project'),
+            pytest.param('[project]', id='missing-specifier'),
+        ),
+    )
     def test_invalid_consumer_metadata_uses_policy_default(
         self,
         tmp_path: Path,
         write_file: FileWriter,
+        filename: str,
+        expected_project_config: ProjectConfig,
         metadata: str,
     ) -> None:
         """
@@ -221,19 +244,41 @@ class TestProjectDiscovery:
             Temporary directory for isolated test inputs.
         write_file : FileWriter
             UTF-8 writer creating parent directories in ``tmp_path``.
+        filename : str
+            Standalone or embedded policy, separate from selected metadata.
+        expected_project_config : ProjectConfig
+            Complete portable defaults before selecting the infra layout.
         metadata : str
             Metadata text selected for the parsing or validation scenario.
         """
+        PolicyWriter(write_file, filename)('')
         write_file('infra/pyproject.toml', metadata)
         write_file('infra/requirements.txt', '')
         before = snapshot_files(tmp_path)
-        assert load_config(tmp_path).python_policy.requires_python == '>=3.13'
+        root = expected_project_config.root
+        metadata_path = root / 'infra/pyproject.toml'
+        assert load_config(tmp_path) == replace(
+            expected_project_config,
+            dependencies=DependencyConfig(
+                metadata_path,
+                root / 'infra/requirements.txt',
+                'exact',
+            ),
+            python_policy=replace(
+                expected_project_config.python_policy,
+                metadata=metadata_path,
+                ruff_config=metadata_path,
+            ),
+        )
         assert snapshot_files(tmp_path) == before
 
+    @pytest.mark.parametrize('filename', ('popo.toml', 'pyproject.toml'))
     def test_python_defaults_follow_dependency_metadata(
         self,
         tmp_path: Path,
         write_file: FileWriter,
+        filename: str,
+        expected_project_config: ProjectConfig,
     ) -> None:
         """
         Verify python defaults follow dependency metadata.
@@ -247,19 +292,32 @@ class TestProjectDiscovery:
             Temporary directory for isolated test inputs.
         write_file : FileWriter
             UTF-8 writer creating parent directories in ``tmp_path``.
+        filename : str
+            Standalone or embedded consumer policy filename.
+        expected_project_config : ProjectConfig
+            Complete independent defaults retaining unchanged policy fields.
         """
-        write_file(
-            'pyproject.toml',
+        PolicyWriter(write_file, filename)(
             '[tool.popo.dependencies]\nmetadata = "dependencies.toml"\n'
             '[tool.popo.python-policy]\nmetadata = "python.toml"\n',
         )
         write_file('dependencies.toml', '[project]\nrequires-python = ">=3.14"')
         write_file('python.toml', '[project]\nrequires-python = ">=3.13"')
         before = snapshot_files(tmp_path)
-        config = load_config(tmp_path)
-        assert config.python_policy.metadata == tmp_path / 'python.toml'
-        assert config.python_policy.ruff_config == tmp_path / 'dependencies.toml'
-        assert config.python_policy.requires_python == '>=3.14'
+        root = expected_project_config.root
+        assert load_config(tmp_path) == replace(
+            expected_project_config,
+            dependencies=replace(
+                expected_project_config.dependencies,
+                metadata=root / 'dependencies.toml',
+            ),
+            python_policy=replace(
+                expected_project_config.python_policy,
+                metadata=root / 'python.toml',
+                ruff_config=root / 'dependencies.toml',
+                requires_python='>=3.14',
+            ),
+        )
         assert snapshot_files(tmp_path) == before
 
 
