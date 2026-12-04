@@ -6,8 +6,10 @@ Validate committed inventory documents, checksums, and CLI error channels.
 
 import hashlib
 import json
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
+from uuid import UUID
 
 import pytest
 
@@ -22,12 +24,14 @@ from tests.support.inventory import repository
 class TestInventoryDocuments:
     """Verify public inventory evidence, rendering, and CLI error channels."""
 
+    @pytest.mark.parametrize('name', ('Example', 'two words', '例🚀'))
     @pytest.mark.parametrize('format_', ['json', 'spdx'])
     def test_committed_bytes_and_read_only_cli(
         self,
         tmp_path: Path,
         capsys: pytest.CaptureFixture[str],
         format_: str,
+        name: str,
         expected_inventory_files: tuple[inventory.SourceFile, ...],
     ) -> None:
         """
@@ -41,6 +45,8 @@ class TestInventoryDocuments:
             Captured public CLI output, including failure channels.
         format_ : str
             Selected plain JSON or source-only SPDX representation.
+        name : str
+            Literal project name, including spaces and non-BMP Unicode.
         expected_inventory_files : tuple[SourceFile, ...]
             Independent committed paths, modes, and content checksums.
         """
@@ -55,7 +61,7 @@ class TestInventoryDocuments:
                     '--revision',
                     'fixture-tag',
                     '--name',
-                    'Example',
+                    name,
                     '--format',
                     format_,
                 ],
@@ -69,7 +75,7 @@ class TestInventoryDocuments:
             assert report == {
                 'schema_version': 1,
                 'kind': 'source-inventory',
-                'name': 'Example',
+                'name': name,
                 'revision': commit,
                 'scope': 'committed-blobs',
                 'files': [
@@ -78,60 +84,101 @@ class TestInventoryDocuments:
                 ],
             }
         else:
-            assert report['spdxVersion'] == 'SPDX-2.3'
-            assert commit in report['comment']
-            assert 'documentComment' not in report
-            identifiers = [f['SPDXID'] for f in report['files']]
-            assert len(set(identifiers)) == len(expected_inventory_files)
-            assert report['files'] == [
-                {
-                    'SPDXID': identifier,
-                    'fileName': './' + f.path,
-                    'checksums': [
-                        {'algorithm': 'SHA1', 'checksumValue': f.sha1},
-                        {'algorithm': 'SHA256', 'checksumValue': f.sha256},
-                    ],
-                    'licenseConcluded': 'NOASSERTION',
-                    'licenseInfoInFiles': ['NOASSERTION'],
-                    'copyrightText': 'NOASSERTION',
-                }
-                for identifier, f in zip(
-                    identifiers,
-                    expected_inventory_files,
-                    strict=True,
+            namespace = report['documentNamespace']
+            prefix = f'https://spdx.org/spdxdocs/source-{commit}-'
+            assert namespace.startswith(prefix)
+            identity = UUID(namespace.removeprefix(prefix))
+            assert identity.version == 4
+            assert namespace == prefix + str(identity)
+            created = report['creationInfo']['created']
+            assert (
+                datetime.strptime(created, '%Y-%m-%dT%H:%M:%SZ').strftime(
+                    '%Y-%m-%dT%H:%M:%SZ',
                 )
+                == created
+            )
+            identifiers = [
+                'SPDXRef-File-' + hashlib.sha256(file.path.encode()).hexdigest()
+                for file in expected_inventory_files
             ]
             payload = ''.join(sorted(f.sha1 for f in expected_inventory_files)).encode()
-            expected = hashlib.sha1(payload, usedforsecurity=False).hexdigest()
-            assert (
-                report['packages'][0]['packageVerificationCode'][
-                    'packageVerificationCodeValue'
-                ]
-                == expected
-            )
-            assert report['packages'][0]['licenseDeclared'] == 'NOASSERTION'
-            assert report['relationships'] == [
-                {
-                    'spdxElementId': 'SPDXRef-DOCUMENT',
-                    'relationshipType': 'DESCRIBES',
-                    'relatedSpdxElement': 'SPDXRef-Source',
+            assert report == {
+                'spdxVersion': 'SPDX-2.3',
+                'dataLicense': 'CC0-1.0',
+                'SPDXID': 'SPDXRef-DOCUMENT',
+                'name': f'{name} committed source inventory',
+                'documentNamespace': namespace,
+                'creationInfo': {
+                    'created': created,
+                    'creators': ['Tool: popo source-inventory'],
                 },
-                *(
-                    {
-                        'spdxElementId': 'SPDXRef-Source',
-                        'relationshipType': 'CONTAINS',
-                        'relatedSpdxElement': identifier,
-                    }
-                    for identifier in identifiers
+                'comment': (
+                    f'Source/assets at commit {commit}. Not a binary dependency SBOM.'
                 ),
-            ]
+                'files': [
+                    {
+                        'SPDXID': identifier,
+                        'fileName': './' + file.path,
+                        'checksums': [
+                            {'algorithm': 'SHA1', 'checksumValue': file.sha1},
+                            {'algorithm': 'SHA256', 'checksumValue': file.sha256},
+                        ],
+                        'licenseConcluded': 'NOASSERTION',
+                        'licenseInfoInFiles': ['NOASSERTION'],
+                        'copyrightText': 'NOASSERTION',
+                    }
+                    for identifier, file in zip(
+                        identifiers,
+                        expected_inventory_files,
+                        strict=True,
+                    )
+                ],
+                'packages': [
+                    {
+                        'SPDXID': 'SPDXRef-Source',
+                        'name': f'{name} source',
+                        'downloadLocation': 'NOASSERTION',
+                        'filesAnalyzed': True,
+                        'packageVerificationCode': {
+                            'packageVerificationCodeValue': hashlib.sha1(
+                                payload,
+                                usedforsecurity=False,
+                            ).hexdigest(),
+                        },
+                        'licenseConcluded': 'NOASSERTION',
+                        'licenseDeclared': 'NOASSERTION',
+                        'licenseInfoFromFiles': ['NOASSERTION'],
+                        'copyrightText': 'NOASSERTION',
+                    },
+                ],
+                'relationships': [
+                    {
+                        'spdxElementId': 'SPDXRef-DOCUMENT',
+                        'relationshipType': 'DESCRIBES',
+                        'relatedSpdxElement': 'SPDXRef-Source',
+                    },
+                    *(
+                        {
+                            'spdxElementId': 'SPDXRef-Source',
+                            'relationshipType': 'CONTAINS',
+                            'relatedSpdxElement': identifier,
+                        }
+                        for identifier in identifiers
+                    ),
+                ],
+            }
         assert snapshot_files(tmp_path) == before
 
-    @pytest.mark.parametrize('name', ['', ' ', 'two\nlines', 'null\0name'])
+    @pytest.mark.parametrize('format_', ('json', 'spdx'))
+    @pytest.mark.parametrize(
+        'name',
+        ('', ' ', 'two\nlines', 'two\rlines', 'null\0name'),
+    )
     def test_invalid_project_name(
         self,
         tmp_path: Path,
         name: str,
+        format_: str,
     ) -> None:
         """
         Reject names that cannot be represented as single-line SPDX metadata.
@@ -142,12 +189,14 @@ class TestInventoryDocuments:
             Disposable root for synthetic Git objects and checkout edits.
         name : str
             Invalid single-line metadata value selected by the fixture.
+        format_ : str
+            JSON or SPDX renderer, both rejecting names before collection.
         """
         with (
             patch.object(inventory, 'collect', autospec=True) as collect,
             pytest.raises(ValueError, match='^name must be nonblank single-line text$'),
         ):
-            inventory.document(tmp_path, 'HEAD', name, 'json')
+            inventory.document(tmp_path, 'HEAD', name, format_)
         collect.assert_not_called()
 
     @pytest.mark.parametrize('revision', ['missing', '--help', 'HEAD:no-file'])

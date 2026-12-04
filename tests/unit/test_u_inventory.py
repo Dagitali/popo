@@ -142,7 +142,11 @@ class TestSourceInventory:
             exception traceback state is not shared between invocations.
         """
         with (
-            patch.object(inventory.subprocess, 'run', side_effect=error_factory()),
+            patch(
+                'popo.inventory.subprocess.run',
+                autospec=True,
+                side_effect=error_factory(),
+            ),
             pytest.raises(ValueError, match='^could not run local Git rev-parse$'),
         ):
             inventory.collect(tmp_path, 'HEAD')
@@ -174,22 +178,36 @@ class TestSourceInventory:
             inventory.collect(tmp_path, 'HEAD')
 
     @pytest.mark.parametrize(
-        'blob',
+        ('blob', 'message'),
         [
-            b'wrong blob 1\nx\n',
-            b'id tree 1\nx\n',
-            b'id blob -1\n',
-            b'id blob 9\nx\n',
-            b'id blob 1\nx\nextra',
-            b'',
-            b'id blob PRIVATE\nx\n',
-            b'id blob 1 PRIVATE\nx\n',
+            pytest.param(
+                blob,
+                'malformed Git blob response',
+                id=case,
+            )
+            for case, blob in (
+                ('object-id', b'wrong blob 1\nx\n'),
+                ('object-type', b'id tree 1\nx\n'),
+                ('negative-size', b'id blob -1\n'),
+                ('truncated-content', b'id blob 9\nx\n'),
+                ('empty-response', b''),
+                ('nonnumeric-size', b'id blob PRIVATE\nx\n'),
+                ('extra-header-field', b'id blob 1 PRIVATE\nx\n'),
+            )
+        ]
+        + [
+            pytest.param(
+                b'id blob 1\nx\nextra',
+                'unexpected trailing Git blob data',
+                id='trailing-data',
+            ),
         ],
     )
     def test_malformed_batch_data_fails(
         self,
         tmp_path: Path,
         blob: bytes,
+        message: str,
     ) -> None:
         """
         Verify malformed batch data fails.
@@ -203,6 +221,8 @@ class TestSourceInventory:
             Disposable root for synthetic Git objects and checkout edits.
         blob : bytes
             Malformed batch response for independent integrity scenarios.
+        message : str
+            Exact diagnostic independently assigned to the malformed response.
         """
         with (
             patch.object(
@@ -218,11 +238,7 @@ class TestSourceInventory:
             pytest.raises(ValueError) as raised,
         ):
             inventory.collect(tmp_path, 'HEAD')
-        assert str(raised.value) == (
-            'unexpected trailing Git blob data'
-            if blob.endswith(b'extra')
-            else 'malformed Git blob response'
-        )
+        assert str(raised.value) == message
 
     def test_replacements_are_ignored(
         self,
