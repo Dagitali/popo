@@ -50,7 +50,8 @@ Within `tests/unit/`:
   without AST mutation; `test_u_source_parity.py` covers shared limits, guide checks, option names,
   diagnostics, and evaluation order; `test_u_source_collectors.py` isolates native collector
   conventions and syntax differences; `test_u_source_contracts.py` covers callable requirements and
-  physical parameter spans; `test_u_source_inputs.py` covers shared discovery/reads, and
+  physical parameter spans; `test_u_source_inputs.py` covers shared discovery/reads, lazy inspector
+  consumption, and unchanged exception propagation before or after partial output;
   `test_u_source_guides.py` covers exact guide entries. Their language cases share the fixture in
   `tests/support/source_checks.py`. Its frozen `SourceCase` class names the domain, filename,
   validator, and native collector instead of relying on positional tuple unpacking. Shared
@@ -61,10 +62,11 @@ Within `tests/unit/`:
   dialect mapping, and reader contracts; `test_u_documentation_numpy.py` covers NumPy section
   selection/offsets. These suites share a unit-only `documentation_case` fixture with a frozen
   `DocumentationCase` containing named markup, policy-domain, and interpreter fields.
-  `test_u_logs.py` covers log diagnostics, artifact roots and exact root selection under resolution
-  failures. `test_u_test_results.py` verifies result schemas, thresholds, and unchanged native
-  mappings; `test_u_test_result_inputs.py` covers pre-discovery failures, default/explicit roots,
-  and single-summary reads that leave siblings untouched. They share the unit-only
+  `test_u_logs.py` covers log diagnostics, artifact roots, exact root selection under resolution
+  failures, and unchanged undecodable inputs under both repository and explicit log roots.
+  `test_u_test_results.py` verifies result schemas, thresholds, and unchanged native mappings;
+  `test_u_test_result_inputs.py` covers pre-discovery failures, default/explicit roots, and
+  single-summary reads that leave siblings untouched. They share the unit-only
   `passing_result_summary` and `native_result_config` fixtures. Escaping-report fixtures stay within
   their own pytest directory and must be rejected before reading. `test_u_changelog.py` covers
   calendar boundaries, first-matching-heading semantics and version validation before filesystem
