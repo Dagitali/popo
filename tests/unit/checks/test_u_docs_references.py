@@ -6,6 +6,7 @@ Cover reference definitions, reference labels and inline images offline.
 
 from collections.abc import Callable
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -22,11 +23,24 @@ class TestMarkdownReferencesAndImages:
     Cover reference definitions, reference labels and inline images offline.
     """
 
-    def test_inline_images_cannot_escape_through_symlinks(
+    @pytest.mark.parametrize(
+        'content,line',
+        [
+            pytest.param('![Image](image.png)', 1, id='inline'),
+            pytest.param(
+                '![Image][target]\n[target]: image.png',
+                2,
+                id='reference',
+            ),
+        ],
+    )
+    def test_images_cannot_escape_through_symlinks(
         self,
         tmp_path: Path,
         write_file: FileWriter,
         symlink: Callable[[Path, Path], None],
+        content: str,
+        line: int,
     ) -> None:
         """
         Resolve image symlinks before accepting repository-local targets.
@@ -39,13 +53,31 @@ class TestMarkdownReferencesAndImages:
             Writer supplying synthetic Markdown and image files.
         symlink : Callable[[Path, Path], None]
             Platform-aware symlink creator.
+        content : str
+            Inline image or reference definition targeting the same symlink.
+        line : int
+            Source line containing the escaped destination.
         """
         outside = write_file('outside.png', 'synthetic')
-        source = write_file('repo/README.md', '![Image](image.png)')
-        symlink(source.parent / 'image.png', outside)
-        assert validate(source.parent) == [
-            f'{source}:1: link escapes repository: image.png',
-        ]
+        source = write_file('repo/README.md', content)
+        link = source.parent / 'image.png'
+        symlink(link, outside)
+        before = snapshot_files(tmp_path)
+        with patch.object(
+            Path,
+            'open',
+            autospec=True,
+            side_effect=Path.open,
+        ) as opened:
+            assert validate(source.parent) == [
+                f'{source}:{line}: link escapes repository: image.png',
+            ]
+        assert {call.args[0].resolve() for call in opened.call_args_list} == {
+            source.resolve(),
+        }
+        assert snapshot_files(tmp_path) == before
+        assert link.is_symlink()
+        assert link.resolve() == outside.resolve()
 
     @pytest.mark.parametrize(
         ('content', 'line', 'message'),
@@ -148,37 +180,32 @@ class TestMarkdownReferencesAndImages:
         assert validate(tmp_path) == []
         assert snapshot_files(tmp_path) == before
 
-    def test_reference_destination_with_spaces(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-    ) -> None:
-        """
-        Verify reference destination with spaces.
-
-        Verify angle-bracket reference destinations preserve spaces and
-        fragments.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Temporary directory for isolated test inputs.
-        write_file : FileWriter
-            UTF-8 writer creating parent directories in ``tmp_path``.
-        """
-        write_file('README.md', '[guide]: <my guide.md#intro> "Title"\n')
-        write_file('my guide.md', '# Intro\n')
-        assert validate(tmp_path) == []
-
     @pytest.mark.parametrize(
-        'destination',
-        ['guide.md#intro', '<guide.md#intro>', 'guide.md#intro "Guide title"'],
+        'destination,filename,definition_only',
+        [
+            pytest.param('guide.md#intro', 'guide.md', False, id='guide.md#intro'),
+            pytest.param('<guide.md#intro>', 'guide.md', False, id='<guide.md#intro>'),
+            pytest.param(
+                'guide.md#intro "Guide title"',
+                'guide.md',
+                False,
+                id='guide.md#intro "Guide title"',
+            ),
+            pytest.param(
+                '<my guide.md#intro> "Title"',
+                'my guide.md',
+                True,
+                id='spaces-fragment-title',
+            ),
+        ],
     )
     def test_reference_destinations(
         self,
         tmp_path: Path,
         write_file: FileWriter,
         destination: str,
+        filename: str,
+        definition_only: bool,
     ) -> None:
         """
         Validate definitions and optional titles without a network request.
@@ -192,13 +219,28 @@ class TestMarkdownReferencesAndImages:
         destination : str
             Reference-definition destination, optionally including brackets or
             a title.
+        filename : str
+            Local Markdown target for the definition, including spaces.
+        definition_only : bool
+            Retain an unused standalone definition instead of a usage fixture.
+
+        Notes
+        -----
+        Verify reference destination with spaces.
+
+        Verify angle-bracket reference destinations preserve spaces and
+        fragments.
         """
         write_file(
             'README.md',
-            f'[Guide]\n\n[Guide]: {destination}\n[web]: HTTPS://example.com',
+            f'[guide]: {destination}\n'
+            if definition_only
+            else f'[Guide]\n\n[Guide]: {destination}\n[web]: HTTPS://example.com',
         )
-        write_file('guide.md', '# Intro\n')
+        write_file(filename, '# Intro\n')
+        before = snapshot_files(tmp_path)
         assert validate(tmp_path) == []
+        assert snapshot_files(tmp_path) == before
 
 
 # !SECTION

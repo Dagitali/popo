@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from popo.checks import docs
 from popo.checks.docs import validate
 from tests.support.files import FileWriter, snapshot_files
 
@@ -48,12 +49,18 @@ class TestMarkdownSyntax:
             links.
         """
         write_file('README.md', f'{anchor}\n[Old](#legacy)\n[old]: #legacy\n')
+        before = snapshot_files(tmp_path)
         assert validate(tmp_path) == []
+        assert snapshot_files(tmp_path) == before
 
+    @pytest.mark.parametrize('fence', ('```', '~~~'))
+    @pytest.mark.parametrize('anchor', ('<a id="hidden"></a>', "<a name='hidden'></a>"))
     def test_fenced_explicit_anchors_are_not_targets(
         self,
         tmp_path: Path,
         write_file: FileWriter,
+        fence: str,
+        anchor: str,
     ) -> None:
         """
         Verify HTML anchors inside code fences cannot satisfy active links.
@@ -64,12 +71,18 @@ class TestMarkdownSyntax:
             Temporary directory for isolated test inputs.
         write_file : FileWriter
             UTF-8 writer creating parent directories in ``tmp_path``.
+        fence : str
+            Matching backtick or tilde delimiters enclosing the example.
+        anchor : str
+            HTML id/name declaration that must remain inactive inside code.
         """
         readme = write_file(
             'README.md',
-            '```html\n<a id="hidden"></a>\n```\n[x]: #hidden\n',
+            f'{fence}html\n{anchor}\n{fence}\n[x]: #hidden\n',
         )
+        before = snapshot_files(tmp_path)
         assert validate(tmp_path) == [f'{readme}:4: anchor does not exist: #hidden']
+        assert snapshot_files(tmp_path) == before
 
     def test_fenced_headings_do_not_create_or_number_anchors(
         self,
@@ -90,18 +103,31 @@ class TestMarkdownSyntax:
             'README.md',
             '[Public](guide.md#public)\n[Hidden](guide.md#hidden)\n',
         )
-        write_file(
+        guide = write_file(
             'guide.md',
             '````markdown\n~~~\n```\n# Hidden\n# Public\n````\n# Public\n',
         )
+        before = snapshot_files(tmp_path)
+        assert docs._anchors(guide) == {'public'}
         assert validate(tmp_path) == [
             f'{readme}:2: anchor does not exist: guide.md#hidden',
         ]
+        assert snapshot_files(tmp_path) == before
 
+    @pytest.mark.parametrize(
+        'content,line',
+        [
+            ('<!--\n[Example][hidden]\n-->\n[Real][missing]', 4),
+            ('<!-- [Example][hidden] -->\n[Real][missing]', 2),
+            ('prefix <!--\n[Example][hidden]\n--> [Real][missing]', 3),
+        ],
+    )
     def test_multiline_comments_preserve_diagnostic_line_numbers(
         self,
         tmp_path: Path,
         write_file: FileWriter,
+        content: str,
+        line: int,
     ) -> None:
         """
         Keep diagnostics on original lines after masking HTML comments.
@@ -112,12 +138,18 @@ class TestMarkdownSyntax:
             Synthetic consumer root.
         write_file : FileWriter
             Writer supplying a multiline comment and active reference.
+        content : str
+            Comment containing an example followed by an active reference.
+        line : int
+            Original physical line of the active undefined reference.
         """
         source = write_file(
             'README.md',
-            '<!--\n[Example][hidden]\n-->\n[Real][missing]',
+            content,
         )
-        assert validate(tmp_path) == [f'{source}:4: undefined reference: missing']
+        before = snapshot_files(tmp_path)
+        assert validate(tmp_path) == [f'{source}:{line}: undefined reference: missing']
+        assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
         'block',
@@ -194,7 +226,9 @@ class TestMarkdownSyntax:
             Opening code fence deliberately left without a matching close.
         """
         write_file('README.md', f'{fence}\n[Example](missing.md)\n')
+        before = snapshot_files(tmp_path)
         assert validate(tmp_path) == []
+        assert snapshot_files(tmp_path) == before
 
 
 # !SECTION
