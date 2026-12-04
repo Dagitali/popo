@@ -9,7 +9,13 @@ from dataclasses import dataclass
 
 import pytest
 
-from popo.checks import python_source, swift_source
+from popo.checks import (
+    _python_declarations,
+    _swift_declarations,
+    python_source,
+    swift_source,
+)
+from popo.checks._source_declarations import DeclarationRecord, SourceFacts
 from popo.config.source_checks import SourceCheckConfig
 
 # SECTION: DATA CLASSES
@@ -18,7 +24,7 @@ from popo.config.source_checks import SourceCheckConfig
 @dataclass(frozen=True, slots=True)
 class SourceCase:
     """
-    Name one language's independent source-policy inputs and validator.
+    Name one language's source-policy inputs, validator, and collector.
 
     Attributes
     ----------
@@ -29,11 +35,15 @@ class SourceCase:
     validate : collections.abc.Callable[[SourceCheckConfig], list[str]]
         Native read-only validator. Constructing a case never invokes it;
         tests retain responsibility for isolated inputs and configuration.
+    parse : collections.abc.Callable[[str], SourceFacts[DeclarationRecord]]
+        Native collector returning shared facts with fresh native records.
+        Construction performs no analysis; parsing does not execute sources.
     """
 
     domain: str
     filename: str
     validate: Callable[[SourceCheckConfig], list[str]]
+    parse: Callable[[str], SourceFacts[DeclarationRecord]]
 
 
 # !SECTION
@@ -63,9 +73,19 @@ def source_case_fixture(
         Native source policy/parser helpers for the selected language.
     """
     return (
-        SourceCase('python-source', 'sample.py', python_source.validate)
+        SourceCase(
+            'python-source',
+            'sample.py',
+            python_source.validate,
+            _python_declarations.parse,
+        )
         if request.param == 'python'
-        else SourceCase('swift-source', 'sample.swift', swift_source.validate)
+        else SourceCase(
+            'swift-source',
+            'sample.swift',
+            swift_source.validate,
+            _swift_declarations.parse,
+        )
     )
 
 
