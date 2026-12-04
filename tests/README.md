@@ -240,11 +240,13 @@ check cleanup after successful execution, tool failure, and process-launch failu
 
 Installed-CLI scenarios share a module-scoped environment per artifact, but each consumer check gets
 its own temporary project. Help and version checks exercise both the console script and module entry
-point for each artifact. A shared parameterized entry-point fixture also runs Markdown and file
-policies through both interfaces. Passing and failing file-policy scenarios use separate consumers
-and compare all input bytes after checking. Version output must equal the selected artifact filename
-version rather than merely parse as a version. Coverage is diagnostic; no reduced threshold masks
-regressions.
+point for each artifact. Shared class-level entry-point cases also run Markdown and file policies
+through both interfaces, without a pass-through Boolean fixture. Passing and failing policy cases
+compare complete command output and all consumer-file bytes after checking. Installed inventory
+cases verify committed text/binary checksums and revision bindings in JSON and SPDX, despite staged
+and worktree edits. Standalone-profile cases assert complete selected-check results. Version output
+must equal the selected artifact filename version rather than merely parse as a version. Coverage is
+diagnostic; no reduced threshold masks regressions.
 
 `e2e/conftest.py` supplies artifact installations shared by the e2e modules, with the process helper
 in `support/installation.py`. `make test-installation` selects the entire e2e directory, including
