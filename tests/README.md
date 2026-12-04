@@ -47,13 +47,16 @@ Within `tests/unit/`:
   definition-time scope cases live in `test_u_python_documentation.py`. Python rule tests assert
   complete relative diagnostics, and native-parameter tests retain all node identities and AST
   locations without mutation; `test_u_python_signatures.py` checks native receiver/argument groups
-  without AST mutation; `test_u_source_parity.py` covers shared limits, guide checks, and evaluation
-  order; `test_u_source_collectors.py` isolates native collector conventions and syntax differences;
-  `test_u_source_contracts.py` covers callable requirements and physical parameter spans;
-  `test_u_source_inputs.py` covers shared discovery/reads, and `test_u_source_guides.py` covers
-  exact guide entries. Their language cases share the fixture in `tests/support/source_checks.py`.
-  Its frozen `SourceCase` class names the domain, filename, and validator instead of relying on
-  positional tuple unpacking. `test_u_documentation_parity.py` covers comparable NumPy/DocC evidence
+  without AST mutation; `test_u_source_parity.py` covers shared limits, guide checks, option names,
+  diagnostics, and evaluation order; `test_u_source_collectors.py` isolates native collector
+  conventions and syntax differences; `test_u_source_contracts.py` covers callable requirements and
+  physical parameter spans; `test_u_source_inputs.py` covers shared discovery/reads, and
+  `test_u_source_guides.py` covers exact guide entries. Their language cases share the fixture in
+  `tests/support/source_checks.py`. Its frozen `SourceCase` class names the domain, filename,
+  validator, and native collector instead of relying on positional tuple unpacking. Shared
+  collection tests use its typed `SourceFacts[DeclarationRecord]` return contract; native-only
+  observations stay in concrete collector tests. Shared policy cases assert complete diagnostics and
+  unchanged consumer bytes. `test_u_documentation_parity.py` covers comparable NumPy/DocC evidence
   and intentional markup differences; `test_u_documentation_evaluation.py` covers evaluation,
   dialect mapping, and reader contracts; `test_u_documentation_numpy.py` covers NumPy section
   selection/offsets. These suites share a unit-only `documentation_case` fixture with a frozen
