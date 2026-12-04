@@ -135,6 +135,12 @@ Within `tests/unit/`:
   YAML. Tag fixtures reuse isolated Git setup without templates, then verify emitted tag identity,
   detached checkout, and unchanged refs. Python guard cases preserve fixture bytes; these tests
   never dispatch hosted workflows or publish releases.
+- Coverage suites separate aggregation, selection, rendering, and native duplicate contracts
+  (`checks/test_u_coverage.py`) from malformed exports, reader failures, and invalid options
+  (`checks/test_u_coverage_inputs.py`). Explicit adapter cases preserve LLVM additive metrics and
+  Xcode best-count selection. Complete public documents and tables retain no private paths;
+  accepted/rejected reports remain unchanged, and measured zero coverage runs independently of zero
+  executable totals. Invalid UTF-8 retains the reader's redacted JSON diagnostic.
 - `test_u_parser.py` covers construction-time root capture and isolated repeatable argument defaults
   through the existing parser factory, without running checks.
 - `test_u_makefile.py` covers target/command contracts; `test_u_makefile_environment.py` covers
