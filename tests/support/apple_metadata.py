@@ -6,6 +6,9 @@ Share literal native metadata fixtures without depending on Apple tools.
 
 # SECTION: CONSTANTS
 
+FAILURE_DETAIL = 'metadata missing, invalid or violates policy'
+SUCCESS_DETAIL = 'configured Apple metadata passed'
+
 PROJECT = """{
  rootObject = P;
  objects = {
