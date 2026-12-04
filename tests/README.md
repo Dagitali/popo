@@ -284,10 +284,13 @@ Markdown destination tests live in `unit/checks/test_u_docs.py`; heading collisi
 anchors and per-run target caching live in `test_u_docs_anchors.py`. Non-Markdown fragment cases
 verify that only the source Markdown is opened, with binary and UTF-8 target bytes preserved. Source
 discovery and exclusions are in `test_u_docs_discovery.py`, and traversal/symlink boundaries are in
-`test_u_docs_containment.py`. Reference/image cases live in `test_u_docs_references.py`, and
-fence/comment/anchor syntax in `test_u_docs_syntax.py`. Containment cases preserve both consumer and
-external fixture bytes, and missing-root checks verify no directory is created. The split preserves
-the original scenarios and detailed method documentation.
+`test_u_docs_containment.py`. Reference/image cases live in `test_u_docs_references.py`, where
+wrapped, titled and spaced destinations share one matrix and symlink cases verify unread external
+targets. Fence/comment/anchor syntax lives in `test_u_docs_syntax.py`; cases cover backtick/tilde
+fences with HTML id/name anchors, preserved physical diagnostic lines, and unchanged input bytes.
+Containment cases preserve both consumer and external fixture bytes, and missing-root checks verify
+no directory is created. The split preserves the original scenarios and detailed method
+documentation.
 
 Safety regression suites separate workflow trust/approval policy (`test_u_safety.py`), npm
 manifest/lockfile contracts (`test_u_safety_npm.py`), and cyclic/shared aliases with failure
