@@ -59,8 +59,11 @@ Within `tests/unit/`:
   selection/offsets. These suites share a unit-only `documentation_case` fixture with a frozen
   `DocumentationCase` containing named markup, policy-domain, and interpreter fields.
   `test_u_logs.py` covers log diagnostics, artifact roots and exact root selection under resolution
-  failures. `test_u_test_results.py` verifies result schemas and thresholds, pre-discovery failures
-  and single-summary reads that leave sibling reports untouched. `test_u_changelog.py` covers
+  failures. `test_u_test_results.py` verifies result schemas, thresholds, and unchanged native
+  mappings; `test_u_test_result_inputs.py` covers pre-discovery failures, default/explicit roots,
+  and single-summary reads that leave siblings untouched. They share the unit-only
+  `passing_result_summary` and `native_result_config` fixtures. Escaping-report fixtures stay within
+  their own pytest directory and must be rejected before reading. `test_u_changelog.py` covers
   calendar boundaries, first-matching-heading semantics and version validation before filesystem
   inspection. `test_u_github_adapter.py` uses a fresh mocked process runner to verify complete GET
   commands, sanitized responses and pagination failures without network access. Hosted audits
