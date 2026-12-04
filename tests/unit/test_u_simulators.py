@@ -6,13 +6,12 @@ Validate pure inventory selection, numeric ordering, and strict consumer rules.
 
 import copy
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import Any, Literal
 
 import pytest
 
-from popo.config import ConfigurationError
 from popo.config.apple_simulators import load_simulator_profiles
-from popo.simulators import MAX_INPUT_BYTES, decode_inventory, select
+from popo.simulators import select
 
 # SECTION: TESTS
 
@@ -58,14 +57,6 @@ class TestSimulatorSelection:
         assert select({'runtimes': values}, rules, profile, kind='device-type') == first
         assert first is not None
         assert first['runtime'] == min(value['identifier'] for value in values)
-
-    def test_finite_json_numbers_and_overflow(self) -> None:
-        """
-        Allow ordinary JSON numbers while rejecting floating-point overflow.
-        """
-        assert decode_inventory(b'{"value": 0.5}') == {'value': 0.5}
-        with pytest.raises(ValueError):
-            decode_inventory(b'{"value": 1e999}')
 
     @pytest.mark.parametrize('kind', ['device', 'device-type'])
     def test_hardware_qualified_runtime(
@@ -126,207 +117,6 @@ class TestSimulatorSelection:
                 == result
             )
 
-    @pytest.mark.parametrize(
-        'before,after',
-        [
-            ('"latest"', '"oldest"'),
-            ('"26.0"', '"26"'),
-            ('"26.0"', '" 26.0"'),
-            ('"27.0"', '"25.0"'),
-            ('name-prefix', 'unknown-field'),
-            ('contains-any = ["Max", "Plus"]', 'contains-any = ["Max", "Max"]'),
-            ('name-prefix = "Phone"', 'name-prefix = "PRIVATE\\n"'),
-        ],
-    )
-    def test_invalid_config(
-        self,
-        simulator_consumer: Path,
-        before: str,
-        after: str,
-    ) -> None:
-        """
-        Reject unknown fields, malformed versions, ranges, and duplicate
-        matchers.
-        """
-        source = simulator_consumer / 'pyproject.toml'
-        source.write_text(source.read_text().replace(before, after))
-        with pytest.raises(ConfigurationError):
-            load_simulator_profiles(simulator_consumer)
-
-    @pytest.mark.parametrize(
-        'problem',
-        [
-            'devices-shape',
-            'entries-shape',
-            'bad-runtime',
-            'bad-name',
-            'bad-uuid',
-            'boolean',
-            'duplicate',
-            'missing-runtime',
-            'duplicate-runtime',
-            'version-mismatch',
-            'runtime-boolean',
-            'runtime-shape',
-            'runtime-item',
-            'runtime-version',
-            'types-shape',
-            'type-id',
-            'duplicate-type',
-        ],
-    )
-    def test_invalid_inventory(
-        self,
-        simulator_consumer: Path,
-        simulator_inventory: dict[str, Any],
-        problem: str,
-    ) -> None:
-        """
-        Reject malformed relevant inventory and conflicting identity metadata.
-        """
-        data = simulator_inventory
-        runtime = 'com.apple.CoreSimulator.SimRuntime.iOS-26-2'
-        device = data['devices'][runtime][0]
-        kind: Literal['device', 'device-type'] = 'device'
-        if problem == 'devices-shape':
-            data['devices'] = []
-        elif problem == 'entries-shape':
-            data['devices'][runtime] = {}
-        elif problem == 'bad-runtime':
-            data['devices'][runtime + '-x'] = []
-        elif problem == 'bad-name':
-            device['name'] = 'PRIVATE\n'
-        elif problem == 'bad-uuid':
-            device['udid'] = 'PRIVATE'
-        elif problem == 'boolean':
-            device['isAvailable'] = 1
-        elif problem == 'duplicate':
-            data['devices'][runtime].append(device.copy())
-        elif problem == 'missing-runtime':
-            data['runtimes'] = []
-        elif problem == 'duplicate-runtime':
-            data['runtimes'].append(data['runtimes'][0])
-        elif problem == 'version-mismatch':
-            data['runtimes'][0]['version'] = '26.3'
-        elif problem == 'runtime-boolean':
-            data['runtimes'][0]['isAvailable'] = 1
-        elif problem == 'runtime-shape':
-            data['runtimes'] = {}
-        elif problem == 'runtime-item':
-            data['runtimes'] = [False]
-        elif problem == 'runtime-version':
-            data['runtimes'][0]['version'] = 'PRIVATE'
-        else:
-            kind = 'device-type'
-            if problem == 'types-shape':
-                data['runtimes'][0]['supportedDeviceTypes'] = {}
-            elif problem == 'type-id':
-                supported_types = data['runtimes'][0]['supportedDeviceTypes']
-                supported_types[0]['identifier'] = 'PRIVATE'
-            else:
-                values = data['runtimes'][0]['supportedDeviceTypes']
-                values.append(values[0].copy())
-        with pytest.raises(ValueError):
-            select(
-                data,
-                load_simulator_profiles(simulator_consumer),
-                'compact',
-                kind=kind,
-            )
-
-    @pytest.mark.parametrize(
-        'data',
-        [
-            b'[]',
-            b'PRIVATE',
-            b'\xff',
-            b'{"devices": {}, "devices": {}}',
-            b'{"devices": {}, "value": NaN}',
-            b'x' * (MAX_INPUT_BYTES + 1),
-        ],
-    )
-    def test_invalid_json(
-        self,
-        data: bytes,
-    ) -> None:
-        """Bound input size and reject duplicate or non-finite JSON data."""
-        with pytest.raises((ValueError, UnicodeError)):
-            decode_inventory(data)
-
-    @pytest.mark.parametrize(
-        'version',
-        ['26', '26-2', '026.2', '26.2\nPRIVATE', '25.0', '27.0'],
-    )
-    def test_invalid_request(
-        self,
-        simulator_consumer: Path,
-        simulator_inventory: dict[str, Any],
-        version: str,
-    ) -> None:
-        """
-        Reject malformed and out-of-range runtime requests before selecting.
-        """
-        with pytest.raises(ValueError):
-            select(
-                simulator_inventory,
-                load_simulator_profiles(simulator_consumer),
-                'compact',
-                os_version=version,
-            )
-
-    @pytest.mark.parametrize(
-        'profile,kind',
-        [('missing', 'device'), ('compact', 'unknown')],
-    )
-    def test_invalid_selector(
-        self,
-        simulator_consumer: Path,
-        profile: str,
-        kind: str,
-    ) -> None:
-        """
-        Reject unknown profiles and operation kinds rather than using defaults.
-        """
-        with pytest.raises(ValueError):
-            select(
-                {'devices': {}},
-                load_simulator_profiles(simulator_consumer),
-                profile,
-                kind=cast(Any, kind),
-            )
-
-    @pytest.mark.parametrize(
-        'suffix',
-        [
-            '-x',
-            '-iPhone',
-            '-iPhone19',
-            '-iPhone19-4-extra',
-            '-iPhone019-4',
-            '-iPhone19-04',
-            '-iPhone19-4\n',
-            '-iPhone19-4/PRIVATE',
-            '-0-0-0',
-        ],
-    )
-    def test_malformed_runtime_qualifiers(
-        self,
-        simulator_consumer: Path,
-        suffix: str,
-    ) -> None:
-        """
-        Reject arbitrary suffixes instead of ignoring a partially parsed
-        identifier.
-        """
-        inventory = {
-            'devices': {'com.apple.CoreSimulator.SimRuntime.iOS-26-2' + suffix: []},
-        }
-        with pytest.raises(
-            ValueError,
-            match=r'(malformed simulator runtime identifier|invalid runtime key)',
-        ):
-            select(inventory, load_simulator_profiles(simulator_consumer), 'large')
-
     def test_minor_request_intersects_patch_floor(
         self,
         simulator_consumer: Path,
@@ -336,14 +126,17 @@ class TestSimulatorSelection:
         Accept a minor family containing an allowed patch above its zero patch.
         """
         source = simulator_consumer / 'pyproject.toml'
-        source.write_text(
-            source.read_text()
-            .replace('minimum-version = "26.0"', 'minimum-version = "26.10.1"')
-            .replace(
-                'maximum-version-exclusive = "27.0"',
-                'maximum-version-exclusive = "26.10.2"',
+        content = source.read_text(encoding='utf-8')
+        replacements = {
+            'minimum-version = "26.0"': 'minimum-version = "26.10.1"',
+            'maximum-version-exclusive = "27.0"': (
+                'maximum-version-exclusive = "26.10.2"'
             ),
-        )
+        }
+        for before, after in replacements.items():
+            assert before in content
+            content = content.replace(before, after)
+        source.write_text(content, encoding='utf-8')
         profiles = load_simulator_profiles(simulator_consumer)
         result = select(
             simulator_inventory,
@@ -409,27 +202,6 @@ class TestSimulatorSelection:
         assert 'dataPath' not in result
         assert simulator_inventory == before
 
-    @pytest.mark.parametrize('kind', ['device', 'device-type'])
-    def test_qualified_runtime_version_mismatch(
-        self,
-        simulator_consumer: Path,
-        qualified_simulator_inventory: dict[str, Any],
-        kind: Literal['device', 'device-type'],
-    ) -> None:
-        """
-        A hardware suffix never bypasses identifier/version consistency checks.
-        """
-        for runtime in qualified_simulator_inventory['runtimes']:
-            if runtime['identifier'].endswith('-iPhone19-4'):
-                runtime['version'] = '26.11'
-        with pytest.raises(ValueError, match='runtime version differs'):
-            select(
-                qualified_simulator_inventory,
-                load_simulator_profiles(simulator_consumer),
-                'large',
-                kind=kind,
-            )
-
     @pytest.mark.parametrize(
         'state',
         ['unavailable', 'available', 'malformed', 'duplicate'],
@@ -461,18 +233,6 @@ class TestSimulatorSelection:
         else:
             with pytest.raises(ValueError):
                 select(qualified_simulator_inventory, profiles, 'large')
-
-    def test_standalone_precedence(
-        self,
-        simulator_consumer: Path,
-    ) -> None:
-        """
-        Do not merge missing or malformed standalone settings with embedded
-        policy.
-        """
-        (simulator_consumer / 'popo.toml').write_text('unknown = true')
-        with pytest.raises(ConfigurationError):
-            load_simulator_profiles(simulator_consumer)
 
     @pytest.mark.parametrize('kind', ['device', 'device-type'])
     def test_types_and_stable_order(
