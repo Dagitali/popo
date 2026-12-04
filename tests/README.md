@@ -188,6 +188,10 @@ Within `tests/unit/`:
   interpreter selection and safe environment management. Their unit-only `make` fixture supplies a
   frozen callable `MakeRunner` from `support/make.py`, with current-environment sanitization and
   bounded subprocess execution for every call.
+- Release-draft tests (`test_u_release_draft.py`) share fresh explicit input arguments, compare
+  complete pending/waived records against independent variant expectations, and require exact
+  rejection diagnostics. Forward/reversed gate declarations retain sorted output. Mutating a draft
+  leaves the policy and a separately generated draft unchanged; drafts never establish readiness.
 - Native Apple release identity tests (`test_u_apple_release.py`) retain exact target/configuration
   selection, literal agreement before normalization, and explicit tag matching. Malformed version
   and build values are tested in either selected configuration; normalization runs in forward and
