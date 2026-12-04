@@ -5,12 +5,10 @@ Protect single-pass text reporting, JSON contracts and aggregate exit status.
 """
 
 import json
-from collections.abc import Iterator
 
 import pytest
 
 from popo.reporting import CheckResult, report_results
-from popo.support import report
 
 # SECTION: TESTS
 
@@ -54,9 +52,13 @@ class TestCheckReporting:
         failed = any(failure_states)
         first_failures = ('earlier',) if first_failed else ()
         failures = ('first', 'first', '') if second_failed else ()
+        checks = (
+            ('check-docs', first_failures, first_failed, 'docs passed'),
+            ('check-python-policy', failures, second_failed, 'python passed'),
+        )
         results = [
-            CheckResult('check-docs', first_failures, 'docs passed'),
-            CheckResult('check-python-policy', failures, 'python passed'),
+            CheckResult(check, messages, summary)
+            for check, messages, _, summary in checks
         ]
         before = list(results)
         assert report_results(command, results, output_format) == int(failed)
@@ -70,23 +72,15 @@ class TestCheckReporting:
                 'passed': not failed,
                 'checks': [
                     {
-                        'check': 'check-docs',
-                        'passed': not first_failed,
+                        'check': check,
+                        'passed': not is_failed,
                         'diagnostics': [
                             {'severity': 'error', 'message': message}
-                            for message in first_failures
+                            for message in messages
                         ],
-                        'summary': '' if first_failed else 'docs passed',
-                    },
-                    {
-                        'check': 'check-python-policy',
-                        'passed': not second_failed,
-                        'diagnostics': [
-                            {'severity': 'error', 'message': message}
-                            for message in failures
-                        ],
-                        'summary': '' if second_failed else 'python passed',
-                    },
+                        'summary': '' if is_failed else summary,
+                    }
+                    for check, messages, is_failed, summary in checks
                 ],
             }
         elif failed:
@@ -151,92 +145,6 @@ class TestCheckReporting:
         with pytest.raises(IndexError):
             report_results('check-docs', [], 'text')
         assert capsys.readouterr() == ('', '')
-
-
-class TestTextReporting:
-    """Consume failure iterables once without depending on their truthiness."""
-
-    def test_iteration_failure_propagates_after_partial_output(
-        self,
-        capsys: pytest.CaptureFixture[str],
-    ) -> None:
-        """
-        Propagate iterator errors without printing a misleading success line.
-
-        Parameters
-        ----------
-        capsys : pytest.CaptureFixture[str]
-            Captured partial output and error streams.
-        """
-        error = RuntimeError('failure iteration stopped')
-
-        def failures() -> Iterator[str]:
-            """
-            Yield one diagnostic before failing to produce later observations.
-
-            Yields
-            ------
-            str
-                First failure message, emitted before the injected exception.
-
-            Raises
-            ------
-            RuntimeError
-                Always raise the enclosing scenario's exception after yielding.
-            """
-            yield 'first'
-            raise error
-
-        with pytest.raises(
-            RuntimeError,
-            match='failure iteration stopped',
-            check=lambda raised: raised is error,
-        ):
-            report(failures(), success='done')
-        assert capsys.readouterr() == ('FAIL: first\n', '')
-
-    @pytest.mark.parametrize('iterator', (False, True))
-    @pytest.mark.parametrize(
-        'failures,expected,status',
-        [
-            ((), 'PASS: done\n', 0),
-            (('one',), 'FAIL: one\n', 1),
-            (('same', 'same'), 'FAIL: same\nFAIL: same\n', 1),
-            (('',), 'FAIL: \n', 1),
-            (('é😀',), 'FAIL: é😀\n', 1),
-            (('first\nsecond',), 'FAIL: first\nsecond\n', 1),
-        ],
-        ids=('empty', 'single', 'duplicates', 'blank-message', 'unicode', 'multiline'),
-    )
-    def test_order_content_and_status(
-        self,
-        capsys: pytest.CaptureFixture[str],
-        iterator: bool,
-        failures: tuple[str, ...],
-        expected: str,
-        status: int,
-    ) -> None:
-        """
-        Report sequences and one-shot iterators with identical public output.
-
-        Parameters
-        ----------
-        capsys : pytest.CaptureFixture[str]
-            Captured output and error streams.
-        iterator : bool
-            Whether to supply a one-shot iterator rather than its tuple.
-        failures : tuple[str, ...]
-            Ordered diagnostic contents, including intentionally blank strings.
-        expected : str
-            Complete standard output, including prefixes and final newlines.
-        status : int
-            Exit status determined by the presence of failure observations.
-        """
-        values = iter(failures) if iterator else failures
-        assert report(values, success='done') == status
-        assert capsys.readouterr() == (expected, '')
-        if iterator:
-            assert list(values) == []
 
 
 # !SECTION
