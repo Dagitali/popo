@@ -90,6 +90,11 @@ Within `tests/unit/`:
   (`checks/test_u_python_policy.py`), shared-input boundaries
   (`checks/test_u_python_policy_inputs.py`), and scoped workflow observations/provenance
   (`checks/test_u_python_policy_workflows.py`).
+- Boundary checker suites separate native diagnostic/read-reuse contracts
+  (`checks/test_u_boundary_contracts.py`) from import matching and symbol reporting
+  (`checks/test_u_boundary_reporting.py`). Immutable native cases parameterize the class suites;
+  overlapping layers assert one parse and reuse of the same parsed object for ownership and
+  per-layer findings, with exact redacted decoding diagnostics and unchanged source bytes.
 - Dependency checker suites separate normalized comparisons (`checks/test_u_dependencies.py`) from
   malformed/missing inputs and diagnostic ordering (`checks/test_u_dependency_inputs.py`).
   Comparison modes use direct parameterization. Tests assert complete Popo-owned diagnostics and
