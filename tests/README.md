@@ -90,6 +90,11 @@ Within `tests/unit/`:
   (`checks/test_u_python_policy.py`), shared-input boundaries
   (`checks/test_u_python_policy_inputs.py`), and scoped workflow observations/provenance
   (`checks/test_u_python_policy_workflows.py`).
+- Dependency checker suites separate normalized comparisons (`checks/test_u_dependencies.py`) from
+  malformed/missing inputs and diagnostic ordering (`checks/test_u_dependency_inputs.py`).
+  Comparison modes use direct parameterization. Tests assert complete Popo-owned diagnostics and
+  source paths while allowing upstream parser detail wording; rejected and undecodable inputs retain
+  their bytes, and comparison cases use descriptive IDs.
 - Simulator tests separate runtime/device selection (`test_u_simulators.py`) from JSON,
   configuration, and inventory rejection (`test_u_simulator_inputs.py`). Rejected inventory cases
   assert exact diagnostics and unchanged inputs; configuration mutations verify their source text.
