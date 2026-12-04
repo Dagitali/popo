@@ -72,15 +72,18 @@ Within `tests/unit/`:
   (`test_u_hosted_exceptions.py`). Observation and evidence suites share the duplicate-checking
   status helper in `support/hosted.py`.
 - `config/` covers `popo.config`: project loading and shared loader contracts in
-  `test_u_project.py`, shared calendar parsing in `test_u_common.py`, and domain-specific modules
-  for automation, files, guardrails, hosted audits, safety, and selection. `config/test_u_logs.py`
-  covers named log rules and the complete `str.splitlines()` separator set, independently of checker
-  execution. Python-policy tests share policy setup while reporting each rejected parser value and
-  loader independently; accepted settings still compare independent and aggregate loader results.
-  Shared source-selection cases use one policy writer for Python, Swift and logs, preserving path
-  escaping and checking malformed includes/excludes and missing policies with exact diagnostics.
-  `config/test_u_python_source.py` covers Python-specific rule switches and limits without parsing
-  source files; checker suites retain native syntax and diagnostic behavior tests.
+  `test_u_project.py`, dependency-layout priority and derived Python defaults in
+  `test_u_project_discovery.py`, shared calendar parsing in `test_u_common.py`, and domain-specific
+  modules for automation, files, guardrails, hosted audits, safety, and selection. Project cases
+  isolate domain failures, compare complete dependency models, and preserve consumer bytes.
+  `config/test_u_logs.py` covers named log rules and the complete `str.splitlines()` separator set,
+  independently of checker execution. Python-policy tests share policy setup while reporting each
+  rejected parser value and loader independently; accepted settings still compare independent and
+  aggregate loader results. Shared source-selection cases use one policy writer for Python, Swift
+  and logs, preserving path escaping and checking malformed includes/excludes and missing policies
+  with exact diagnostics. `config/test_u_python_source.py` covers Python-specific rule switches and
+  limits without parsing source files; checker suites retain native syntax and diagnostic behavior
+  tests.
 - Actionlint adapter tests separate selection/normalization (`checks/test_u_actionlint.py`),
   temporary source views and cleanup (`checks/test_u_actionlint_view.py`), and dependency/source
   collection (`checks/test_u_actionlint_collection.py`). Mirror assertions require a mocked tool
