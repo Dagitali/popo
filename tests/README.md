@@ -167,7 +167,11 @@ Within `tests/unit/`:
   reversed selection order. Complete returned identities and unchanged native object graphs are
   checked after both successful validation and rejected inputs.
 - Tests for reporting, shared support, Make, hooks, and repository workflows remain at the
-  unit-layer root; `test_u_reporting.py` covers single-pass text and structured result contracts.
+  unit-layer root. `test_u_reporting.py` covers ordered command results, text/JSON envelopes, and
+  aggregate status using shared independent expectations. `test_u_text_reporting.py` isolates
+  single-pass text reporting: its local iterable rejects truthiness, length queries, and repeated
+  iteration requests. Iterator and print failures propagate unchanged, preserving partial output
+  where applicable and leaving later diagnostics unconsumed after a print failure.
   `test_u_support.py` separates discovery, release normalization, and source-version class suites.
   Discovery expectations are independent of glob traversal and retain native path-case rules;
   matching symlinks remain unopened, and empty-input cases preserve their bytes and existence.
