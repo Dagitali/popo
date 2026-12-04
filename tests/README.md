@@ -208,6 +208,12 @@ cases in `unit/checks/`, and public CLI reporting in `integration/`. Python boun
 `tests/support/python_boundaries.py` share inert source and policy cases across native checker unit
 tests and direct/aggregate CLI integration tests.
 
+Apple metadata CLI tests separate explicit file contracts (`integration/test_i_apple_metadata.py`)
+from discovery and all-configuration scope (`integration/test_i_apple_metadata_discovery.py`). Their
+consumer roots and external symlink targets share one pytest-owned case directory. Cases guard text
+mutations, compare complete public JSON/text output, and verify that escaped targets remain unread
+and unchanged. Shared native literals and expected messages live in `support/apple_metadata.py`.
+
 Parameterized CLI-format fixtures in `integration/conftest.py` cover default text, explicit text and
 JSON independently for hosted and native commands; invalid configuration must fail before the
 observer runs. A shared function-scoped selection factory in that conftest configures individual,
