@@ -1,0 +1,171 @@
+"""
+:mod:`tests.unit.checks.test_u_docs_anchors` module.
+
+Test heading allocation, explicit HTML anchors, and per-run fragment caches.
+"""
+
+from pathlib import Path
+from unittest.mock import call, patch
+
+import pytest
+
+from popo.checks import docs
+from popo.checks.docs import validate
+from tests.support.files import FileWriter, snapshot_files
+
+# SECTION: TESTS
+
+
+class TestHeadingSlugCollisions:
+    """Allocate unique heading suffixes without affecting explicit anchors."""
+
+    @pytest.mark.parametrize(
+        ('headings', 'expected', 'anchors'),
+        (
+            pytest.param(
+                ('Echo', 'Echo', 'Echo 1', 'Echo-1', 'Echo'),
+                ('echo', 'echo-1', 'echo-1-1', 'echo-1-2', 'echo-2'),
+                (),
+                id='generated-collisions',
+            ),
+            pytest.param(
+                ('Foxtrot-1', 'Foxtrot', 'Foxtrot'),
+                ('foxtrot-1', 'foxtrot', 'foxtrot-2'),
+                (),
+                id='natural-suffix-first',
+            ),
+            pytest.param(
+                ('A-1', 'A-2', 'A', 'A', 'A'),
+                ('a-1', 'a-2', 'a', 'a-3', 'a-4'),
+                (),
+                id='multiple-natural-suffixes',
+            ),
+            pytest.param(
+                ('Echo', 'Echo'),
+                ('echo', 'echo-1'),
+                ('echo-1',),
+                id='explicit-anchor-independent',
+            ),
+            pytest.param(
+                ('Echo', 'Echo'),
+                ('echo', 'echo-1'),
+                ('Custom-ID',),
+                id='distinct-explicit-anchor',
+            ),
+        ),
+    )
+    def test_generated_suffixes_reserve_heading_names(
+        self,
+        tmp_path: Path,
+        write_file: FileWriter,
+        headings: tuple[str, ...],
+        expected: tuple[str, ...],
+        anchors: tuple[str, ...],
+    ) -> None:
+        """
+        Resolve heading collisions without reserving explicit anchor names.
+
+        Keep HTML anchors separate from heading suffix allocation. Generated
+        or natural heading IDs must remain usable as local link destinations.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Per-test temporary directory supplied by pytest.
+        write_file : FileWriter
+            Fixture writing UTF-8 files beneath the temporary consumer root.
+        headings : tuple[str, ...]
+            Heading sequence used to exercise generated anchor collisions.
+        expected : tuple[str, ...]
+            Expected heading IDs and active local-link destinations.
+        anchors : tuple[str, ...]
+            HTML anchor IDs declared before headings; these do not reserve
+            generated heading suffixes.
+        """
+        path = write_file(
+            'README.md',
+            '\n'.join(
+                [
+                    *(f'<a id="{anchor}"></a>' for anchor in anchors),
+                    *(f'# {heading}' for heading in headings),
+                    *(f'[Heading](#{slug})' for slug in expected),
+                    *(f'[Explicit](#{anchor.lower()})' for anchor in anchors),
+                ],
+            ),
+        )
+        before = snapshot_files(tmp_path)
+        assert docs._anchors(path) == set(expected) | {a.lower() for a in anchors}
+        assert validate(tmp_path) == []
+        assert snapshot_files(tmp_path) == before
+
+
+class TestMarkdownAnchors:
+    """
+    Verify canonical target caching and case-insensitive Markdown suffixes.
+    """
+
+    def test_anchor_cache_is_shared_within_but_not_between_checks(
+        self,
+        tmp_path: Path,
+        write_file: FileWriter,
+    ) -> None:
+        """
+        Reuse resolved targets during a run, then reread them after edits.
+
+        Parameters
+        ----------
+        tmp_path : pathlib.Path
+            Temporary directory for isolated test inputs.
+        write_file : FileWriter
+            UTF-8 writer creating parent directories in ``tmp_path``.
+        """
+        readme = write_file(
+            'README.md',
+            '[One](guide.md#intro)\n[Two](./guide.md#intro)\n',
+        )
+        guide = write_file('guide.md', '# Intro\n')
+        before = snapshot_files(tmp_path)
+        with patch.object(docs, '_anchors', wraps=docs._anchors) as anchors:
+            assert validate(tmp_path) == []
+            anchors.assert_called_once_with(guide.resolve())
+            assert snapshot_files(tmp_path) == before
+            write_file('guide.md', '# Renamed\n')
+            before = snapshot_files(tmp_path)
+            assert validate(tmp_path) == [
+                f'{readme}:1: anchor does not exist: guide.md#intro',
+                f'{readme}:2: anchor does not exist: ./guide.md#intro',
+            ]
+            assert anchors.call_args_list == [
+                call(guide.resolve()),
+                call(guide.resolve()),
+            ]
+        assert snapshot_files(tmp_path) == before
+
+    def test_uppercase_markdown_extension_keeps_fragment_validation(
+        self,
+        tmp_path: Path,
+        write_file: FileWriter,
+    ) -> None:
+        """
+        Verify uppercase markdown extension keeps fragment validation.
+
+        Verify uppercase Markdown extensions still receive heading-anchor
+        checks.
+
+        Parameters
+        ----------
+        tmp_path : pathlib.Path
+            Temporary directory for isolated test inputs.
+        write_file : FileWriter
+            UTF-8 writer creating parent directories in ``tmp_path``.
+        """
+        readme = write_file('README.md', '[Guide](guide.MD#missing)\n')
+        write_file('guide.MD', '# Intro\n')
+        before = snapshot_files(tmp_path)
+        assert validate(tmp_path) == [
+            f'{readme}:1: anchor does not exist: guide.MD#missing',
+        ]
+        assert snapshot_files(tmp_path) == before
+
+
+# !SECTION
