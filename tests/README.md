@@ -90,6 +90,9 @@ Within `tests/unit/`:
   (`checks/test_u_python_policy.py`), shared-input boundaries
   (`checks/test_u_python_policy_inputs.py`), and scoped workflow observations/provenance
   (`checks/test_u_python_policy_workflows.py`).
+- Simulator tests separate runtime/device selection (`test_u_simulators.py`) from JSON,
+  configuration, and inventory rejection (`test_u_simulator_inputs.py`). Rejected inventory cases
+  assert exact diagnostics and unchanged inputs; configuration mutations verify their source text.
 - `test_u_parser.py` covers construction-time root capture and isolated repeatable argument defaults
   through the existing parser factory, without running checks.
 - `test_u_makefile.py` covers target/command contracts; `test_u_makefile_environment.py` covers
