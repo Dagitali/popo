@@ -242,10 +242,13 @@ observation/provenance contracts (`checks/test_u_toolchain_policy.py`) from malf
 missing declarations, and unsupported references (`checks/test_u_toolchain_inputs.py`). Resolution
 never borrows environment or matrix values from sibling jobs; roles come from the caller, and each
 workflow retains its original bytes. Missing, undecodable and permission-denied Swift inputs assert
-exact diagnostics and unchanged input bytes; loader defaults are tested under `config/`. Subprocess
-tests use timeouts; Make runs against a temporary copy of the Makefile, and Make and Git fixtures
-exclude inherited tool configuration where it can change the result. Synthetic inventory Git
-commands discard inherited `GIT_*` controls and disable system/global configuration, preserving
+exact diagnostics and unchanged input bytes. Swift policy permission cases require one read per
+local, manifest, and workflow input in that order, including after a failed read. Escaping symlink
+cases retain consumers and outside targets within one pytest-owned directory, verify that rejected
+targets stay unopened, and compare all fixture bytes. Loader defaults are tested under `config/`.
+Subprocess tests use timeouts; Make runs against a temporary copy of the Makefile, and Make and Git
+fixtures exclude inherited tool configuration where it can change the result. Synthetic inventory
+Git commands discard inherited `GIT_*` controls and disable system/global configuration, preserving
 ordinary process settings such as `PATH`. The Make runner derives configurable variables from the
 copied Makefile and strips caller overrides such as `TEST_ARGS`; pass deliberate overrides as Make
 command arguments instead. Header-policy unit fixtures simulate missing Git by default, with
