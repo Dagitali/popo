@@ -5,7 +5,6 @@ Test validation of consumer automation configuration.
 """
 
 import json
-from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
@@ -13,38 +12,9 @@ import pytest
 
 from popo.config import AutomationConfig, ConfigurationError, load_automation_config
 from tests.support.files import FileWriter, snapshot_files
+from tests.support.policies import PolicyWriter
 
 # SECTION: FIXTURES
-
-
-@pytest.fixture(
-    name='automation_key',
-    params=(
-        'workflow-globs',
-        'action-globs',
-        'template-globs',
-        'yaml-globs',
-        'local-repositories',
-        'template-placeholder-refs',
-    ),
-)
-def automation_key_fixture(
-    request: pytest.FixtureRequest,
-) -> str:
-    """
-    Select an automation array setting for independent validation scenarios.
-
-    Parameters
-    ----------
-    request : pytest.FixtureRequest
-        Setting name selected from the supported automation array fields.
-
-    Returns
-    -------
-    str
-        Consumer-facing key shared by default and malformed-value scenarios.
-    """
-    return str(request.param)
 
 
 @pytest.fixture(
@@ -55,7 +25,7 @@ def automation_key_fixture(
 def write_policy_fixture(
     request: pytest.FixtureRequest,
     write_file: FileWriter,
-) -> Callable[[str], Path]:
+) -> PolicyWriter:
     """
     Write automation settings to each supported consumer policy source.
 
@@ -68,31 +38,10 @@ def write_policy_fixture(
 
     Returns
     -------
-    collections.abc.Callable[[str], pathlib.Path]
+    PolicyWriter
         Writer accepting table contents and returning the policy path.
     """
-    filename = str(request.param)
-    header = 'automation' if filename == 'popo.toml' else 'tool.popo.automation'
-
-    def write_policy(
-        settings: str,
-    ) -> Path:
-        """
-        Write one automation table with the selected source's header.
-
-        Parameters
-        ----------
-        settings : str
-            TOML entries belonging to the automation table.
-
-        Returns
-        -------
-        pathlib.Path
-            Created consumer policy file.
-        """
-        return write_file(filename, f'[{header}]\n{settings}')
-
-    return write_policy
+    return PolicyWriter(write_file, str(request.param), table='automation')
 
 
 # !SECTION
@@ -101,13 +50,31 @@ def write_policy_fixture(
 # SECTION: TESTS
 
 
-class TestAutomationConfiguration:
-    """Validate consumer automation configuration settings."""
+@pytest.mark.parametrize(
+    'automation_key',
+    (
+        'workflow-globs',
+        'action-globs',
+        'template-globs',
+        'yaml-globs',
+        'local-repositories',
+        'template-placeholder-refs',
+    ),
+)
+class TestAutomationArrays:
+    """
+    Select automation array settings for independent validation scenarios.
+
+    Notes
+    -----
+    Consumer-facing keys are shared by defaults, malformed-value scenarios,
+    and duplicate-array compatibility checks.
+    """
 
     def test_explicit_empty_arrays_override_defaults(
         self,
         tmp_path: Path,
-        write_policy: Callable[[str], Path],
+        write_policy: PolicyWriter,
         automation_key: str,
     ) -> None:
         """
@@ -117,7 +84,7 @@ class TestAutomationConfiguration:
         ----------
         tmp_path : pathlib.Path
             Consumer root containing the selected policy source.
-        write_policy : collections.abc.Callable[[str], pathlib.Path]
+        write_policy : PolicyWriter
             Writer for the selected standalone or embedded automation table.
         automation_key : str
             Explicit array setting whose empty value must be retained.
@@ -133,6 +100,92 @@ class TestAutomationConfiguration:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
+        'value',
+        (
+            pytest.param('false', id='boolean'),
+            pytest.param('0', id='integer'),
+            pytest.param('""', id='empty-string'),
+            pytest.param('"x"', id='nonempty-string'),
+            pytest.param('{}', id='table'),
+            pytest.param('[1]', id='nonstring-element'),
+            pytest.param('[""]', id='empty-element'),
+            pytest.param('[" "]', id='blank-element'),
+        ),
+    )
+    def test_malformed_explicit_values_never_use_defaults(
+        self,
+        tmp_path: Path,
+        write_policy: PolicyWriter,
+        automation_key: str,
+        value: str,
+    ) -> None:
+        """
+        Reject malformed explicit arrays and values instead of using defaults.
+
+        Falsey non-array settings must not silently select model defaults.
+        Invalid array elements fail consistently for every supported key.
+
+        Parameters
+        ----------
+        tmp_path : pathlib.Path
+            Consumer root containing one malformed explicit setting.
+        write_policy : PolicyWriter
+            Writer for the selected standalone or embedded automation table.
+        automation_key : str
+            Array setting receiving an invalid explicit value.
+        value : str
+            Valid TOML scalar, mapping or array with an invalid setting shape.
+        """
+        write_policy(f'{automation_key}={value}')
+        before = snapshot_files(tmp_path)
+        with pytest.raises(
+            ConfigurationError,
+            match=f'^{automation_key} must be an array of nonempty strings$',
+        ):
+            load_automation_config(tmp_path)
+        assert snapshot_files(tmp_path) == before
+
+    @pytest.mark.parametrize('interleaved', (False, True))
+    def test_repeated_patterns_remain_supported(
+        self,
+        tmp_path: Path,
+        write_policy: PolicyWriter,
+        automation_key: str,
+        interleaved: bool,
+    ) -> None:
+        """
+        Preserve automation's intentional duplicate-array compatibility.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Per-test temporary directory supplied by pytest.
+        write_policy : PolicyWriter
+            Writer for the selected standalone or embedded automation table.
+        automation_key : str
+            Array setting whose duplicate order must remain unchanged.
+        interleaved : bool
+            Include a distinct earlier-sorting value between duplicate entries.
+        """
+        first, second = {
+            'local-repositories': ('tool.popo/repository', 'a/repository'),
+            'template-placeholder-refs': ('tool.popo.RELEASE', 'a_RELEASE'),
+        }.get(automation_key, ('ci.yml', 'a.yml'))
+        entries = (first, second, first) if interleaved else (first, first)
+        write_policy(f'{automation_key}={json.dumps(entries)}')
+        before = snapshot_files(tmp_path)
+        assert load_automation_config(tmp_path) == replace(
+            AutomationConfig(tmp_path),
+            configured=True,
+            **{automation_key.replace('-', '_'): entries},
+        )
+        assert snapshot_files(tmp_path) == before
+
+
+class TestAutomationConfiguration:
+    """Validate consumer automation configuration settings."""
+
+    @pytest.mark.parametrize(
         'key',
         ('workflow-globs', 'action-globs', 'template-globs', 'yaml-globs'),
     )
@@ -140,7 +193,7 @@ class TestAutomationConfiguration:
     def test_globs_stay_inside_repository(
         self,
         tmp_path: Path,
-        write_policy: Callable[[str], Path],
+        write_policy: PolicyWriter,
         key: str,
         absolute: bool,
     ) -> None:
@@ -151,7 +204,7 @@ class TestAutomationConfiguration:
         ----------
         tmp_path : pathlib.Path
             Isolated consumer root used to form a native absolute path.
-        write_policy : collections.abc.Callable[[str], pathlib.Path]
+        write_policy : PolicyWriter
             Writer for the selected standalone or embedded automation table.
         key : str
             Discovery glob setting receiving an unsafe path.
@@ -183,7 +236,7 @@ class TestAutomationConfiguration:
     def test_invalid_configuration(
         self,
         tmp_path: Path,
-        write_policy: Callable[[str], Path],
+        write_policy: PolicyWriter,
         setting: str,
         message: str,
     ) -> None:
@@ -194,7 +247,7 @@ class TestAutomationConfiguration:
         ----------
         tmp_path : pathlib.Path
             Temporary directory for isolated test inputs.
-        write_policy : collections.abc.Callable[[str], pathlib.Path]
+        write_policy : PolicyWriter
             Writer for the selected standalone or embedded automation table.
         setting : str
             Automation TOML setting selected to exercise invalid configuration.
@@ -208,56 +261,10 @@ class TestAutomationConfiguration:
         assert str(raised.value) == message
         assert snapshot_files(tmp_path) == before
 
-    @pytest.mark.parametrize(
-        'value',
-        (
-            pytest.param('false', id='boolean'),
-            pytest.param('0', id='integer'),
-            pytest.param('""', id='empty-string'),
-            pytest.param('"x"', id='nonempty-string'),
-            pytest.param('{}', id='table'),
-            pytest.param('[1]', id='nonstring-element'),
-            pytest.param('[""]', id='empty-element'),
-            pytest.param('[" "]', id='blank-element'),
-        ),
-    )
-    def test_malformed_explicit_values_never_use_defaults(
-        self,
-        tmp_path: Path,
-        write_policy: Callable[[str], Path],
-        automation_key: str,
-        value: str,
-    ) -> None:
-        """
-        Reject malformed explicit arrays and values instead of using defaults.
-
-        Falsey non-array settings must not silently select model defaults.
-        Invalid array elements fail consistently for every supported key.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Consumer root containing one malformed explicit setting.
-        write_policy : collections.abc.Callable[[str], pathlib.Path]
-            Writer for the selected standalone or embedded automation table.
-        automation_key : str
-            Array setting receiving an invalid explicit value.
-        value : str
-            Valid TOML scalar, mapping or array with an invalid setting shape.
-        """
-        write_policy(f'{automation_key}={value}')
-        before = snapshot_files(tmp_path)
-        with pytest.raises(
-            ConfigurationError,
-            match=f'^{automation_key} must be an array of nonempty strings$',
-        ):
-            load_automation_config(tmp_path)
-        assert snapshot_files(tmp_path) == before
-
     def test_omitted_arrays_preserve_model_defaults(
         self,
         tmp_path: Path,
-        write_policy: Callable[[str], Path],
+        write_policy: PolicyWriter,
     ) -> None:
         """
         Inherit model defaults without changing the explicit empty policy.
@@ -266,7 +273,7 @@ class TestAutomationConfiguration:
         ----------
         tmp_path : pathlib.Path
             Consumer root containing an explicitly empty automation table.
-        write_policy : collections.abc.Callable[[str], pathlib.Path]
+        write_policy : PolicyWriter
             Writer for the selected standalone or embedded automation table.
         """
         write_policy('')
@@ -282,7 +289,7 @@ class TestAutomationConfiguration:
     def test_placeholder_rejects_all_whitespace(
         self,
         tmp_path: Path,
-        write_policy: Callable[[str], Path],
+        write_policy: PolicyWriter,
         separator: str,
         trailing: bool,
     ) -> None:
@@ -293,7 +300,7 @@ class TestAutomationConfiguration:
         ----------
         tmp_path : Path
             Per-test temporary directory supplied by pytest.
-        write_policy : collections.abc.Callable[[str], pathlib.Path]
+        write_policy : PolicyWriter
             Writer for the selected standalone or embedded automation table.
         separator : str
             Separator spelling used by the scenario.
@@ -314,7 +321,7 @@ class TestAutomationConfiguration:
     def test_placeholder_retains_literal_token(
         self,
         tmp_path: Path,
-        write_policy: Callable[[str], Path],
+        write_policy: PolicyWriter,
         token: str,
     ) -> None:
         """
@@ -324,7 +331,7 @@ class TestAutomationConfiguration:
         ----------
         tmp_path : Path
             Per-test temporary directory supplied by pytest.
-        write_policy : collections.abc.Callable[[str], pathlib.Path]
+        write_policy : PolicyWriter
             Writer for the selected standalone or embedded automation table.
         token : str
             Literal token inserted into the scenario input.
@@ -334,28 +341,6 @@ class TestAutomationConfiguration:
         )
         before = snapshot_files(tmp_path)
         assert load_automation_config(tmp_path).template_placeholder_refs == (token,)
-        assert snapshot_files(tmp_path) == before
-
-    def test_repeated_patterns_remain_supported(
-        self,
-        tmp_path: Path,
-        write_policy: Callable[[str], Path],
-    ) -> None:
-        """
-        Preserve automation's intentional duplicate-array compatibility.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        write_policy : collections.abc.Callable[[str], pathlib.Path]
-            Writer for the selected standalone or embedded automation table.
-        """
-        write_policy(
-            'workflow-globs=["ci.yml", "ci.yml"]',
-        )
-        before = snapshot_files(tmp_path)
-        assert load_automation_config(tmp_path).workflow_globs == ('ci.yml', 'ci.yml')
         assert snapshot_files(tmp_path) == before
 
 

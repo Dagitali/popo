@@ -5,8 +5,6 @@ Reject malformed required-file and header policies before source inspection.
 """
 
 import json
-import re
-from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -14,6 +12,7 @@ import pytest
 from popo.config import ConfigurationError
 from popo.config.files import load_headers_config, load_required_files_config
 from tests.support.files import FileWriter, snapshot_files
+from tests.support.policies import PolicyWriter
 
 # SECTION: FIXTURES
 
@@ -25,7 +24,7 @@ from tests.support.files import FileWriter, snapshot_files
 def write_policy_fixture(
     request: pytest.FixtureRequest,
     write_file: FileWriter,
-) -> Callable[[str], Path]:
+) -> PolicyWriter:
     """
     Write the same file-policy contract under either supported namespace.
 
@@ -38,35 +37,13 @@ def write_policy_fixture(
 
     Returns
     -------
-    collections.abc.Callable[[str], pathlib.Path]
+    PolicyWriter
         Writer accepting embedded fixture TOML, including array-table headers.
         Standalone cases remove tool.popo only from leading table headers;
         literal field values remain unchanged. This is a fixture namespace
         transform, not a general TOML parser or configuration merger.
     """
-    filename = str(request.param)
-
-    def write(
-        settings: str,
-    ) -> Path:
-        """
-        Preserve policy values while selecting the fixture's table namespace.
-
-        Parameters
-        ----------
-        settings : str
-            File-policy fixture with tool.popo table or array-table headers.
-
-        Returns
-        -------
-        pathlib.Path
-            Written standalone or embedded policy file.
-        """
-        if filename == 'popo.toml':
-            settings = re.sub(r'(?m)^(\[\[?)tool\.popo\.', r'\1', settings)
-        return write_file(filename, settings)
-
-    return write
+    return PolicyWriter(write_file, str(request.param))
 
 
 # !SECTION
@@ -126,7 +103,7 @@ class TestFilePolicyConfig:
     def test_invalid_header_rules(
         self,
         tmp_path: Path,
-        write_policy: Callable[[str], Path],
+        write_policy: PolicyWriter,
         overrides: dict[str, object],
         message: str,
     ) -> None:
@@ -137,7 +114,7 @@ class TestFilePolicyConfig:
         ----------
         tmp_path : pathlib.Path
             Isolated temporary consumer root.
-        write_policy : collections.abc.Callable
+        write_policy : PolicyWriter
             UTF-8 writer creating synthetic policy inputs.
         overrides : dict[str, object]
             Malformed header configuration overriding valid fixture fields.
@@ -184,7 +161,7 @@ class TestFilePolicyConfig:
     def test_invalid_header_tables(
         self,
         tmp_path: Path,
-        write_policy: Callable[[str], Path],
+        write_policy: PolicyWriter,
         overrides: dict[str, str],
         message: str,
     ) -> None:
@@ -195,7 +172,7 @@ class TestFilePolicyConfig:
         ----------
         tmp_path : pathlib.Path
             Isolated temporary consumer root.
-        write_policy : collections.abc.Callable
+        write_policy : PolicyWriter
             UTF-8 writer creating synthetic policy inputs.
         overrides : dict[str, str]
             Raw TOML field values replacing otherwise valid header settings.
@@ -238,7 +215,7 @@ class TestFilePolicyConfig:
     def test_invalid_preservation_exceptions(
         self,
         tmp_path: Path,
-        write_policy: Callable[[str], Path],
+        write_policy: PolicyWriter,
         entry: str,
         message: str,
     ) -> None:
@@ -249,7 +226,7 @@ class TestFilePolicyConfig:
         ----------
         tmp_path : pathlib.Path
             Isolated consumer root.
-        write_policy : collections.abc.Callable
+        write_policy : PolicyWriter
             Writer for the malformed policy fixture.
         entry : str
             Invalid exception fields supplied by the scenario.
@@ -301,7 +278,7 @@ prefix = "HEADER"
     def test_invalid_required_policy(
         self,
         tmp_path: Path,
-        write_policy: Callable[[str], Path],
+        write_policy: PolicyWriter,
         setting: str,
         message: str,
     ) -> None:
@@ -314,7 +291,7 @@ prefix = "HEADER"
         ----------
         tmp_path : pathlib.Path
             Isolated temporary consumer root.
-        write_policy : collections.abc.Callable
+        write_policy : PolicyWriter
             UTF-8 writer creating synthetic policy inputs.
         setting : str
             Invalid required-file configuration supplied by the scenario.
@@ -330,7 +307,7 @@ prefix = "HEADER"
     def test_valid_header_policy(
         self,
         tmp_path: Path,
-        write_policy: Callable[[str], Path],
+        write_policy: PolicyWriter,
     ) -> None:
         """
         Verify valid header policy.
@@ -341,7 +318,7 @@ prefix = "HEADER"
         ----------
         tmp_path : pathlib.Path
             Isolated temporary consumer root.
-        write_policy : collections.abc.Callable
+        write_policy : PolicyWriter
             UTF-8 writer creating synthetic policy inputs.
         """
         write_policy(
@@ -367,7 +344,7 @@ reason = "Binary artwork"
     def test_valid_required_policy(
         self,
         tmp_path: Path,
-        write_policy: Callable[[str], Path],
+        write_policy: PolicyWriter,
     ) -> None:
         """
         Verify valid required policy.
@@ -378,7 +355,7 @@ reason = "Binary artwork"
         ----------
         tmp_path : pathlib.Path
             Isolated temporary consumer root.
-        write_policy : collections.abc.Callable
+        write_policy : PolicyWriter
             UTF-8 writer creating synthetic policy inputs.
         """
         write_policy('[tool.popo.files]\nrequired = ["README.md"]')
