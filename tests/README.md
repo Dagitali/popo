@@ -80,8 +80,12 @@ Within `tests/unit/`:
   `test_u_project.py`, dependency-layout priority and derived Python defaults in
   `test_u_project_discovery.py`, shared calendar parsing in `test_u_common.py`, and domain-specific
   modules for automation, files, guardrails, hosted audits, safety, and selection. Project cases
-  isolate domain failures, compare complete dependency models, and preserve consumer bytes. Apple
-  metadata configuration separates general policy rejection
+  isolate domain failures, compare complete dependency models, and preserve consumer bytes. Hosted
+  inventory rejection (`config/test_u_hosted.py`) and exception parsing
+  (`config/test_u_hosted_exceptions.py`) exercise both policy sources with shared `PolicyWriter`.
+  Exception cases compare complete models, exact repository/check scopes, and literal approval URLs;
+  all cases preserve consumer bytes. Synthetic approval parsing does not verify remote evidence.
+  Apple metadata configuration separates general policy rejection
   (`config/test_u_apple_metadata_policy.py`) from discovery coverage, optional assertions, and
   all-configuration selectors (`config/test_u_apple_metadata.py`). Rejected settings assert exact
   loader diagnostics and unchanged policy bytes; optional plist values compare complete mappings and
