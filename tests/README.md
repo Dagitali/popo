@@ -85,16 +85,18 @@ Within `tests/unit/`:
   (`config/test_u_apple_metadata_policy.py`) from discovery coverage, optional assertions, and
   all-configuration selectors (`config/test_u_apple_metadata.py`). Rejected settings assert exact
   loader diagnostics and unchanged policy bytes; optional plist values compare complete mappings and
-  native types, including false, zero, empty collections, and nested values. `config/test_u_logs.py`
-  covers named log rules and the complete `str.splitlines()` separator set, independently of checker
-  execution. Python-policy tests share policy setup while reporting each rejected parser value and
-  loader independently; accepted settings still compare independent and aggregate loader results.
-  Shared source-selection cases use a local frozen `SourcePolicyWriter` layered on `PolicyWriter`
-  for Python, Swift, and logs under both standalone and embedded policy sources. Caller overrides
-  remain unchanged, while logs retain valid unrelated rules. Cases check path escaping, malformed
-  includes/excludes, and absent or explicitly empty policies with exact diagnostics.
-  `config/test_u_python_source.py` covers Python-specific rule switches and limits without parsing
-  source files; checker suites retain native syntax and diagnostic behavior tests.
+  native types, including false, zero, empty collections, and nested values. Apple release policy
+  cases (`config/test_u_apple_release.py`) compare complete default and explicit selectors under
+  both policy sources, verify that only the policy file is opened, and preserve input bytes.
+  `config/test_u_logs.py` covers named log rules and the complete `str.splitlines()` separator set,
+  independently of checker execution. Python-policy tests share policy setup while reporting each
+  rejected parser value and loader independently; accepted settings still compare independent and
+  aggregate loader results. Shared source-selection cases use a local frozen `SourcePolicyWriter`
+  layered on `PolicyWriter` for Python, Swift, and logs under both standalone and embedded policy
+  sources. Caller overrides remain unchanged, while logs retain valid unrelated rules. Cases check
+  path escaping, malformed includes/excludes, and absent or explicitly empty policies with exact
+  diagnostics. `config/test_u_python_source.py` covers Python-specific rule switches and limits
+  without parsing source files; checker suites retain native syntax and diagnostic behavior tests.
 - Actionlint adapter tests separate selection/normalization (`checks/test_u_actionlint.py`),
   temporary source views and cleanup (`checks/test_u_actionlint_view.py`), and dependency/source
   collection (`checks/test_u_actionlint_collection.py`). Mirror assertions require a mocked tool
@@ -205,12 +207,13 @@ Use the session-scoped `repository_root` fixture for project-level fixture needs
 the narrowest useful scope and put cross-layer helpers in `support/`. Do not add empty layers for
 infrastructure or examples that this project does not have.
 
-Automation, file-policy, and selection fixtures share the frozen callable `PolicyWriter` in
-`support/policies.py`. It writes complete embedded tables/array tables or one explicit domain's
-contents, removing the root header and namespace prefixes from standalone table headers. Values
-remain unchanged; this fixture transform does not parse or merge arbitrary TOML. Automation array
-suites parameterize keys directly and retain duplicates and declaration order for all six settings
-under both policy sources, including interleaved values that would change under sorting.
+Automation, file-policy, selection, and Apple release configuration tests share the frozen callable
+`PolicyWriter` in `support/policies.py`. It writes complete embedded tables/array tables or one
+explicit domain's contents, removing the root header and namespace prefixes from standalone table
+headers. Values remain unchanged; this fixture transform does not parse or merge arbitrary TOML.
+Automation array suites parameterize keys directly and retain duplicates and declaration order for
+all six settings under both policy sources, including interleaved values that would change under
+sorting.
 
 Selection tests (`unit/config/test_u_selection.py`) specify baseline checks independently, compare
 complete plans, and require exact diagnostics; named profiles override even invalid default
