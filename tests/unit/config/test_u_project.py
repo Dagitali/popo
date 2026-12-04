@@ -5,6 +5,7 @@ Test project loader defaults, overrides, exports, and domain validation.
 """
 
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -19,6 +20,61 @@ from popo.config import (
     load_config,
 )
 from tests.support.files import FileWriter, snapshot_files
+from tests.support.policies import PolicyWriter
+
+# SECTION: TYPE ALIASES
+
+
+type ConfigLoader = Callable[[Path], ProjectConfig | AutomationConfig]
+
+
+# !SECTION
+
+
+# SECTION: FIXTURES
+
+
+@pytest.fixture(name='expected_project_config')
+def expected_project_config_fixture(
+    tmp_path: Path,
+) -> ProjectConfig:
+    """
+    Specify independent complete defaults for an empty consumer repository.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Temporary root supplied to the loader under test.
+
+    Returns
+    -------
+    ProjectConfig
+        Fresh dependency and Python-policy expectations without loader calls.
+    """
+    root = tmp_path.resolve()
+    return ProjectConfig(
+        root=root,
+        dependencies=DependencyConfig(
+            metadata=root / 'pyproject.toml',
+            requirements=root / 'requirements/lowest.txt',
+            mode='minimum-constraints',
+        ),
+        python_policy=PythonPolicyConfig(
+            metadata=root / 'pyproject.toml',
+            requires_python='>=3.13',
+            python_version='3.13',
+            python_version_file=root / '.python-version',
+            ruff_config=root / 'pyproject.toml',
+            ruff_target_version='py313',
+            mypy_python_version='3.13',
+            workflow_directory=root / '.github/workflows',
+            workflow_parser='text',
+        ),
+    )
+
+
+# !SECTION
+
 
 # SECTION: TESTS
 
@@ -37,6 +93,7 @@ class TestProjectLoaderContracts:
     def test_empty_repository_defaults(
         self,
         tmp_path: Path,
+        expected_project_config: ProjectConfig,
     ) -> None:
         """
         Verify an empty repository receives resolved portable policy defaults.
@@ -45,18 +102,20 @@ class TestProjectLoaderContracts:
         ----------
         tmp_path : pathlib.Path
             Temporary directory for isolated test inputs.
+        expected_project_config : ProjectConfig
+            Independent complete portable defaults.
         """
         before = snapshot_files(tmp_path)
-        config = load_config(tmp_path)
-        assert config.root == tmp_path.resolve()
-        assert config.dependencies.requirements == tmp_path / 'requirements/lowest.txt'
-        assert config.python_policy.requires_python == '>=3.13'
+        assert load_config(tmp_path) == expected_project_config
         assert snapshot_files(tmp_path) == before
 
+    @pytest.mark.parametrize('filename', ('popo.toml', 'pyproject.toml'))
     def test_explicit_overrides(
         self,
         tmp_path: Path,
         write_file: FileWriter,
+        filename: str,
+        expected_project_config: ProjectConfig,
     ) -> None:
         """
         Verify explicit overrides.
@@ -70,27 +129,41 @@ class TestProjectLoaderContracts:
             Temporary directory for isolated test inputs.
         write_file : FileWriter
             UTF-8 writer creating parent directories in ``tmp_path``.
+        filename : str
+            Standalone or embedded consumer policy filename.
+        expected_project_config : ProjectConfig
+            Complete defaults with unchanged fields retained explicitly.
         """
-        write_file(
-            'pyproject.toml',
-            '[project]\nrequires-python = ">=3.12"\ndependencies = []\n'
-            '[tool.popo.dependencies]\n'
+        metadata = '[project]\nrequires-python = ">=3.12"\ndependencies = []\n'
+        if filename == 'popo.toml':
+            write_file('pyproject.toml', metadata)
+        PolicyWriter(write_file, filename)(
+            (metadata if filename == 'pyproject.toml' else '')
+            + '[tool.popo.dependencies]\n'
             'metadata = "custom.toml"\nrequirements = "pins.txt"\nmode = "exact"\n'
             '[tool.popo.python-policy]\npython-version = "3.14"\n'
             'ruff-config = "ruff.toml"\nworkflow-directory = "automation"',
         )
         write_file('requirements/lowest.txt', 'demo==1')
         before = snapshot_files(tmp_path)
-        config = load_config(tmp_path)
-        assert config.dependencies == DependencyConfig(
-            tmp_path / 'custom.toml',
-            tmp_path / 'pins.txt',
-            'exact',
+        root = expected_project_config.root
+        assert load_config(tmp_path) == replace(
+            expected_project_config,
+            dependencies=DependencyConfig(
+                root / 'custom.toml',
+                root / 'pins.txt',
+                'exact',
+            ),
+            python_policy=replace(
+                expected_project_config.python_policy,
+                metadata=root / 'custom.toml',
+                python_version='3.14',
+                ruff_target_version='py314',
+                mypy_python_version='3.14',
+                ruff_config=root / 'ruff.toml',
+                workflow_directory=root / 'automation',
+            ),
         )
-        assert config.python_policy.ruff_target_version == 'py314'
-        assert config.python_policy.mypy_python_version == '3.14'
-        assert config.python_policy.ruff_config == tmp_path / 'ruff.toml'
-        assert config.python_policy.workflow_directory == tmp_path / 'automation'
         assert snapshot_files(tmp_path) == before
 
     def test_exported_models(
@@ -165,7 +238,7 @@ class TestProjectLoaderContracts:
         self,
         tmp_path: Path,
         write_file: FileWriter,
-        loader: Callable[[Path], ProjectConfig | AutomationConfig],
+        loader: ConfigLoader,
         content: str,
         message: str,
     ) -> None:
@@ -195,6 +268,8 @@ class TestProjectLoaderContracts:
             loader(tmp_path)
         assert snapshot_files(tmp_path) == before
 
+    @pytest.mark.parametrize('filename', ('popo.toml', 'pyproject.toml'))
+    @pytest.mark.parametrize('loader', (load_config, load_automation_config))
     @pytest.mark.parametrize(
         'content,project_error,automation_error',
         [
@@ -239,6 +314,9 @@ class TestProjectLoaderContracts:
         self,
         tmp_path: Path,
         write_file: FileWriter,
+        filename: str,
+        loader: ConfigLoader,
+        expected_project_config: ProjectConfig,
         content: str,
         project_error: str | None,
         automation_error: str | None,
@@ -252,25 +330,36 @@ class TestProjectLoaderContracts:
             Temporary directory for isolated test inputs.
         write_file : FileWriter
             UTF-8 writer creating parent directories in ``tmp_path``.
+        filename : str
+            Standalone or embedded consumer policy filename.
+        loader : ConfigLoader
+            Project or automation loader independently exercising each case.
+        expected_project_config : ProjectConfig
+            Complete independent model for accepted project configuration.
         content : str
             Independent consumer policy selecting the domain-isolation case.
         project_error, automation_error : str or None
             Complete diagnostic for a rejected loader, or None for acceptance.
         """
-        write_file('pyproject.toml', content)
+        PolicyWriter(write_file, filename)(content)
         before = snapshot_files(tmp_path)
-        if automation_error is None:
-            assert load_automation_config(tmp_path).configured
-        else:
+        outcomes: dict[ConfigLoader, ProjectConfig | AutomationConfig | str] = {
+            load_config: (
+                expected_project_config if project_error is None else project_error
+            ),
+            load_automation_config: (
+                AutomationConfig(root=tmp_path.resolve(), configured=True)
+                if automation_error is None
+                else automation_error
+            ),
+        }
+        expected = outcomes[loader]
+        if isinstance(expected, str):
             with pytest.raises(ConfigurationError) as error:
-                load_automation_config(tmp_path)
-            assert str(error.value) == automation_error
-        if project_error is None:
-            assert load_config(tmp_path).python_policy.python_version == '3.13'
+                loader(tmp_path)
+            assert str(error.value) == expected
         else:
-            with pytest.raises(ConfigurationError) as error:
-                load_config(tmp_path)
-            assert str(error.value) == project_error
+            assert loader(tmp_path) == expected
         assert snapshot_files(tmp_path) == before
 
 
