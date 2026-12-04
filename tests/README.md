@@ -90,6 +90,14 @@ Within `tests/unit/`:
   (`checks/test_u_python_policy.py`), shared-input boundaries
   (`checks/test_u_python_policy_inputs.py`), and scoped workflow observations/provenance
   (`checks/test_u_python_policy_workflows.py`).
+- Release contract tests separate policy, fingerprints, and shared input rejection
+  (`checks/test_u_release_contracts.py`), evidence records and readiness
+  (`checks/test_u_release_records.py`), and supplied artifact-report structure
+  (`checks/test_u_release_reports.py`). Immutable input cases share domain-specific validators and
+  expected diagnostics; record options use a typed dictionary. Legacy readiness, standalone policy,
+  and malformed report sections run independently, and rejected configuration/report inputs retain
+  their bytes. Artifact tests validate supplied claims; native signature verification remains a
+  separate caller duty.
 - Boundary checker suites separate native diagnostic/read-reuse contracts
   (`checks/test_u_boundary_contracts.py`) from import matching and symbol reporting
   (`checks/test_u_boundary_reporting.py`). Immutable native cases parameterize the class suites;
