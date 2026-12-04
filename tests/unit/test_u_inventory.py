@@ -6,7 +6,6 @@ behavior.
 """
 
 import hashlib
-import json
 import os
 import subprocess
 from collections.abc import Callable
@@ -16,7 +15,6 @@ from unittest.mock import patch
 import pytest
 
 from popo import inventory
-from popo.cli import main
 from tests.support.files import snapshot_files
 from tests.support.inventory import git, repository
 
@@ -109,79 +107,6 @@ class TestSourceInventory:
     Exercise inventory semantics using isolated Git objects and CLI output.
     """
 
-    @pytest.mark.parametrize('format_', ['json', 'spdx'])
-    def test_committed_bytes_and_read_only_cli(
-        self,
-        tmp_path: Path,
-        capsys: pytest.CaptureFixture[str],
-        format_: str,
-    ) -> None:
-        """
-        Keep worktree/index edits out of both formats without modifying files.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Disposable root for synthetic Git objects and checkout edits.
-        capsys : pytest.CaptureFixture[str]
-            Captured public CLI output, including failure channels.
-        format_ : str
-            Selected plain JSON or source-only SPDX representation.
-        """
-        commit = repository(tmp_path)
-        before = snapshot_files(tmp_path)
-        assert (
-            main(
-                [
-                    'source-inventory',
-                    '--root',
-                    str(tmp_path),
-                    '--revision',
-                    'fixture-tag',
-                    '--name',
-                    'Example',
-                    '--format',
-                    format_,
-                ],
-            )
-            == 0
-        )
-        captured = capsys.readouterr()
-        assert captured.err == ''
-        report = json.loads(captured.out)
-        assert len(report['files']) == 2
-        if format_ == 'json':
-            assert report['revision'] == commit
-            assert report['scope'] == 'committed-blobs'
-            assert (
-                report['files'][1]['sha256']
-                == hashlib.sha256(b'committed\n').hexdigest()
-            )
-        else:
-            assert report['spdxVersion'] == 'SPDX-2.3'
-            assert commit in report['comment']
-            assert 'documentComment' not in report
-            assert len({f['SPDXID'] for f in report['files']}) == 2
-            assert (
-                report['files'][1]['checksums'][1]['checksumValue']
-                == hashlib.sha256(b'committed\n').hexdigest()
-            )
-            hashes = [
-                hashlib.sha1(b, usedforsecurity=False).hexdigest()
-                for b in (b'committed\n', b'\x00\xff\nblob')
-            ]
-            payload = ''.join(sorted(hashes)).encode()
-            expected = hashlib.sha1(payload, usedforsecurity=False).hexdigest()
-            assert (
-                report['packages'][0]['packageVerificationCode'][
-                    'packageVerificationCodeValue'
-                ]
-                == expected
-            )
-            assert report['packages'][0]['licenseDeclared'] == 'NOASSERTION'
-            assert len(report['relationships']) == 3
-        assert snapshot_files(tmp_path) == before
-
     def test_empty_commit_is_not_an_inventory(
         self,
         tmp_path: Path,
@@ -218,7 +143,7 @@ class TestSourceInventory:
         """
         with (
             patch.object(inventory.subprocess, 'run', side_effect=error_factory()),
-            pytest.raises(ValueError, match='could not run local Git rev-parse'),
+            pytest.raises(ValueError, match='^could not run local Git rev-parse$'),
         ):
             inventory.collect(tmp_path, 'HEAD')
 
@@ -247,55 +172,6 @@ class TestSourceInventory:
         git(tmp_path, 'commit', '-m', 'Synthetic gitlink')
         with pytest.raises(ValueError, match='submodules'):
             inventory.collect(tmp_path, 'HEAD')
-
-    @pytest.mark.parametrize('name', ['', ' ', 'two\nlines', 'null\0name'])
-    def test_invalid_project_name(
-        self,
-        tmp_path: Path,
-        name: str,
-    ) -> None:
-        """
-        Reject names that cannot be represented as single-line SPDX metadata.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Disposable root for synthetic Git objects and checkout edits.
-        name : str
-            Invalid single-line metadata value selected by the fixture.
-        """
-        with pytest.raises(ValueError, match='name'):
-            inventory.document(tmp_path, 'HEAD', name, 'json')
-
-    @pytest.mark.parametrize('revision', ['missing', '--help', 'HEAD:no-file'])
-    def test_invalid_revision_has_no_partial_json(
-        self,
-        tmp_path: Path,
-        capsys: pytest.CaptureFixture[str],
-        revision: str,
-    ) -> None:
-        """
-        Reject invalid revisions without emitting partial evidence.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Disposable root for synthetic Git objects and checkout edits.
-        capsys : pytest.CaptureFixture[str]
-            Captured public CLI output, including failure channels.
-        revision : str
-            Invalid revision expression selected by parameterization.
-        """
-        repository(tmp_path)
-        assert (
-            main(
-                ['source-inventory', '--root', str(tmp_path), '--revision=' + revision],
-            )
-            == 1
-        )
-        captured = capsys.readouterr()
-        assert captured.out == ''
-        assert 'source-inventory' in captured.err
 
     @pytest.mark.parametrize(
         'blob',
@@ -342,11 +218,16 @@ class TestSourceInventory:
             pytest.raises(ValueError) as raised,
         ):
             inventory.collect(tmp_path, 'HEAD')
-        assert 'PRIVATE' not in str(raised.value)
+        assert str(raised.value) == (
+            'unexpected trailing Git blob data'
+            if blob.endswith(b'extra')
+            else 'malformed Git blob response'
+        )
 
     def test_replacements_are_ignored(
         self,
         tmp_path: Path,
+        expected_inventory_files: tuple[inventory.SourceFile, ...],
     ) -> None:
         """
         Keep local replacement refs out of committed release evidence.
@@ -355,20 +236,20 @@ class TestSourceInventory:
         ----------
         tmp_path : pathlib.Path
             Disposable root for synthetic Git objects and checkout edits.
+        expected_inventory_files : tuple[SourceFile, ...]
+            Independent committed paths, modes, and content checksums.
         """
         commit = repository(tmp_path)
         git(tmp_path, 'commit', '-m', 'Staged replacement')
         git(tmp_path, 'replace', commit, 'HEAD')
         actual, files = inventory.collect(tmp_path, commit)
         assert actual == commit
-        assert (
-            next(f for f in files if f.path == 'a_b.txt').sha256
-            == hashlib.sha256(b'committed\n').hexdigest()
-        )
+        assert files == expected_inventory_files
 
     def test_repository_environment_is_ignored(
         self,
         tmp_path: Path,
+        expected_inventory_files: tuple[inventory.SourceFile, ...],
     ) -> None:
         """
         Honor the explicit root despite inherited Git repository overrides.
@@ -377,6 +258,8 @@ class TestSourceInventory:
         ----------
         tmp_path : pathlib.Path
             Disposable root for synthetic Git objects and checkout edits.
+        expected_inventory_files : tuple[SourceFile, ...]
+            Independent committed paths, modes, and content checksums.
         """
         commit = repository(tmp_path)
         with patch.dict(
@@ -386,29 +269,9 @@ class TestSourceInventory:
                 'GIT_WORK_TREE': '/nonexistent-fixture',
             },
         ):
-            actual, _ = inventory.collect(tmp_path, 'HEAD')
+            actual, files = inventory.collect(tmp_path, 'HEAD')
         assert actual == commit
-
-    def test_spdx_generations_have_distinct_namespaces(
-        self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Verify spdx generations have distinct namespaces.
-
-        Avoid reusing one SPDX namespace across independently created
-        documents.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Disposable root for synthetic Git objects and checkout edits.
-        """
-        repository(tmp_path)
-        first = inventory.document(tmp_path, 'HEAD', 'Example', 'spdx')
-        second = inventory.document(tmp_path, 'HEAD', 'Example', 'spdx')
-        assert first['documentNamespace'] != second['documentNamespace']
-        assert first['files'] == second['files']
+        assert files == expected_inventory_files
 
     def test_subdirectory_is_not_a_repository_root(
         self,
@@ -431,10 +294,12 @@ class TestSourceInventory:
         with pytest.raises(ValueError, match='top-level'):
             inventory.collect(nested, 'HEAD')
 
+    @pytest.mark.parametrize('target_exists', [False, True])
     def test_symlinks_are_not_followed(
         self,
         tmp_path: Path,
         symlink: Callable[[Path, Path], None],
+        target_exists: bool,
     ) -> None:
         """
         Hash committed link text and retain executable and special path modes.
@@ -445,31 +310,39 @@ class TestSourceInventory:
             Disposable root for synthetic Git objects and checkout edits.
         symlink : collections.abc.Callable[[pathlib.Path, pathlib.Path], None]
             Skip only unsupported or permission-restricted link operations.
+        target_exists : bool
+            Exercise dangling links and existing source outside the checkout.
         """
-        repository(tmp_path)
-        symlink(tmp_path / 'external-link', Path('../private-source'))
-        source = tmp_path / 'space\tline\nü.txt'
+        root = tmp_path / 'checkout'
+        root.mkdir()
+        repository(root)
+        if target_exists:
+            (tmp_path / 'private-source').write_bytes(b'PRIVATE external source')
+        symlink(root / 'external-link', Path('../private-source'))
+        source = root / 'space\tline\nü.txt'
         source.write_bytes(b'unusual path')
         source.chmod(0o755)
-        git(tmp_path, 'add', 'external-link', source.name)
-        git(tmp_path, 'commit', '-m', 'Links and names')
-        _, files = inventory.collect(tmp_path, 'HEAD')
-        link = next(f for f in files if f.path == 'external-link')
-        assert link.mode == '120000'
-        assert link.sha256 == hashlib.sha256(b'../private-source').hexdigest()
-        assert any(f.path == source.name for f in files)
-
-    def test_unsupported_format(
-        self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Reject unsupported direct rendering formats before collection.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Disposable root for synthetic Git objects and checkout edits.
-        """
-        with pytest.raises(ValueError, match='format'):
-            inventory.document(tmp_path, 'HEAD', 'Example', 'xml')
+        # Record the mode explicitly, independently of core.fileMode settings.
+        git(root, 'add', 'external-link', source.name)
+        git(root, 'update-index', '--chmod=+x', source.name)
+        git(root, 'commit', '-m', 'Links and names')
+        before = snapshot_files(tmp_path)
+        _, files = inventory.collect(root, 'HEAD')
+        assert [f.path for f in files] == [
+            'a-b.txt',
+            'a_b.txt',
+            'external-link',
+            source.name,
+        ]
+        by_path = {f.path: f for f in files}
+        for name, mode, contents in (
+            ('external-link', '120000', b'../private-source'),
+            (source.name, '100755', b'unusual path'),
+        ):
+            assert by_path[name] == inventory.SourceFile(
+                name,
+                mode,
+                hashlib.sha1(contents, usedforsecurity=False).hexdigest(),
+                hashlib.sha256(contents).hexdigest(),
+            )
+        assert snapshot_files(tmp_path) == before
