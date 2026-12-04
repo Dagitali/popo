@@ -6,8 +6,6 @@ Verify native collector conventions and intentional language differences.
 
 import ast
 from collections.abc import Callable
-from pathlib import Path
-from typing import Self
 
 import pytest
 
@@ -21,9 +19,6 @@ from popo.checks._python_signatures import CallableSignature
 from popo.checks._source_declarations import (
     CallableRequirements,
 )
-from popo.config import ConfigurationError
-from popo.config.source_checks import load_source_check
-from tests.support.files import FileWriter
 from tests.support.source_checks import SourceCase
 
 # SECTION: TESTS
@@ -50,9 +45,9 @@ class TestNativeSyntaxContracts:
         """
         if source_case.domain == 'python-source':
             with pytest.raises(SyntaxError):
-                _python_declarations.parse('def broken(')
+                source_case.parse('def broken(')
         else:
-            parsed = _swift_declarations.parse('func broken(')
+            parsed = source_case.parse('func broken(')
             assert len(parsed.declarations) == 1
             assert parsed.declarations[0].facts.parameter_names is None
 
@@ -88,12 +83,13 @@ class TestNativeSyntaxContracts:
         source_case : SourceCase
             Language-specific source parser, policy and fixture helpers.
         """
-        parsed = (
-            _python_declarations.parse('"""Overview 😀."""\nclass Ω:\n    pass')
+        source = (
+            '"""Overview 😀."""\nclass Ω:\n    pass'
             if source_case.domain == 'python-source'
-            else _swift_declarations.parse('/// Overview 😀.\nstruct Ω {}')
+            else '/// Overview 😀.\nstruct Ω {}'
         )
-        assert parsed.has_overview
+        parsed = source_case.parse(source)
+        assert parsed.has_overview is True
         assert parsed.documentation_lines == (1,)
         assert len(parsed.declarations) == 1
         assert parsed.declarations[0].facts.line == 2
@@ -102,16 +98,14 @@ class TestNativeSyntaxContracts:
         )
 
 
-class TestSourceConventions:
+class TestSourceCollectors:
     """
-    Cover source conventions.
-
-    Keep common option names, diagnostics and collector contracts aligned.
+    Verify native documentation and callable observations without execution.
     """
 
     @pytest.mark.parametrize('case', ['none', 'returns', 'raises'])
     def test_callable_documentation_requirements(
-        self: Self,
+        self,
         source_case: SourceCase,
         case: str,
     ) -> None:
@@ -150,7 +144,7 @@ class TestSourceConventions:
         )
 
     def test_collectors_extract_shared_facts_without_execution(
-        self: Self,
+        self,
         source_case: SourceCase,
     ) -> None:
         """
@@ -161,20 +155,20 @@ class TestSourceConventions:
         source_case : SourceCase
             Language-specific source parser, policy and fixture helpers.
         """
-        parsed = (
-            _python_declarations.parse(
+        parsed = source_case.parse(
+            (
                 '"""Overview."""\nraise RuntimeError("must not execute")\n'
                 'def f(value: int) -> int:\n'
-                ' """Return an item."""\n raise ValueError()',
+                ' """Return an item."""\n raise ValueError()'
             )
             if source_case.domain == 'python-source'
-            else _swift_declarations.parse(
+            else (
                 '/// Overview.\nimport Foundation\n\n/// Return an item.\n'
-                'func f(value: Int) throws -> Int { value }',
-            )
+                'func f(value: Int) throws -> Int { value }'
+            ),
         )
-        assert parsed.has_overview
-        assert parsed.documentation_lines
+        assert parsed.has_overview is True
+        assert parsed.documentation_lines == (1, 4)
         assert len(parsed.declarations) == 1
         facts = parsed.declarations[0].facts
         assert facts.parameter_names == ('value',)
@@ -183,7 +177,7 @@ class TestSourceConventions:
         assert facts.documentation.strip() == 'Return an item.'
 
     def test_collectors_keep_nominal_and_callable_facts(
-        self: Self,
+        self,
         source_case: SourceCase,
     ) -> None:
         """
@@ -232,45 +226,9 @@ class TestSourceConventions:
         assert nominal.parameter_names == ()
         assert callable_.documentation.strip() == 'Callable documentation.'
         assert callable_.parameter_names == ('value',)
-        assert callable_.parameter_lines
+        assert callable_.parameter_lines is True
         assert callable_.result_section == 'Returns'
         assert not callable_.exception_required
-
-    def test_common_diagnostics(
-        self: Self,
-        source_case: SourceCase,
-        write_file: FileWriter,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Verify common diagnostics.
-
-        Parameters
-        ----------
-        source_case : SourceCase
-            Language-specific source parser, policy and fixture helpers.
-        write_file : FileWriter
-            Fixture writing UTF-8 files beneath the temporary consumer root.
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        """
-        write_file(
-            'popo.toml',
-            f'[{source_case.domain}]\ninclude=["{source_case.filename}"]\n'
-            'documentation-width=10\nmax-file-lines=1\nfile-overviews=false',
-        )
-        source = (
-            '"""Long documentation."""\nx=1'
-            if source_case.domain == 'python-source'
-            else '/// Long documentation.\nlet x=1'
-        )
-        write_file(source_case.filename, source)
-        assert source_case.validate(
-            load_source_check(tmp_path, source_case.domain),
-        ) == [
-            f'{source_case.filename}: file exceeds configured line limit',
-            f'{source_case.filename}:1: documentation line too long',
-        ]
 
     @pytest.mark.parametrize(
         'python_text,swift_text,python_overview,swift_overview',
@@ -307,7 +265,7 @@ class TestSourceConventions:
         ],
     )
     def test_file_overview_conventions(
-        self: Self,
+        self,
         source_case: SourceCase,
         python_text: str,
         swift_text: str,
@@ -330,15 +288,15 @@ class TestSourceConventions:
         swift_overview : bool
             Whether Swift file overview documentation is present.
         """
-        if source_case.domain == 'python-source':
-            parsed = _python_declarations.parse(python_text)
-            assert parsed.has_overview is python_overview
-        else:
-            parsed = _swift_declarations.parse(swift_text)
-            assert parsed.has_overview is swift_overview
+        source, expected = (
+            (python_text, python_overview)
+            if source_case.domain == 'python-source'
+            else (swift_text, swift_overview)
+        )
+        assert source_case.parse(source).has_overview is expected
 
     def test_nested_callable_discovery_remains_language_specific(
-        self: Self,
+        self,
         source_case: SourceCase,
     ) -> None:
         """
@@ -372,38 +330,9 @@ class TestSourceConventions:
         assert outer.result_section == ''
         assert not outer.exception_required
 
-    @pytest.mark.parametrize('setting', ['docstring-width=79', 'max-module-lines=1000'])
-    def test_prerelease_option_names_are_rejected(
-        self: Self,
-        source_case: SourceCase,
-        write_file: FileWriter,
-        tmp_path: Path,
-        setting: str,
-    ) -> None:
-        """
-        Verify prerelease option names are rejected.
-
-        Parameters
-        ----------
-        source_case : SourceCase
-            Language-specific source parser, policy and fixture helpers.
-        write_file : FileWriter
-            Fixture writing UTF-8 files beneath the temporary consumer root.
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        setting : str
-            Configuration setting selected for mutation.
-        """
-        write_file(
-            'popo.toml',
-            f'[{source_case.domain}]\ninclude=["{source_case.filename}"]\n{setting}',
-        )
-        with pytest.raises(ConfigurationError, match='unknown settings'):
-            load_source_check(tmp_path, source_case.domain)
-
     @pytest.mark.parametrize('multiline', [False, True])
     def test_signature_observation_names_and_layout(
-        self: Self,
+        self,
         source_case: SourceCase,
         multiline: bool,
     ) -> None:
@@ -437,7 +366,7 @@ class TestSourceConventions:
 
     @pytest.mark.parametrize('kind', ['nominal', 'callable'])
     def test_single_declaration_conversion(
-        self: Self,
+        self,
         source_case: SourceCase,
         kind: str,
     ) -> None:

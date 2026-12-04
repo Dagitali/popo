@@ -6,7 +6,6 @@ Verify shared source-policy limits, guides, and diagnostic order.
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Self
 from unittest.mock import patch
 
 import pytest
@@ -61,12 +60,91 @@ class TestParsedSourceEvaluation:
         assert snapshot_files(tmp_path) == before
 
 
+class TestSourceConventions:
+    """
+    Cover source conventions.
+
+    Keep common option names, diagnostics and collector contracts aligned.
+    """
+
+    def test_common_diagnostics(
+        self,
+        source_case: SourceCase,
+        write_file: FileWriter,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Verify common diagnostics.
+
+        Parameters
+        ----------
+        source_case : SourceCase
+            Language-specific source parser, policy and fixture helpers.
+        write_file : FileWriter
+            Fixture writing UTF-8 files beneath the temporary consumer root.
+        tmp_path : Path
+            Per-test temporary directory supplied by pytest.
+        """
+        write_file(
+            'popo.toml',
+            f'[{source_case.domain}]\ninclude=["{source_case.filename}"]\n'
+            'documentation-width=10\nmax-file-lines=1\nfile-overviews=false',
+        )
+        source = (
+            '"""Long documentation."""\nx=1'
+            if source_case.domain == 'python-source'
+            else '/// Long documentation.\nlet x=1'
+        )
+        write_file(source_case.filename, source)
+        before = snapshot_files(tmp_path)
+        assert source_case.validate(
+            load_source_check(tmp_path, source_case.domain),
+        ) == [
+            f'{source_case.filename}: file exceeds configured line limit',
+            f'{source_case.filename}:1: documentation line too long',
+        ]
+        assert snapshot_files(tmp_path) == before
+
+    @pytest.mark.parametrize('setting', ['docstring-width=79', 'max-module-lines=1000'])
+    def test_prerelease_option_names_are_rejected(
+        self,
+        source_case: SourceCase,
+        write_file: FileWriter,
+        tmp_path: Path,
+        setting: str,
+    ) -> None:
+        """
+        Verify prerelease option names are rejected.
+
+        Parameters
+        ----------
+        source_case : SourceCase
+            Language-specific source parser, policy and fixture helpers.
+        write_file : FileWriter
+            Fixture writing UTF-8 files beneath the temporary consumer root.
+        tmp_path : Path
+            Per-test temporary directory supplied by pytest.
+        setting : str
+            Configuration setting selected for mutation.
+        """
+        write_file(
+            'popo.toml',
+            f'[{source_case.domain}]\ninclude=["{source_case.filename}"]\n{setting}',
+        )
+        before = snapshot_files(tmp_path)
+        with pytest.raises(ConfigurationError) as error:
+            load_source_check(tmp_path, source_case.domain)
+        key = setting.split('=', 1)[0]
+        assert str(error.value) == f"{source_case.domain}: unknown settings: ['{key}']"
+        assert snapshot_files(tmp_path) == before
+
+
 class TestSourceParity:
     """Require common behavior without executing either language's source."""
 
     @pytest.mark.parametrize('setting', ['max-file-lines = 1', 'file-overviews = true'])
     def test_common_limits(
-        self: Self,
+        self,
         source_case: SourceCase,
         write_file: FileWriter,
         tmp_path: Path,
@@ -104,7 +182,7 @@ class TestSourceParity:
         assert snapshot_files(tmp_path) == before
 
     def test_diagnostic_order_across_selected_files(
-        self: Self,
+        self,
         source_case: SourceCase,
         write_file: FileWriter,
         tmp_path: Path,
@@ -142,7 +220,7 @@ class TestSourceParity:
         assert snapshot_files(tmp_path) == before
 
     def test_documentation_width_and_guide(
-        self: Self,
+        self,
         source_case: SourceCase,
         write_file: FileWriter,
         tmp_path: Path,
@@ -188,7 +266,7 @@ class TestSourceParity:
 
     @pytest.mark.parametrize('kind', ['absent', 'decode', 'escape', 'resolve'])
     def test_guide_failures_are_diagnostics(
-        self: Self,
+        self,
         source_case: SourceCase,
         write_file: FileWriter,
         tmp_path: Path,
@@ -261,7 +339,7 @@ class TestSourceParity:
         ],
     )
     def test_invalid_shared_options(
-        self: Self,
+        self,
         source_case: SourceCase,
         write_file: FileWriter,
         tmp_path: Path,
