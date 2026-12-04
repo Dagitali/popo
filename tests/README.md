@@ -93,6 +93,11 @@ Within `tests/unit/`:
 - Simulator tests separate runtime/device selection (`test_u_simulators.py`) from JSON,
   configuration, and inventory rejection (`test_u_simulator_inputs.py`). Rejected inventory cases
   assert exact diagnostics and unchanged inputs; configuration mutations verify their source text.
+- Source inventory tests separate Git collection and fixture isolation (`test_u_inventory.py`) from
+  rendered evidence and CLI errors (`test_u_inventory_documents.py`). A unit-only
+  `expected_inventory_files` fixture shares immutable committed-file expectations. Tests compare
+  complete JSON file records, SPDX checksums and relationship targets, and executable/link modes;
+  symlink cases cover dangling and existing external targets without changing their bytes.
 - `test_u_parser.py` covers construction-time root capture and isolated repeatable argument defaults
   through the existing parser factory, without running checks.
 - `test_u_makefile.py` covers target/command contracts; `test_u_makefile_environment.py` covers
