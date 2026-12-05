@@ -5,12 +5,13 @@ Verify header discovery, Git filenames, and filesystem boundaries.
 """
 
 import errno
+import os
 import subprocess
 import sys
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import pytest
 
@@ -21,6 +22,15 @@ from popo.config.files import (
 )
 from tests.support.files import snapshot_files
 
+# SECTION: CONSTANTS
+
+
+GIT_SOURCE_ARGUMENTS = ('ls-files', '--cached', '--others', '--exclude-standard', '-z')
+
+
+# !SECTION
+
+
 # SECTION: TESTS
 
 
@@ -29,7 +39,16 @@ class TestGitSourceFilenames:
 
     @pytest.mark.parametrize(
         'filename',
-        ['carriage\rreturn', 'pair\r\nname', 'unicode-ü'],
+        [
+            'carriage\rreturn',
+            'pair\r\nname',
+            'unicode-ü',
+            'line\nfeed',
+            'tab\tname',
+            'two words',
+            '--option-like',
+            'unicode-🚀',
+        ],
     )
     def test_filename_is_not_translated(
         self,
@@ -68,7 +87,7 @@ class TestGitSourceFilenames:
             (),
         )
         run_process = subprocess.run
-        payload = (filename + '\0').encode()
+        payload = os.fsencode(filename + '\0')
 
         def run(
             command: list[str],
@@ -112,10 +131,20 @@ class TestGitSourceFilenames:
             )
 
         before = snapshot_files(tmp_path)
-        with patch('popo.checks.files.subprocess.run', side_effect=run):
+        with patch('popo.checks.files.subprocess.run', side_effect=run) as invoked:
             assert validate_headers(config) == [
                 f'{filename}: header does not match configured identity/prefix',
             ]
+        invoked.assert_called_once_with(
+            [
+                'git',
+                '-C',
+                str(tmp_path),
+                *GIT_SOURCE_ARGUMENTS,
+            ],
+            capture_output=True,
+            timeout=30,
+        )
         assert snapshot_files(tmp_path) == before
 
 
@@ -143,8 +172,25 @@ class TestHeaderDirectoryLinks:
         """
         target = headers.root / 'directory'
         target.mkdir()
-        symlink(headers.root / 'directory-link', target)
-        assert validate_headers(headers) == []
+        source = target / 'sample'
+        source.write_text(
+            '# sample\n# Sample\n#\n# Copyright Sample\n#\n# Purpose.',
+            encoding='utf-8',
+        )
+        link = headers.root / 'directory-link'
+        symlink(link, target)
+        before = snapshot_files(headers.root)
+        with patch.object(
+            Path,
+            'read_text',
+            autospec=True,
+            side_effect=Path.read_text,
+        ) as read:
+            assert validate_headers(headers) == []
+        read.assert_called_once_with(source, encoding='utf-8')
+        assert link.is_symlink()
+        assert link.resolve() == target
+        assert snapshot_files(headers.root) == before
 
 
 class TestHeaderDiscoveryBoundaries:
@@ -190,7 +236,9 @@ class TestHeaderDiscoveryBoundaries:
             '#!/bin/sh\n# sample\n# Sample\n#\n# Copyright Sample\n#\n# Purpose.\n',
             encoding='utf-8',
         )
+        before = snapshot_files(headers.root)
         assert validate_headers(headers) == []
+        assert snapshot_files(headers.root) == before
 
     def test_walk_failure_is_reported(
         self,
@@ -228,18 +276,22 @@ class TestHeaderDiscoveryBoundaries:
             on_error(PermissionError('cannot traverse source'))
             return iter(())
 
+        before = snapshot_files(headers.root)
         with patch.object(Path, 'walk', walk):
             assert validate_headers(headers) == [
                 'header source discovery failed: cannot traverse source',
             ]
+        assert snapshot_files(headers.root) == before
 
 
 class TestHeaderSourceDiscovery:
     """Keep Git inventory and filesystem fallback scenarios independent."""
 
+    @pytest.mark.parametrize('git_marker', ('directory', 'file'))
     def test_broken_git_inventory_fails(
         self,
         headers: HeadersConfig,
+        git_marker: str,
     ) -> None:
         """
         Report a broken repository rather than silently changing discovery.
@@ -248,20 +300,35 @@ class TestHeaderSourceDiscovery:
         ----------
         headers : HeadersConfig
             Synthetic consumer root and header policy.
+        git_marker : str
+            Repository metadata directory or worktree-style metadata file.
         """
-        (headers.root / '.git').mkdir()
-        with patch(
-            'popo.checks.files.subprocess.run',
-            return_value=subprocess.CompletedProcess(
-                [],
-                128,
-                b'',
-                b'broken repository',
+        marker = headers.root / '.git'
+        if git_marker == 'directory':
+            marker.mkdir()
+        else:
+            marker.write_text('gitdir: PRIVATE metadata location', encoding='utf-8')
+        before = snapshot_files(headers.root)
+        with (
+            patch.object(
+                Path,
+                'walk',
+                side_effect=AssertionError('must not fall back'),
+            ),
+            patch(
+                'popo.checks.files.subprocess.run',
+                return_value=subprocess.CompletedProcess(
+                    [],
+                    128,
+                    b'',
+                    b'PRIVATE broken repository',
+                ),
             ),
         ):
             assert validate_headers(headers) == [
                 'header source discovery failed: Git source inventory failed',
             ]
+        assert snapshot_files(headers.root) == before
 
     def test_discovery_timeout_is_failure(
         self,
@@ -296,13 +363,26 @@ class TestHeaderSourceDiscovery:
             Synthetic consumer root and header policy.
         """
         (headers.root / 'sample').write_text('missing header', encoding='utf-8')
-        assert validate_headers(headers) == [
-            'sample: header does not match configured identity/prefix',
-        ]
+        before = snapshot_files(headers.root)
+        with patch.object(Path, 'walk', autospec=True, side_effect=Path.walk) as walk:
+            assert validate_headers(headers) == [
+                'sample: header does not match configured identity/prefix',
+            ]
+        walk.assert_called_once()
+        assert walk.call_args.args == (headers.root,)
+        assert snapshot_files(headers.root) == before
 
+    @pytest.mark.parametrize(
+        'payload',
+        (
+            b'tracked\0untracked\0deleted\0',
+            b'untracked\0tracked\0tracked\0deleted\0\0',
+        ),
+    )
     def test_tracked_untracked_deleted_and_ignored_sources(
         self,
         headers: HeadersConfig,
+        payload: bytes,
     ) -> None:
         """
         Use Git inventory without inspecting deleted or ignored files.
@@ -311,20 +391,49 @@ class TestHeaderSourceDiscovery:
         ----------
         headers : HeadersConfig
             Synthetic identity, formats and source-discovery policy.
+        payload : bytes
+            NUL-delimited selected names, including order and duplicate traps.
         """
-        source = headers.root / 'sample'
-        source.write_text(
-            '# sample\n# Sample\n#\n# Copyright Sample\n#\n# Purpose.',
-            encoding='utf-8',
-        )
-        with patch(
-            'popo.checks.files.subprocess.run',
-            return_value=subprocess.CompletedProcess([], 0, b'sample\0deleted\0', b''),
-        ) as run:
+        sources = [headers.root / name for name in ('tracked', 'untracked')]
+        for source in sources:
+            source.write_text(
+                f'# {source.name}\n# Sample\n#\n# Copyright Sample\n#\n# Purpose.',
+                encoding='utf-8',
+            )
+        (headers.root / 'ignored.bin').write_bytes(b'\xff')
+        before = snapshot_files(headers.root)
+        with (
+            patch(
+                'popo.checks.files.subprocess.run',
+                return_value=subprocess.CompletedProcess([], 0, payload, b''),
+            ) as run,
+            patch.object(
+                Path,
+                'walk',
+                side_effect=AssertionError('must not fall back'),
+            ),
+            patch.object(
+                Path,
+                'read_text',
+                autospec=True,
+                side_effect=Path.read_text,
+            ) as read,
+        ):
             assert validate_headers(headers) == []
-            assert '--others' in run.call_args.args[0]
-            assert '--exclude-standard' in run.call_args.args[0]
-            assert run.call_args.kwargs['timeout'] == 30
+        run.assert_called_once_with(
+            [
+                'git',
+                '-C',
+                str(headers.root),
+                *GIT_SOURCE_ARGUMENTS,
+            ],
+            capture_output=True,
+            timeout=30,
+        )
+        assert read.call_args_list == [
+            call(source, encoding='utf-8') for source in sources
+        ]
+        assert snapshot_files(headers.root) == before
 
 
 # !SECTION
