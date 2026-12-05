@@ -52,6 +52,9 @@ Within `tests/unit/`:
   real isolated Python transport to exercise newline translation and filesystem encoding.  Python
   and Swift source suites use `test_u_python_source.py` and `test_u_swift_source.py`; Python
   callable-documentation and definition-time scope cases live in `test_u_python_documentation.py`.
+  Required-file cases verify ordered inspection after failures, exact diagnostics, and unchanged
+  bytes.  Internal file links pass without decoding their targets; directory, dangling, and escaping
+  links retain their distinct outcomes and stay within their owning pytest fixture directories.
   Python rule tests assert complete relative diagnostics, and native-parameter tests retain all node
   identities and AST locations without mutation; `test_u_python_signatures.py` checks native
   receiver/argument groups without AST mutation; `test_u_source_parity.py` covers shared limits,
