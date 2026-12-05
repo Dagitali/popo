@@ -537,9 +537,10 @@ callable-body documentation requirements, using native AST nodes without executi
 CLI argument construction is separate from command execution, with fresh parser state and
 construction-time root defaults for each invocation.
 
-Markdown anchor validation uses visible link/image labels in linked headings. One CommonMark parser
+Markdown anchor validation uses visible link/image labels in linked headings.  One CommonMark parser
 is reused per document, with reference definitions kept local; missing anchors still fail and
-duplicate headings retain their numbered suffixes.
+duplicate headings retain their numbered suffixes.  Angle-wrapped link and image destinations,
+including titled links, do not become part of the visible heading anchor.
 
 [Python support]: #requirements
 [agent instructions]: AGENTS.md

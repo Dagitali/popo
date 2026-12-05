@@ -176,6 +176,8 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+- Fix heading anchors for angle-wrapped Markdown link and image destinations, including titled
+  links, by parsing inline labels before stripping HTML-like text.
 - Encapsulate Python callable signature analysis in an immutable class, separating annotation,
   receiver, and parameter-layout rules from declaration/body collection.
 - Separate argument construction into a command-family parser builder, preserving CLI help,
