@@ -188,6 +188,12 @@ Within `tests/unit/`:
   interpreter selection and safe environment management. Their unit-only `make` fixture supplies a
   frozen callable `MakeRunner` from `support/make.py`, with current-environment sanitization and
   bounded subprocess execution for every call.
+- Artifact composition tests (`test_u_artifact_report.py`) share a frozen callable `CapturedReport`
+  retaining fresh policy and typed request defaults.  Each call checks policy and consumer bytes on
+  success or failure.  Request, signing, and override rejection cases require exact owned
+  diagnostics; accepted overrides compare complete reports.  Both plist formats preserve supplied
+  claims with or without final detail-log newlines and unrelated observations; native verification
+  remains an explicit caller duty.
 - Release-draft tests (`test_u_release_draft.py`) share fresh explicit input arguments, compare
   complete pending/waived records against independent variant expectations, and require exact
   rejection diagnostics. Forward/reversed gate declarations retain sorted output. Mutating a draft
