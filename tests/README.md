@@ -159,9 +159,12 @@ Within `tests/unit/`:
   Comparison modes use direct parameterization. Tests assert complete Popo-owned diagnostics and
   source paths while allowing upstream parser detail wording; rejected and undecodable inputs retain
   their bytes, and comparison cases use descriptive IDs.
-- Simulator tests separate runtime/device selection (`test_u_simulators.py`) from JSON,
-  configuration, and inventory rejection (`test_u_simulator_inputs.py`). Rejected inventory cases
-  assert exact diagnostics and unchanged inputs; configuration mutations verify their source text.
+- Simulator tests separate runtime/device selection (`test_u_simulators.py`) from JSON and inventory
+  rejection (`test_u_simulator_inputs.py`).  Profile loading and standalone precedence live in
+  `config/test_u_apple_simulators.py`: both policy sources compare complete models, retain literal
+  names, enforce exact redacted diagnostics, and preserve policy bytes.  Invalid profile cases
+  mutate exactly one uniquely marked setting.  Rejected inventory cases assert exact diagnostics and
+  unchanged inputs; configuration mutations verify their source text.
 - Source inventory tests separate Git collection and fixture isolation (`test_u_inventory.py`) from
   rendered evidence and CLI errors (`test_u_inventory_documents.py`). A unit-only
   `expected_inventory_files` fixture shares immutable committed-file expectations. Tests compare
