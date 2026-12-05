@@ -164,7 +164,11 @@ Within `tests/unit/`:
   `config/test_u_apple_simulators.py`: both policy sources compare complete models, retain literal
   names, enforce exact redacted diagnostics, and preserve policy bytes.  Invalid profile cases
   mutate exactly one uniquely marked setting.  Rejected inventory cases assert exact diagnostics and
-  unchanged inputs; configuration mutations verify their source text.
+  unchanged inputs; configuration mutations verify their source text.  Selection cases share fresh
+  loaded profiles and verify unchanged policy models and files at teardown.  Numeric cases compare
+  complete whitelisted records.  Independent large-profile expectations cover native and qualified
+  runtimes for devices and supported types; forward and reversed inventory orders run as separate
+  cases.
 - Source inventory tests separate Git collection and fixture isolation (`test_u_inventory.py`) from
   rendered evidence and CLI errors (`test_u_inventory_documents.py`). A unit-only
   `expected_inventory_files` fixture shares immutable committed-file expectations. Tests compare
