@@ -182,6 +182,61 @@ class TestMarkdownSourceSelection:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
+        ('data', 'undecodable'),
+        (
+            pytest.param(b'# External source\n', False, id='readable-source'),
+            pytest.param(b'\xffPRIVATE', True, id='undecodable-source'),
+        ),
+    )
+    def test_discovered_source_symlinks_keep_lexical_policy(
+        self,
+        tmp_path: Path,
+        write_file: FileWriter,
+        symlink: Callable[[Path, Path], None],
+        data: bytes,
+        undecodable: bool,
+    ) -> None:
+        """
+        Preserve source-symlink inspection separately from target confinement.
+
+        Parameters
+        ----------
+        tmp_path : pathlib.Path
+            Fixture owner containing the consumer and its external source.
+        write_file : FileWriter
+            Writer creating the caller-owned external source file.
+        symlink : collections.abc.Callable[[Path, Path], None]
+            Platform-aware link creator for the lexical Markdown source.
+        data : bytes
+            Valid Markdown or invalid UTF-8 whose decoding error propagates.
+        undecodable : bool
+            Whether reading the selected source must raise UnicodeDecodeError.
+
+        Notes
+        -----
+        The public validator confines resolved link destinations. Source
+        discovery intentionally retains lexical matches and may read a source
+        symlink outside the root; this is not a filesystem sandbox.
+        """
+        root = tmp_path / 'consumer'
+        root.mkdir()
+        target = write_file('outside/source.md', '')
+        target.write_bytes(data)
+        source = root / 'source.md'
+        symlink(source, target)
+        before = snapshot_files(tmp_path)
+        with patch.object(Path, 'open', autospec=True, side_effect=Path.open) as opened:
+            if undecodable:
+                with pytest.raises(UnicodeDecodeError):
+                    validate(root)
+            else:
+                assert validate(root) == []
+        assert {call.args[0] for call in opened.call_args_list} == {source}
+        assert source.is_symlink()
+        assert source.resolve() == target
+        assert snapshot_files(tmp_path) == before
+
+    @pytest.mark.parametrize(
         'name',
         ['docs/building.md', 'docs/build-guide/README.md', 'node_modules-guide.md'],
     )
