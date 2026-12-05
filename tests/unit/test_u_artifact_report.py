@@ -1,11 +1,13 @@
 """
 :mod:`tests.unit.test_u_artifact_report` module.
 
-Validate captured signing claims, strict plist inputs, and narrow policy overrides.
+Validate captured signing claims, strict plist inputs, and narrow policy
+overrides.
 """
 
 import plistlib
 from copy import deepcopy
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -13,46 +15,113 @@ from typing import Any
 import pytest
 
 from popo.artifact_report import CONTAINERS, compose
-from popo.config.release_contracts import load_release_config
+from popo.config.release_contracts import ReleaseContractConfig, load_release_config
+from tests.support.files import snapshot_files
 from tests.support.release_contracts import artifact
 
-# SECTION: CONSTANTS
+# SECTION: DATA CLASSES
 
 
-PLIST_FORMAT_XML = getattr(
-    plistlib,
-    'FMT_XML',
-    getattr(getattr(plistlib, 'PlistFormat', object()), 'XML', None),
-)
-PLIST_FORMAT_BINARY = getattr(
-    plistlib,
-    'FMT_BINARY',
-    getattr(getattr(plistlib, 'PlistFormat', object()), 'BINARY', None),
-)
+@dataclass(frozen=True, slots=True)
+class CapturedReport:
+    """
+    Retain captured inputs and policy while checking composition is read-only.
+
+    Attributes
+    ----------
+    root : pathlib.Path
+        Explicit directory containing synthetic captured files.
+    config : ReleaseContractConfig
+        Fresh consumer policy; tests may adapt rules before composition.
+    """
+
+    root: Path
+    config: ReleaseContractConfig
+
+    def __call__(
+        self,
+        *,
+        info: str = 'Info.plist',
+        entitlements: str = 'entitlements.plist',
+        signature_details: str = 'signature.txt',
+        variant: str = 'local',
+        signature_verified: bool = True,
+        bundle_id: str | None = None,
+        team: str | None = None,
+        cloud_container: str | None = None,
+    ) -> dict[str, Any]:
+        """
+        Compose synthetic captured inputs through actual configured policy.
+
+        Parameters
+        ----------
+        info, entitlements, signature_details : str, optional
+            Explicit relative filenames for supplied plist and detail inputs.
+        variant : str, optional
+            Configured candidate variant, local by default.
+        signature_verified : bool, optional
+            Synthetic caller verification claim, never inferred from logs.
+        bundle_id, team, cloud_container : str or None, optional
+            Explicit in-memory identity overrides; None retains policy rules.
+
+        Returns
+        -------
+        dict[str, Any]
+            Validated supplied claims, without independent verification.
+
+        Raises
+        ------
+        OSError, ValueError, TypeError, KeyError, RecursionError, OverflowError
+            Composition fails; original exceptions propagate unchanged.
+        AssertionError
+            Composition changes consumer files or the configured policy.
+        """
+        rules_before = deepcopy(self.config.rules)
+        files_before = snapshot_files(self.root.parent)
+        try:
+            return compose(
+                self.config,
+                self.root,
+                info=info,
+                entitlements=entitlements,
+                signature_details=signature_details,
+                variant=variant,
+                signature_verified=signature_verified,
+                bundle_id=bundle_id,
+                team=team,
+                cloud_container=cloud_container,
+            )
+        finally:
+            assert self.config.rules == rules_before
+            assert snapshot_files(self.root.parent) == files_before
 
 
 # !SECTION
 
 
-# SECTION: HELPERS
+# SECTION: FIXTURES
 
 
-def report(
-    root: Path,
-    **overrides: Any,
-) -> dict[str, Any]:
-    """Compose synthetic captured inputs through actual configured policy."""
-    return compose(
-        load_release_config(root.parent, 'apple-artifact'),
-        root,
-        info=overrides.get('info', 'Info.plist'),
-        entitlements=overrides.get('entitlements', 'entitlements.plist'),
-        signature_details=overrides.get('signature_details', 'signature.txt'),
-        variant=overrides.get('variant', 'local'),
-        signature_verified=overrides.get('signature_verified', True),
-        bundle_id=overrides.get('bundle_id'),
-        team=overrides.get('team'),
-        cloud_container=overrides.get('cloud_container'),
+@pytest.fixture(name='report')
+def report_fixture(
+    artifact_inputs: Path,
+) -> CapturedReport:
+    """
+    Load one fresh policy for the scenario's captured report composer.
+
+    Parameters
+    ----------
+    artifact_inputs : pathlib.Path
+        Synthetic capture directory beneath an isolated consumer repository.
+
+    Returns
+    -------
+    CapturedReport
+        Callable retaining independent policy and explicit captured inputs.
+    """
+    return CapturedReport(
+        artifact_inputs,
+        load_release_config(artifact_inputs.parent, 'apple-artifact'),
     )
 
 
@@ -68,6 +137,7 @@ class TestArtifactReport:
     def test_duplicate_plist_keys(
         self,
         artifact_inputs: Path,
+        report: CapturedReport,
     ) -> None:
         """Reject duplicate dictionary members, including nested entries."""
         path = artifact_inputs / 'entitlements.plist'
@@ -76,12 +146,13 @@ class TestArtifactReport:
             b'<key>x</key><false/></dict></dict></plist>',
         )
         with pytest.raises(ValueError, match='duplicate plist key'):
-            report(artifact_inputs)
+            report()
 
     @pytest.mark.parametrize('expansion', ('escaped-string', 'shared-subtrees'))
     def test_expanded_report_is_bounded(
         self,
         artifact_inputs: Path,
+        report: CapturedReport,
         expansion: str,
     ) -> None:
         """
@@ -96,12 +167,12 @@ class TestArtifactReport:
         path.write_bytes(
             plistlib.dumps(
                 artifact()['info'] | {'Extra': value},
-                fmt=PLIST_FORMAT_BINARY,
+                fmt=plistlib.FMT_BINARY,
             ),
         )
         assert path.stat().st_size < 8 * 1024 * 1024
         with pytest.raises(ValueError, match='report exceeds'):
-            report(artifact_inputs)
+            report()
 
     @pytest.mark.parametrize(
         'fault',
@@ -110,6 +181,7 @@ class TestArtifactReport:
     def test_invalid_captured_files(
         self,
         artifact_inputs: Path,
+        report: CapturedReport,
         fault: str,
     ) -> None:
         """Bound and confine files and reject malformed/non-object metadata."""
@@ -129,54 +201,76 @@ class TestArtifactReport:
         else:
             path.write_bytes(plistlib.dumps([]))
         with pytest.raises((OSError, ValueError, TypeError)):
-            report(artifact_inputs)
+            report()
 
     @pytest.mark.parametrize(
-        'values',
+        ('values', 'message'),
         (
-            {'signature_verified': False},
-            {'signature_verified': 1},
-            {'variant': 'unknown'},
-            {'bundle_id': ''},
-            {'bundle_id': 'PRIVATE;command'},
-            {'team': 'invalid'},
-            {'cloud_container': 'invalid'},
-            {'cloud_container': 'iCloud.example.app'},
-            {'info': '../Info.plist'},
+            *(
+                (
+                    {'signature_verified': value},
+                    'report requires successful non-ad-hoc signature verification',
+                )
+                for value in (False, 1, None, 'true')
+            ),
+            ({'variant': 'unknown'}, 'unknown variant'),
+            ({'bundle_id': ''}, 'invalid bundle identifier override'),
+            ({'bundle_id': 'PRIVATE;command'}, 'invalid bundle identifier override'),
+            ({'team': 'invalid'}, 'invalid signing team override'),
+            ({'cloud_container': 'invalid'}, 'invalid container override'),
+            (
+                {'cloud_container': 'iCloud.example.app'},
+                'container override needs declared variant rule',
+            ),
+            (
+                {'info': '../Info.plist'},
+                'Apple input: requires a confined literal path',
+            ),
         ),
     )
     def test_invalid_requests(
         self,
-        artifact_inputs: Path,
+        report: CapturedReport,
         values: dict[str, Any],
+        message: str,
     ) -> None:
         """
         Never replace missing verification or configured rules with defaults.
         """
-        with pytest.raises((OSError, ValueError, TypeError)):
-            report(artifact_inputs, **values)
+        with pytest.raises(ValueError) as raised:
+            report(**values)
+        assert str(raised.value) == message
 
     @pytest.mark.parametrize(
-        'details',
+        ('details', 'message'),
         (
-            '',
-            'TeamIdentifier=PRIVATE\n',
-            'TeamIdentifier=ABCDEFGHIJ\nTeamIdentifier=ABCDEFGHIJ\n',
-            'TeamIdentifier=ABCDEFGHIJ\nSignature=adhoc\n',
-            'TeamIdentifier=ZYXWV98765\n',
+            ('', 'signature details require one signing team'),
+            ('TeamIdentifier=PRIVATE\n', 'report requires a valid signing team'),
+            (
+                'TeamIdentifier=ABCDEFGHIJ\nTeamIdentifier=ABCDEFGHIJ\n',
+                'signature details require one signing team',
+            ),
+            (
+                'TeamIdentifier=ABCDEFGHIJ\nSignature=adhoc\n',
+                'report requires successful non-ad-hoc signature verification',
+            ),
+            ('TeamIdentifier=ZYXWV98765\n', 'signing team differs'),
         ),
     )
     def test_invalid_signature_details(
         self,
         artifact_inputs: Path,
+        report: CapturedReport,
         details: str,
+        message: str,
     ) -> None:
         """
         Reject absent, ambiguous, ad-hoc, and unexpected signing observations.
         """
-        (artifact_inputs / 'signature.txt').write_text(details)
-        with pytest.raises(ValueError):
-            report(artifact_inputs)
+        (artifact_inputs / 'signature.txt').write_text(details, encoding='utf-8')
+        with pytest.raises(ValueError) as raised:
+            report()
+        assert str(raised.value) == message
 
     @pytest.mark.parametrize(
         'value',
@@ -185,6 +279,7 @@ class TestArtifactReport:
     def test_non_json_plist_values(
         self,
         artifact_inputs: Path,
+        report: CapturedReport,
         value: Any,
     ) -> None:
         """
@@ -193,21 +288,21 @@ class TestArtifactReport:
         metadata = artifact()['info'] | {'Extra': value}
         (artifact_inputs / 'Info.plist').write_bytes(plistlib.dumps(metadata))
         with pytest.raises((ValueError, TypeError)):
-            report(artifact_inputs)
+            report()
 
     def test_overrides_preserve_policy(
         self,
         artifact_inputs: Path,
+        report: CapturedReport,
     ) -> None:
         """
         Apply explicit identities only in memory without weakening other
         fields.
         """
-        config = load_release_config(artifact_inputs.parent, 'apple-artifact')
+        config = report.config
         config.rules['profiles'][1]['entitlements']['contains'][CONTAINERS] = [
             'iCloud.old.app',
         ]
-        before = deepcopy(config.rules)
         metadata = artifact()['info'] | {
             'CFBundleIdentifier': 'com.example.other',
             'StorageMode': 'cloud',
@@ -216,68 +311,100 @@ class TestArtifactReport:
         (artifact_inputs / 'Info.plist').write_bytes(plistlib.dumps(metadata))
         (artifact_inputs / 'entitlements.plist').write_bytes(plistlib.dumps(grants))
         (artifact_inputs / 'signature.txt').write_text('TeamIdentifier=ZYXWV98765\n')
-        result = compose(
-            config,
-            artifact_inputs,
-            info='Info.plist',
-            entitlements='entitlements.plist',
-            signature_details='signature.txt',
+        result = report(
             variant='cloud',
-            signature_verified=True,
             bundle_id='com.example.other',
             team='ZYXWV98765',
             cloud_container='iCloud.example.other',
         )
-        assert result['signature']['teamIdentifier'] == 'ZYXWV98765'
-        assert config.rules == before
-        assert result['info'] == metadata
+        assert result == {
+            'schemaVersion': 1,
+            'variant': 'cloud',
+            'signature': {
+                'verified': True,
+                'adhoc': False,
+                'teamIdentifier': 'ZYXWV98765',
+            },
+            'info': metadata,
+            'entitlements': grants,
+        }
 
-    @pytest.mark.parametrize('fault', ('undeclared-bundle', 'scalar-container'))
+    @pytest.mark.parametrize(
+        ('fault', 'bundle_id', 'cloud_container', 'message'),
+        (
+            (
+                'undeclared-bundle',
+                'com.example.other',
+                None,
+                'bundle override needs declared rule',
+            ),
+            (
+                'scalar-container',
+                None,
+                'iCloud.example.other',
+                'container override requires a declared string array',
+            ),
+        ),
+    )
     def test_overrides_require_compatible_rules(
         self,
-        artifact_inputs: Path,
+        report: CapturedReport,
         fault: str,
+        bundle_id: str | None,
+        cloud_container: str | None,
+        message: str,
     ) -> None:
         """
         Do not invent bundle rules or silently change container value types.
         """
-        config = load_release_config(artifact_inputs.parent, 'apple-artifact')
-        options: dict[str, str] = {}
+        config = report.config
         if fault == 'undeclared-bundle':
             config.rules['info'].pop('expected')
-            options['bundle_id'] = 'com.example.other'
         else:
             config.rules['profiles'][0]['entitlements']['expected'][CONTAINERS] = (
                 'scalar'
             )
-            options['cloud_container'] = 'iCloud.example.other'
-        before = deepcopy(config.rules)
-        with pytest.raises(ValueError, match='declared'):
-            compose(
-                config,
-                artifact_inputs,
-                info='Info.plist',
-                entitlements='entitlements.plist',
-                signature_details='signature.txt',
-                variant='local',
-                signature_verified=True,
-                **options,
-            )
-        assert config.rules == before
+        with pytest.raises(ValueError) as raised:
+            report(bundle_id=bundle_id, cloud_container=cloud_container)
+        assert str(raised.value) == message
 
-    @pytest.mark.parametrize('format', (PLIST_FORMAT_XML, PLIST_FORMAT_BINARY))
+    @pytest.mark.parametrize(
+        'plist_format',
+        (
+            pytest.param(plistlib.FMT_XML, id='xml'),
+            pytest.param(plistlib.FMT_BINARY, id='binary'),
+        ),
+    )
+    @pytest.mark.parametrize(
+        'details',
+        (
+            'TeamIdentifier=ABCDEFGHIJ\n',
+            'TeamIdentifier=ABCDEFGHIJ',
+            'Captured detail\nTeamIdentifier=ABCDEFGHIJ\nAdditional observation\n',
+        ),
+    )
     def test_plist_formats(
         self,
         artifact_inputs: Path,
-        format: plistlib.PlistFormat,
+        report: CapturedReport,
+        plist_format: plistlib.PlistFormat,
+        details: str,
     ) -> None:
-        """Preserve typed fields across both native plist encodings."""
+        """
+        Preserve typed fields across both native plist encodings.
+
+        Notes
+        -----
+        The explicit synthetic caller claim permits success; unrelated detail
+        lines and the presence of a final newline do not verify signatures.
+        """
+        (artifact_inputs / 'signature.txt').write_text(details, encoding='utf-8')
         for name in ('Info.plist', 'entitlements.plist'):
             path = artifact_inputs / name
             path.write_bytes(
-                plistlib.dumps(plistlib.loads(path.read_bytes()), fmt=format),
+                plistlib.dumps(plistlib.loads(path.read_bytes()), fmt=plist_format),
             )
-        assert report(artifact_inputs) == artifact()
+        assert report() == artifact()
 
 
 # !SECTION
