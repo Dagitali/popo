@@ -195,9 +195,12 @@ Within `tests/unit/`:
 - `test_u_parser.py` covers construction-time root capture and isolated repeatable argument defaults
   through the existing parser factory, without running checks.
 - `test_u_makefile.py` covers target/command contracts; `test_u_makefile_environment.py` covers
-  interpreter selection and safe environment management. Their unit-only `make` fixture supplies a
+  interpreter selection and safe environment management.  Their unit-only `make` fixture supplies a
   frozen callable `MakeRunner` from `support/make.py`, with current-environment sanitization and
-  bounded subprocess execution for every call.
+  bounded subprocess execution for every call.  Interpreter stubs use independent fixture paths, and
+  installation dry runs compare complete managed-interpreter commands for explicit POSIX and Windows
+  layouts.  Rejected environment reuse preserves existing directories, files, symlinks, and target
+  bytes; these cases never install tools or replace the checkout's environment.
 - Artifact composition tests (`test_u_artifact_report.py`) share a frozen callable `CapturedReport`
   retaining fresh policy and typed request defaults.  Each call checks policy and consumer bytes on
   success or failure.  Request, signing, and override rejection cases require exact owned
