@@ -36,45 +36,48 @@ top-level directory.
 
 Within `tests/unit/`:
 
-- `checks/` mirrors `popo.checks`; larger checker suites may span focused test modules. Automation
+- `checks/` mirrors `popo.checks`; larger checker suites may span focused test modules.  Automation
   discovery remains in `test_u_automation.py`; action contracts and shared-target snapshots,
   template metadata/boundaries, and reusable-workflow inputs have separate
   `test_u_automation_actions.py`, `test_u_automation_templates.py`, and
-  `test_u_automation_workflows.py` suites. File-policy coverage separates required files and
-  inspection failures (`test_u_files.py`), header syntax/rules (`test_u_file_headers.py`), and
-  Git/filesystem discovery (`test_u_header_discovery.py`). Python and Swift source suites use
-  `test_u_python_source.py` and `test_u_swift_source.py`; Python callable-documentation and
-  definition-time scope cases live in `test_u_python_documentation.py`. Python rule tests assert
-  complete relative diagnostics, and native-parameter tests retain all node identities and AST
-  locations without mutation; `test_u_python_signatures.py` checks native receiver/argument groups
-  without AST mutation; `test_u_source_parity.py` covers shared limits, guide checks, option names,
-  diagnostics, and evaluation order; `test_u_source_collectors.py` isolates native collector
-  conventions and syntax differences; `test_u_source_contracts.py` covers callable requirements and
-  physical parameter spans; `test_u_source_inputs.py` covers shared discovery/reads, lazy inspector
-  consumption, and unchanged exception propagation before or after partial output;
-  `test_u_source_guides.py` covers exact guide entries. Their language cases share the fixture in
-  `tests/support/source_checks.py`. Its frozen `SourceCase` class names the domain, filename,
-  validator, and native collector instead of relying on positional tuple unpacking. Shared
-  collection tests use its typed `SourceFacts[DeclarationRecord]` return contract; native-only
-  observations stay in concrete collector tests. Shared policy cases assert complete diagnostics and
-  unchanged consumer bytes. `test_u_documentation_parity.py` covers comparable NumPy/DocC evidence
-  and intentional markup differences; `test_u_documentation_evaluation.py` covers evaluation,
-  dialect mapping, and reader contracts; `test_u_documentation_numpy.py` covers NumPy section
-  selection/offsets. These suites share a unit-only `documentation_case` fixture with a frozen
-  `DocumentationCase` containing named markup, policy-domain, and interpreter fields.
+  `test_u_automation_workflows.py` suites.  File-policy coverage separates required files and
+  inspection failures (`test_u_files.py`), header syntax/rules (`test_u_file_headers.py`), source
+  inspection/containment (`test_u_header_inputs.py`), and Git/filesystem discovery
+  (`test_u_header_discovery.py`).  Header input cases preserve consumer bytes and reject escaping
+  links before reading or applying exceptions.  Existing and dangling targets stay within their own
+  pytest fixture directory; malformed headers require complete owned diagnostics.  Python and Swift
+  source suites use `test_u_python_source.py` and `test_u_swift_source.py`; Python
+  callable-documentation and definition-time scope cases live in `test_u_python_documentation.py`.
+  Python rule tests assert complete relative diagnostics, and native-parameter tests retain all node
+  identities and AST locations without mutation; `test_u_python_signatures.py` checks native
+  receiver/argument groups without AST mutation; `test_u_source_parity.py` covers shared limits,
+  guide checks, option names, diagnostics, and evaluation order; `test_u_source_collectors.py`
+  isolates native collector conventions and syntax differences; `test_u_source_contracts.py` covers
+  callable requirements and physical parameter spans; `test_u_source_inputs.py` covers shared
+  discovery/reads, lazy inspector consumption, and unchanged exception propagation before or after
+  partial output; `test_u_source_guides.py` covers exact guide entries.  Their language cases share
+  the fixture in `tests/support/source_checks.py`.  Its frozen `SourceCase` class names the domain,
+  filename, validator, and native collector instead of relying on positional tuple unpacking.
+  Shared collection tests use its typed `SourceFacts[DeclarationRecord]` return contract;
+  native-only observations stay in concrete collector tests.  Shared policy cases assert complete
+  diagnostics and unchanged consumer bytes.  `test_u_documentation_parity.py` covers comparable
+  NumPy/DocC evidence and intentional markup differences; `test_u_documentation_evaluation.py`
+  covers evaluation, dialect mapping, and reader contracts; `test_u_documentation_numpy.py` covers
+  NumPy section selection/offsets.  These suites share a unit-only `documentation_case` fixture with
+  a frozen `DocumentationCase` containing named markup, policy-domain, and interpreter fields.
   `test_u_logs.py` covers log diagnostics, artifact roots, exact root selection under resolution
   failures, and unchanged undecodable inputs under both repository and explicit log roots.
   `test_u_test_results.py` verifies result schemas, thresholds, and unchanged native mappings;
   `test_u_test_result_inputs.py` covers pre-discovery failures, default/explicit roots, and
-  single-summary reads that leave siblings untouched. They share the unit-only
-  `passing_result_summary` and `native_result_config` fixtures. Escaping-report fixtures stay within
-  their own pytest directory and must be rejected before reading. `test_u_changelog.py` covers
-  calendar boundaries, first-matching-heading semantics and version validation before filesystem
-  inspection. `test_u_github_adapter.py` uses a fresh mocked process runner to verify complete GET
-  commands, sanitized responses and pagination failures without network access. Hosted audits
-  separate observations (`test_u_hosted.py`), evidence parsing and boundaries
+  single-summary reads that leave siblings untouched.  They share the unit-only
+  `passing_result_summary` and `native_result_config` fixtures.  Escaping-report fixtures stay
+  within their own pytest directory and must be rejected before reading.  `test_u_changelog.py`
+  covers calendar boundaries, first-matching-heading semantics and version validation before
+  filesystem inspection.  `test_u_github_adapter.py` uses a fresh mocked process runner to verify
+  complete GET commands, sanitized responses and pagination failures without network access.  Hosted
+  audits separate observations (`test_u_hosted.py`), evidence parsing and boundaries
   (`test_u_hosted_evidence.py`), and repository-scoped approvals/expiry
-  (`test_u_hosted_exceptions.py`). Observation and evidence suites share the duplicate-checking
+  (`test_u_hosted_exceptions.py`).  Observation and evidence suites share the duplicate-checking
   status helper in `support/hosted.py`.
 - `config/` covers `popo.config`: project loading and shared loader contracts in
   `test_u_project.py`, dependency-layout priority and derived Python defaults in
