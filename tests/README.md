@@ -409,6 +409,11 @@ self-inspecting profile commands. In-process and installed tests give each combi
 consumer. `support/files.py` provides recursive byte snapshots, including nested files, for
 read-only comparisons; these snapshots do not record empty directories or file metadata.
 
+Linked-heading tests (`test_u_docs_linked_headings.py`) share the UTF-8 fixture writer, compare
+exact owned diagnostics, and preserve all consumer bytes.  Their visible-text matrix includes
+emphasis, inline code, titled links, image labels, and document-local references; parser reuse
+remains isolated between documents in either inspection order.
+
 Markdown destination tests live in `unit/checks/test_u_docs.py`; heading collisions, explicit
 anchors and per-run target caching live in `test_u_docs_anchors.py`. Non-Markdown fragment cases
 verify that only the source Markdown is opened, with binary and UTF-8 target bytes preserved. Source
