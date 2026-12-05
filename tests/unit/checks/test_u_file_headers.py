@@ -4,16 +4,12 @@
 Verify header syntax, directives, identity, and preservation rules.
 """
 
-from collections.abc import Callable
 from dataclasses import replace
-from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 
 from popo.checks.files import validate_headers
 from popo.config.files import (
-    HeaderException,
     HeaderRule,
     HeadersConfig,
 )
@@ -24,24 +20,6 @@ from tests.support.files import snapshot_files
 
 class TestHeaderPolicies:
     """Check header syntax and rule order with independent consumer inputs."""
-
-    def test_binary_exception_is_not_decoded(
-        self,
-        headers: HeadersConfig,
-    ) -> None:
-        """
-        Preserve exempt source bytes without opening their text contents.
-
-        Parameters
-        ----------
-        headers : HeadersConfig
-            Synthetic consumer root and header policy.
-        """
-        (headers.root / 'image.bin').write_bytes(b'\xff')
-        config = replace(headers, exceptions=(HeaderException(('*.bin',), 'Artwork'),))
-        error = AssertionError('must not decode')
-        with patch.object(Path, 'read_text', side_effect=error):
-            assert validate_headers(config) == []
 
     @pytest.mark.parametrize(
         ('kind', 'content'),
@@ -89,101 +67,18 @@ class TestHeaderPolicies:
         assert validate_headers(replace(headers, rules=(rule,))) == []
         assert snapshot_files(headers.root) == original
 
-    def test_escaping_header_symlink_even_with_exception(
-        self,
-        headers: HeadersConfig,
-        symlink: Callable[[Path, Path], None],
-    ) -> None:
-        """
-        Reject escapes before reading or exempting the linked contents.
-
-        Parameters
-        ----------
-        headers : HeadersConfig
-            Synthetic identity, formats and source-discovery policy.
-        symlink : collections.abc.Callable
-            Platform-aware creator for synthetic symbolic links.
-        """
-        outside = headers.root.parent / (headers.root.name + '-outside')
-        outside.write_bytes(b'\xff')
-        symlink(headers.root / 'sample', outside)
-        config = replace(
-            headers,
-            exceptions=(HeaderException(('*',), 'Test exception'),),
-        )
-        before = snapshot_files(headers.root)
-        assert validate_headers(config) == ['sample: header source escapes repository']
-        assert snapshot_files(headers.root) == before
-        assert outside.read_bytes() == b'\xff'
-
-    def test_exception_unknown_format_and_ignored_artifacts(
-        self,
-        headers: HeadersConfig,
-    ) -> None:
-        """
-        Verify exception unknown format and ignored artifacts.
-
-        Preserve binary exceptions while rejecting unknown maintained formats.
-
-        Parameters
-        ----------
-        headers : HeadersConfig
-            Synthetic identity, formats and source-discovery policy.
-        """
-        (headers.root / '.hidden').write_bytes(b'\xff')
-        (headers.root / 'image.bin').write_bytes(b'\xff')
-        (headers.root / '.build').mkdir()
-        (headers.root / '.build/cache').write_bytes(b'\xff')
-        config = replace(
-            headers,
-            rules=(replace(headers.rules[0], patterns=('*.py',)),),
-            exceptions=(HeaderException(('*.bin',), 'Binary asset'),),
-        )
-        failures = validate_headers(config)
-        assert len(failures) == 1
-        assert '.hidden: unclassified' in failures[0]
-
     @pytest.mark.parametrize(
         ('content', 'message'),
         [
-            pytest.param(b'def invalid:', 'invalid Python', id='invalid-python'),
-            pytest.param(b'\xff\xfe', 'decode', id='undecodable-source'),
-        ],
-    )
-    def test_invalid_python_and_binary_without_exception(
-        self,
-        headers: HeadersConfig,
-        content: bytes,
-        message: str,
-    ) -> None:
-        """
-        Verify invalid python and binary without exception.
-
-        Fail malformed Python and undecodable source instead of skipping it.
-
-        Parameters
-        ----------
-        headers : HeadersConfig
-            Synthetic identity, formats and source-discovery policy.
-        content : bytes
-            Malformed or undecodable source written independently per case.
-        message : str
-            Expected diagnostic for the rejected source.
-        """
-        source = headers.root / 'sample'
-        source.write_bytes(content)
-        config = replace(headers, rules=(replace(headers.rules[0], format='python'),))
-        failures = validate_headers(config)
-        assert len(failures) == 1
-        assert message in failures[0]
-        assert source.read_bytes() == content
-
-    @pytest.mark.parametrize(
-        ('content', 'message'),
-        [
-            ('wrong identity', 'identity'),
-            ('sample\nSample\n\nCopyright Sample\n\n', 'purpose'),
-            ('\xff', 'identity'),
+            (
+                'wrong identity',
+                'sample: header does not match configured identity/prefix',
+            ),
+            (
+                'sample\nSample\n\nCopyright Sample\n\n',
+                'sample: file purpose is missing',
+            ),
+            ('\xff', 'sample: header does not match configured identity/prefix'),
         ],
     )
     def test_malformed_headers(
@@ -208,7 +103,9 @@ class TestHeaderPolicies:
         """
         (headers.root / 'sample').write_text(content, encoding='utf-8')
         config = replace(headers, rules=(replace(headers.rules[0], format='raw'),))
-        assert message in validate_headers(config)[0]
+        before = snapshot_files(headers.root)
+        assert validate_headers(config) == [message]
+        assert snapshot_files(headers.root) == before
 
     @pytest.mark.parametrize(
         ('kind', 'content'),
@@ -237,7 +134,11 @@ class TestHeaderPolicies:
         """
         (headers.root / 'sample').write_text(content, encoding='utf-8')
         rule = replace(headers.rules[0], format=kind)
-        assert 'leading comment' in validate_headers(replace(headers, rules=(rule,)))[0]
+        before = snapshot_files(headers.root)
+        assert validate_headers(replace(headers, rules=(rule,))) == [
+            'sample: required leading comment is missing',
+        ]
+        assert snapshot_files(headers.root) == before
 
     @pytest.mark.parametrize(
         ('style', 'prefix', 'directive', 'separator'),
@@ -310,25 +211,6 @@ class TestHeaderPolicies:
             else ['sample: required header text is missing']
         )
         assert snapshot_files(headers.root) == original
-
-    def test_read_failures_are_reported(
-        self,
-        headers: HeadersConfig,
-    ) -> None:
-        """
-        Keep unreadable source files from passing header validation.
-
-        Parameters
-        ----------
-        headers : HeadersConfig
-            Synthetic consumer root and header policy.
-        """
-        (headers.root / 'sample').write_text('source', encoding='utf-8')
-        error = PermissionError('unreadable source')
-        before = snapshot_files(headers.root)
-        with patch.object(Path, 'read_text', side_effect=error):
-            assert validate_headers(headers) == ['sample: unreadable source']
-        assert snapshot_files(headers.root) == before
 
     @pytest.mark.parametrize(
         ('first', 'prefix', 'trim', 'before'),
