@@ -423,8 +423,9 @@ templates and create only the selected symlink.  Explicit external Markdown dest
 unopened when the source set is fixed, with consumer bytes and link identity preserved.  Separate
 discovery cases retain lexical source-symlink reads and propagate invalid UTF-8 errors, preserving
 the documented distinction between source selection and link-target confinement.  Reference/image
-cases live in `test_u_docs_references.py`, where wrapped, titled and spaced destinations share one
-matrix and symlink cases verify unread external targets.  Fence/comment/anchor syntax lives in
+cases live in `test_u_docs_references.py`, where wrapped, titled and spaced destinations cross
+unused standalone definitions with explicit full link/image references.  Symlink cases verify unread
+existing and dangling external targets.  Fence/comment/anchor syntax lives in
 `test_u_docs_syntax.py`; cases cover backtick/tilde fences with HTML id/name anchors, preserved
 physical diagnostic lines, and unchanged input bytes.  Discovery cases use an independent expected
 exclusion list and assert traversed directory scopes, so implementation edits cannot silently remove
