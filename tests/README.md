@@ -141,6 +141,12 @@ Within `tests/unit/`:
   temporary source views and cleanup (`checks/test_u_actionlint_view.py`), and dependency/source
   collection (`checks/test_u_actionlint_collection.py`). Mirror assertions require a mocked tool
   invocation, compare complete normalized bytes, and verify cleanup without installing actionlint.
+- Apple CI suites separate complete resolved documents (`checks/test_u_apple_ci.py`), captured
+  inputs and declaration diagnostics (`checks/test_u_apple_ci_inputs.py`), and configuration loading
+  (`config/test_u_apple_ci.py`).  Independent output models cover ordinary, expanded, and reduced
+  coverage without inferring group size.  Configuration cases exercise both policy sources; rejected
+  files retain their bytes and exact redacted diagnostics.  Rule snapshots remain unchanged during
+  resolution, and optional-row acceptance is separate from invalid cases.
 - Apple native contracts separate configured input boundaries (`checks/test_u_apple_contracts.py`),
   project graphs/schemes/test plans (`checks/test_u_apple_project.py`), and source/app resources
   (`checks/test_u_apple_resources.py`). Symlink cases use the shared platform-aware creator so
