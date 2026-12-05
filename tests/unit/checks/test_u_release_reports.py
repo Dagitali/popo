@@ -4,13 +4,80 @@
 Test supplied Apple artifact-report structure and consumer policy rules.
 """
 
-from pathlib import Path
+import tomllib
+from copy import deepcopy
+from dataclasses import dataclass
+from typing import Any
 
 import pytest
 
 from popo.checks import apple_artifact
-from popo.config.release_contracts import load_release_config
-from tests.support.release_contracts import artifact
+from tests.support.release_contracts import POLICY, artifact
+
+# SECTION: DATA CLASSES
+
+
+@dataclass(frozen=True, slots=True)
+class ArtifactReportCase:
+    """
+    Validate supplied claims while protecting both input object graphs.
+
+    Attributes
+    ----------
+    rules : dict[str, Any]
+        Fresh trusted fixture policy, parsed without consumer configuration
+        discovery or schema validation; those have separate test suites.
+    """
+
+    rules: dict[str, Any]
+
+    def __call__(self, report: object, variant: str | None = None) -> None:
+        """
+        Check one report and preserve inputs even when validation fails.
+
+        Parameters
+        ----------
+        report : object
+            Supplied report, including deliberately malformed JSON values.
+        variant : str or None, optional
+            Explicit expected profile variant, if selected by the caller.
+
+        Raises
+        ------
+        ValueError, TypeError, KeyError, RecursionError
+            The report or its required claims violate the contract.
+        AssertionError
+            Validation changed the report or consumer rules.
+        """
+        original_report, original_rules = deepcopy((report, self.rules))
+        try:
+            apple_artifact.validate_report(report, self.rules, variant)
+        finally:
+            assert report == original_report
+            assert self.rules == original_rules
+
+
+# !SECTION
+
+
+# SECTION: FIXTURES
+
+
+@pytest.fixture(name='artifact_case')
+def artifact_case_fixture() -> ArtifactReportCase:
+    """
+    Return independent in-memory rules for report validation.
+
+    Returns
+    -------
+    ArtifactReportCase
+        Read-only validation guard with freshly parsed trusted policy data.
+    """
+    return ArtifactReportCase(tomllib.loads(POLICY)['tool']['popo']['apple-artifact'])
+
+
+# !SECTION
+
 
 # SECTION: TESTS
 
@@ -20,61 +87,93 @@ class TestReleaseReports:
 
     def test_absent_optional_team_and_present_false_debug_flag(
         self,
-        release_consumer: Path,
+        artifact_case: ArtifactReportCase,
     ) -> None:
         """
         Allow any valid team when unpinned and explicit Boolean false flags.
 
         Parameters
         ----------
-        release_consumer : pathlib.Path
-            Committed synthetic source tree with explicit evidence policy and
-            independent JSON reports.
+        artifact_case : ArtifactReportCase
+            Independent in-memory rules and input-preservation assertions.
         """
-        config = load_release_config(release_consumer, 'apple-artifact')
-        del config.rules['team']
+        del artifact_case.rules['team']
         report = artifact()
         report['signature']['teamIdentifier'] = 'ZYXWVUTSRQ'
         report['entitlements']['get-task-allow'] = False
-        apple_artifact.validate_report(report, config.rules)
+        artifact_case(report)
 
     @pytest.mark.parametrize(
-        'section,key,value',
-        (
-            ('signature', 'verified', False),
-            ('signature', 'verified', 1),
-            ('signature', 'adhoc', True),
-            ('signature', 'adhoc', 0),
-            ('signature', 'teamIdentifier', 'bad'),
-            ('signature', 'teamIdentifier', 'ZYXWVUTSRQ'),
-            ('info', 'CFBundleIdentifier', 'private-value'),
-            ('info', 'CFBundleSupportedPlatforms', ['iPhoneSimulator']),
-            ('info', 'CFBundleSupportedPlatforms', ['MacOSX', 'iPhoneOS']),
-            ('info', 'LSMinimumSystemVersion', '27.1'),
-            ('info', 'StorageMode', 'cloud'),
-            ('entitlements', 'app-sandbox', 1),
-            ('entitlements', 'app-sandbox', False),
-            ('entitlements', 'get-task-allow', True),
-            ('entitlements', 'get-task-allow', 'true'),
-            ('entitlements', 'get-task-allow', 1),
-            ('entitlements', 'cloud-services', []),
+        'section,key,value,message',
+        tuple(
+            (section, key, value, message)
+            for message, cases in (
+                (
+                    'report requires successful non-ad-hoc signature verification',
+                    (
+                        ('signature', 'verified', False),
+                        ('signature', 'verified', 1),
+                        ('signature', 'adhoc', True),
+                        ('signature', 'adhoc', 0),
+                    ),
+                ),
+                (
+                    'report requires a valid signing team',
+                    (('signature', 'teamIdentifier', 'bad'),),
+                ),
+                (
+                    'signing team differs',
+                    (('signature', 'teamIdentifier', 'ZYXWVUTSRQ'),),
+                ),
+                (
+                    'unsupported platform/variant profile',
+                    (('info', 'CFBundleSupportedPlatforms', ['iPhoneSimulator']),),
+                ),
+                (
+                    'report requires one platform',
+                    (('info', 'CFBundleSupportedPlatforms', ['MacOSX', 'iPhoneOS']),),
+                ),
+                (
+                    'required metadata or entitlement differs',
+                    (
+                        ('info', 'CFBundleIdentifier', 'private-value'),
+                        ('info', 'LSMinimumSystemVersion', '27.1'),
+                        ('info', 'StorageMode', 'cloud'),
+                        ('entitlements', 'app-sandbox', 1),
+                        ('entitlements', 'app-sandbox', False),
+                    ),
+                ),
+                (
+                    'disallowed metadata or entitlement value',
+                    (
+                        ('entitlements', 'get-task-allow', True),
+                        ('entitlements', 'get-task-allow', 'true'),
+                        ('entitlements', 'get-task-allow', 1),
+                    ),
+                ),
+                (
+                    'forbidden metadata or entitlement is present',
+                    (('entitlements', 'cloud-services', []),),
+                ),
+            )
+            for section, key, value in cases
         ),
     )
     def test_artifact_report_contracts(
         self,
-        release_consumer: Path,
+        artifact_case: ArtifactReportCase,
         section: str,
         key: str,
         value: object,
+        message: str,
     ) -> None:
         """
         Reject wrong metadata, profiles, teams, and debug entitlement types.
 
         Parameters
         ----------
-        release_consumer : pathlib.Path
-            Committed synthetic source tree with explicit evidence policy and
-            independent JSON reports.
+        artifact_case : ArtifactReportCase
+            Independent in-memory rules and input-preservation assertions.
         section : str
             Supplied report section containing the field under test.
         key : str
@@ -82,17 +181,19 @@ class TestReleaseReports:
         value : object
             Case-specific replacement retaining its native type for contract
             validation.
+        message : str
+            Exact owned diagnostic, without exposing supplied field values.
         """
-        config = load_release_config(release_consumer, 'apple-artifact')
         report = artifact()
         report[section][key] = value
-        with pytest.raises(ValueError):
-            apple_artifact.validate_report(report, config.rules)
+        with pytest.raises(ValueError) as raised:
+            artifact_case(report)
+        assert str(raised.value) == message
 
     @pytest.mark.parametrize('value', (None, [], 1, 'CloudKit', ['Other'], [1]))
     def test_cloud_membership(
         self,
-        release_consumer: Path,
+        artifact_case: ArtifactReportCase,
         value: object,
     ) -> None:
         """
@@ -100,21 +201,42 @@ class TestReleaseReports:
 
         Parameters
         ----------
-        release_consumer : pathlib.Path
-            Committed synthetic source tree with explicit evidence policy and
-            independent JSON reports.
+        artifact_case : ArtifactReportCase
+            Independent in-memory rules and input-preservation assertions.
         value : object
             Case-specific replacement retaining its native type for contract
             validation.
         """
-        config = load_release_config(release_consumer, 'apple-artifact')
         report = artifact()
         report['variant'] = report['info']['StorageMode'] = 'cloud'
         report['entitlements']['cloud-services'] = value
-        with pytest.raises(ValueError):
-            apple_artifact.validate_report(report, config.rules, 'cloud')
-        report['entitlements']['cloud-services'] = ['CloudKit']
-        apple_artifact.validate_report(report, config.rules, 'cloud')
+        with pytest.raises(ValueError) as raised:
+            artifact_case(report, 'cloud')
+        assert str(raised.value) == 'required entitlement array members are missing'
+
+    @pytest.mark.parametrize(
+        'services',
+        (['CloudKit'], ['Other', 'CloudKit'], ['CloudKit', 'CloudKit']),
+    )
+    def test_cloud_membership_accepts_string_arrays(
+        self,
+        artifact_case: ArtifactReportCase,
+        services: list[str],
+    ) -> None:
+        """
+        Accept required members with extra strings or duplicate entries.
+
+        Parameters
+        ----------
+        artifact_case : ArtifactReportCase
+            Independent in-memory rules and input-preservation assertions.
+        services : list[str]
+            Entitlement array containing every required cloud service.
+        """
+        report = artifact()
+        report['variant'] = report['info']['StorageMode'] = 'cloud'
+        report['entitlements']['cloud-services'] = services
+        artifact_case(report, 'cloud')
 
     @pytest.mark.parametrize('value', (None, [], True, 2))
     @pytest.mark.parametrize(
@@ -130,7 +252,7 @@ class TestReleaseReports:
     )
     def test_malformed_report_sections(
         self,
-        release_consumer: Path,
+        artifact_case: ArtifactReportCase,
         value: object,
         field: str | None,
         message: str,
@@ -140,9 +262,8 @@ class TestReleaseReports:
 
         Parameters
         ----------
-        release_consumer : pathlib.Path
-            Committed synthetic source tree with explicit evidence policy and
-            independent JSON reports.
+        artifact_case : ArtifactReportCase
+            Independent in-memory rules and input-preservation assertions.
         value : object
             Case-specific replacement retaining its native type for contract
             validation.
@@ -153,14 +274,14 @@ class TestReleaseReports:
             Exact expected owned diagnostic, distinct from private input
             contents.
         """
-        config = load_release_config(release_consumer, 'apple-artifact')
         if field is None:
             report = value
         else:
             report = artifact()
             report[field] = value
-        with pytest.raises(ValueError, match=f'^{message}$'):
-            apple_artifact.validate_report(report, config.rules)
+        with pytest.raises(ValueError) as raised:
+            artifact_case(report)
+        assert str(raised.value) == message
 
 
 # !SECTION
