@@ -9,6 +9,8 @@ import os
 import shutil
 import subprocess
 import sys
+from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -16,6 +18,108 @@ import pytest
 from tests.support.files import snapshot_files
 from tests.support.inventory import git
 from tests.support.workflows import WorkflowLoader
+
+# SECTION: DATA CLASSES
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowGuard:
+    """
+    Retain a workflow loader and temporary root for bounded Python guards.
+
+    Attributes
+    ----------
+    workflow : WorkflowLoader
+        Loader preserving checkout workflow scalars as strings.
+    root : pathlib.Path
+        Disposable working directory; each call checks its bytes are unchanged.
+    """
+
+    workflow: WorkflowLoader
+    root: Path
+
+    def __call__(
+        self,
+        job: str,
+        environment: Mapping[str, str],
+    ) -> subprocess.CompletedProcess[str]:
+        """
+        Execute exactly one extracted Python step in an isolated local fixture.
+
+        Parameters
+        ----------
+        job : str
+            Trusted job identifier in the checkout's pr.yml workflow.
+        environment : Mapping[str, str]
+            Explicit scenario variables overlaid on the current environment.
+
+        Returns
+        -------
+        subprocess.CompletedProcess[str]
+            Exit status and captured UTF-8 text, including rejected scenarios.
+
+        Raises
+        ------
+        AssertionError
+            The job lacks one Python step or execution changes fixture bytes.
+        OSError, UnicodeError, subprocess.TimeoutExpired
+            Startup, decoding, or the ten-second execution deadline fails.
+        KeyError, yaml.YAMLError
+            Workflow structure or YAML is invalid.
+        """
+        steps = [
+            step
+            for step in self.workflow('pr.yml')['jobs'][job]['steps']
+            if 'run' in step
+        ]
+        assert len(steps) == 1, f'{job}: expected one Python guard'
+        step = steps[0]
+        assert step.get('shell') == 'python', f'{job}: expected a Python shell'
+        before = snapshot_files(self.root)
+        try:
+            return subprocess.run(
+                [sys.executable, '-c', step['run']],
+                cwd=self.root,
+                env=os.environ | dict(environment),
+                capture_output=True,
+                encoding='utf-8',
+                timeout=10,
+            )
+        finally:
+            assert snapshot_files(self.root) == before
+
+
+# !SECTION
+
+
+# SECTION: FIXTURES
+
+
+@pytest.fixture(name='guard')
+def guard_fixture(
+    workflow: WorkflowLoader,
+    tmp_path: Path,
+) -> WorkflowGuard:
+    """
+    Bind fresh workflow reads to the requesting test's temporary repository.
+
+    Parameters
+    ----------
+    workflow : WorkflowLoader
+        Loader preserving checkout workflow scalars as strings.
+    tmp_path : pathlib.Path
+        Disposable root for read-only Python guard execution.
+
+    Returns
+    -------
+    WorkflowGuard
+        Callable running local scripts without hosted jobs or publication.
+    """
+    return WorkflowGuard(workflow, tmp_path)
+
+
+# !SECTION
+
 
 # SECTION: TESTS
 
@@ -57,6 +161,37 @@ class TestWorkflowGuards:
                 False,
             ),
             ({'main': {'head_pattern': 'release/.*'}}, '', '', 'merge_group', True),
+            (None, 'topic', 'owner/project', 'pull_request', False),
+            (
+                {'': {'head_pattern': '.*'}},
+                'topic',
+                'owner/project',
+                'pull_request',
+                False,
+            ),
+            ({'main': []}, 'topic', 'owner/project', 'pull_request', False),
+            ({'main': {}}, 'topic', 'owner/project', 'pull_request', False),
+            (
+                {'main': {'head_pattern': 1}},
+                'topic',
+                'owner/project',
+                'pull_request',
+                False,
+            ),
+            (
+                {'main': {'head_pattern': 'release/.*'}},
+                'release/1.0.0',
+                'fork/project',
+                'pull_request',
+                True,
+            ),
+            (
+                {'main': {'head_pattern': 'release/.*', 'same_repository': False}},
+                'release/1.0.0',
+                'fork/project',
+                'pull_request',
+                True,
+            ),
             ([], 'topic', 'owner/project', 'pull_request', False),
             (
                 {'main': {'head_pattern': '['}},
@@ -83,8 +218,7 @@ class TestWorkflowGuards:
     )
     def test_pr_routing(
         self,
-        workflow: WorkflowLoader,
-        tmp_path: Path,
+        guard: WorkflowGuard,
         rules: object,
         head: str,
         repository: str,
@@ -96,10 +230,9 @@ class TestWorkflowGuards:
 
         Parameters
         ----------
-        workflow : WorkflowLoader
-            Loader preserving checkout workflow scalars as strings.
-        tmp_path : pathlib.Path
-            Disposable working directory for the extracted routing script.
+        guard : WorkflowGuard
+            Bounded runner with a string-valued workflow loader and disposable
+            working directory for the extracted routing script.
         rules : object
             Routing-policy object serialized into the workflow script
             environment.
@@ -114,8 +247,7 @@ class TestWorkflowGuards:
         success : bool
             Whether the routing guard should exit successfully.
         """
-        script = workflow('pr.yml')['jobs']['guard']['steps'][0]['run']
-        environment = os.environ | {
+        environment = {
             'RULES': json.dumps(rules),
             'BASE_REF': 'main',
             'HEAD_REF': head,
@@ -123,15 +255,7 @@ class TestWorkflowGuards:
             'REPOSITORY': 'owner/project',
             'EVENT_NAME': event,
         }
-        before = snapshot_files(tmp_path)
-        result = subprocess.run(
-            [sys.executable, '-c', script],
-            cwd=tmp_path,
-            env=environment,
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
+        result = guard('guard', environment)
         assert result.returncode == (0 if success else 1), result.stderr
         if success:
             assert result.stderr == ''
@@ -143,7 +267,6 @@ class TestWorkflowGuards:
         else:
             assert result.stdout == ''
             assert result.stderr
-        assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
         ('case', 'event', 'head', 'success'),
@@ -168,7 +291,7 @@ class TestWorkflowGuards:
     )
     def test_release_records(
         self,
-        workflow: WorkflowLoader,
+        guard: WorkflowGuard,
         tmp_path: Path,
         case: str,
         event: str,
@@ -180,8 +303,9 @@ class TestWorkflowGuards:
 
         Parameters
         ----------
-        workflow : WorkflowLoader
-            Loader preserving checkout workflow scalars as strings.
+        guard : WorkflowGuard
+            Bounded runner loading workflow scalars as strings and preserving
+            all consumer fixture bytes after execution.
         tmp_path : pathlib.Path
             Temporary directory for isolated test inputs.
         case : str
@@ -193,7 +317,6 @@ class TestWorkflowGuards:
         success : bool
             Expected gate success for the supplied fixture.
         """
-        job = workflow('pr.yml')['jobs']['release-records']
         date = '2026-02-30' if case == 'invalid-date' else '2026-10-01'
         changelog = f'## Unreleased\n\n## [1.2.3] - {date}\n'
         if case == 'empty-changelog':
@@ -206,14 +329,9 @@ class TestWorkflowGuards:
         if case != 'missing':
             heading = 'other' if case == 'wrong-heading' else 'Popo v1.2.3'
             (directory / 'v1.2.3.md').write_text(f'# {heading}\n', encoding='utf-8')
-        before = snapshot_files(tmp_path)
-        result = subprocess.run(
-            [sys.executable, '-c', job['steps'][1]['run']],
-            cwd=tmp_path,
-            env=os.environ | {'EVENT_NAME': event, 'HEAD_REF': head},
-            capture_output=True,
-            text=True,
-            timeout=10,
+        result = guard(
+            'release-records',
+            {'EVENT_NAME': event, 'HEAD_REF': head},
         )
         assert result.returncode == (0 if success else 1), result.stderr
         if success:
@@ -222,7 +340,6 @@ class TestWorkflowGuards:
         else:
             assert result.stdout == ''
             assert result.stderr
-        assert snapshot_files(tmp_path) == before
 
     @pytest.mark.skipif(
         shutil.which('bash') is None or shutil.which('git') is None,
@@ -288,13 +405,14 @@ class TestWorkflowGuards:
             )
         before_refs = git(tmp_path, 'show-ref')
         before_commit = git(tmp_path, 'rev-parse', 'HEAD')
-        script = next(
+        scripts = [
             step['run']
             for step in workflow('cd.yml')['jobs']['build']['steps']
             if step.get('id') == 'tag'
-        )
+        ]
+        assert len(scripts) == 1, 'build: expected one tag guard'
         result = subprocess.run(
-            ['bash', '-c', script],
+            ['bash', '-c', scripts[0]],
             timeout=30,
             cwd=tmp_path,
             capture_output=True,
