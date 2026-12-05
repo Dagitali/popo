@@ -6,11 +6,13 @@ Test dependency metadata, missing inputs, and ordered parser failures.
 
 import re
 from pathlib import Path
+from unittest.mock import call, patch
 
 import pytest
 
 from popo.checks.dependencies import validate
 from popo.config import DependencyConfig, DependencyMode
+from tests.support.dependencies import DependencyWriter
 from tests.support.files import FileWriter, snapshot_files
 
 # SECTION: TESTS
@@ -42,14 +44,17 @@ class TestDependencyInputs:
         mode : DependencyMode
             Dependency comparison policy selected for the scenario.
         """
-        metadata = write_file('pyproject.toml', '[project]\ndependencies = []')
-        requirements = write_file(
-            'requirements.txt',
+        config = DependencyWriter(write_file)(
+            '[project]\ndependencies = []',
             '# heading\n-r other.txt # include\n',
+            mode,
         )
-        assert validate(DependencyConfig(metadata, requirements, mode)) == [
-            f"{requirements}:2: installer directives are not supported: '-r other.txt'",
+        before = snapshot_files(config.metadata.parent)
+        assert validate(config) == [
+            f'{config.requirements}:2: installer directives are not supported: '
+            "'-r other.txt'",
         ]
+        assert snapshot_files(config.metadata.parent) == before
 
     @pytest.mark.parametrize(
         ('content', 'message'),
@@ -80,9 +85,9 @@ class TestDependencyInputs:
         mode : DependencyMode
             Dependency comparison policy selected for the scenario.
         """
-        config = DependencyConfig(
-            write_file('pyproject.toml', content),
-            write_file('requirements.txt', ''),
+        config = DependencyWriter(write_file)(
+            content,
+            '',
             mode,
         )
         before = snapshot_files(config.metadata.parent)
@@ -114,13 +119,16 @@ class TestDependencyInputs:
         mode : DependencyMode
             Dependency comparison mode selected for the scenario.
         """
-        metadata = write_file('pyproject.toml', f'project = {project}')
-        requirements = write_file('requirements.txt', '')
-        before = snapshot_files(metadata.parent)
-        assert validate(DependencyConfig(metadata, requirements, mode)) == [
-            f'{metadata}: project must be a TOML table',
+        config = DependencyWriter(write_file)(
+            f'project = {project}',
+            '',
+            mode,
+        )
+        before = snapshot_files(config.metadata.parent)
+        assert validate(config) == [
+            f'{config.metadata}: project must be a TOML table',
         ]
-        assert snapshot_files(metadata.parent) == before
+        assert snapshot_files(config.metadata.parent) == before
 
     @pytest.mark.parametrize('structural', [False, True])
     def test_metadata_failures_preserve_validation_order(
@@ -141,33 +149,45 @@ class TestDependencyInputs:
         structural : bool
             Whether the scenario uses structural declaration syntax.
         """
-        metadata = write_file(
-            'pyproject.toml',
+        config = DependencyWriter(write_file)(
             '[project]\ndependencies = '
             + ('42' if structural else '["not a requirement"]'),
+            '-r other.txt\ninvalid???',
+            mode,
         )
-        requirements = write_file('requirements.txt', '-r other.txt\ninvalid???')
-        before = snapshot_files(metadata.parent)
-        failures = validate(DependencyConfig(metadata, requirements, mode))
+        before = snapshot_files(config.metadata.parent)
+        with patch.object(
+            Path,
+            'read_text',
+            autospec=True,
+            side_effect=Path.read_text,
+        ) as read:
+            failures = validate(config)
+        expected_reads = [call(config.metadata, encoding='utf-8')]
+        if not structural:
+            expected_reads.append(call(config.requirements, encoding='utf-8'))
+        assert read.call_args_list == expected_reads
         if structural:
             assert failures == [
-                f'{metadata}: project.dependencies must be a string array',
+                f'{config.metadata}: project.dependencies must be a string array',
             ]
         else:
             patterns = [
-                re.escape(f"{metadata}: invalid requirement 'not a requirement': ")
+                re.escape(
+                    f"{config.metadata}: invalid requirement 'not a requirement': ",
+                )
                 + r'[\s\S]+',
                 re.escape(
-                    f'{requirements}:1: installer directives are not supported: '
+                    f'{config.requirements}:1: installer directives are not supported: '
                     "'-r other.txt'",
                 ),
-                re.escape(f"{requirements}: invalid requirement 'invalid???': ")
+                re.escape(f"{config.requirements}: invalid requirement 'invalid???': ")
                 + r'[\s\S]+',
             ]
             assert len(failures) == len(patterns)
             for pattern, failure in zip(patterns, failures, strict=True):
                 assert re.fullmatch(pattern, failure)
-        assert snapshot_files(metadata.parent) == before
+        assert snapshot_files(config.metadata.parent) == before
 
     @pytest.mark.parametrize(
         'missing',
@@ -207,11 +227,17 @@ class TestDependencyInputs:
             if path.name not in missing:
                 path.write_bytes(b'\xffPRIVATE input')
         before = snapshot_files(tmp_path)
-        assert validate(DependencyConfig(*paths, mode)) == [
-            f'dependency-policy file does not exist: {path}'
-            for path in paths
-            if path.name in missing
-        ]
+        with patch.object(
+            Path,
+            'read_text',
+            side_effect=AssertionError('must not read'),
+        ) as read:
+            assert validate(DependencyConfig(*paths, mode)) == [
+                f'dependency-policy file does not exist: {path}'
+                for path in paths
+                if path.name in missing
+            ]
+        read.assert_not_called()
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize('filename', ['pyproject.toml', 'requirements.txt'])
@@ -233,13 +259,16 @@ class TestDependencyInputs:
         filename : str
             Existing metadata or requirements file given invalid UTF-8 bytes.
         """
-        metadata = write_file('pyproject.toml', '[project]\ndependencies = []')
-        requirements = write_file('requirements.txt', '')
-        (metadata.parent / filename).write_bytes(b'\xffPRIVATE input')
-        before = snapshot_files(metadata.parent)
+        config = DependencyWriter(write_file)(
+            '[project]\ndependencies = []',
+            '',
+            mode,
+        )
+        (config.metadata.parent / filename).write_bytes(b'\xffPRIVATE input')
+        before = snapshot_files(config.metadata.parent)
         with pytest.raises(UnicodeDecodeError):
-            validate(DependencyConfig(metadata, requirements, mode))
-        assert snapshot_files(metadata.parent) == before
+            validate(config)
+        assert snapshot_files(config.metadata.parent) == before
 
 
 # !SECTION

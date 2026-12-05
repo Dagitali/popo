@@ -10,7 +10,8 @@ import re
 import pytest
 
 from popo.checks.dependencies import validate
-from popo.config import DependencyConfig, DependencyMode
+from popo.config import DependencyMode
+from tests.support.dependencies import DependencyWriter
 from tests.support.files import FileWriter, snapshot_files
 
 # SECTION: TESTS
@@ -164,24 +165,24 @@ class TestDependencyPolicy:
             Complete diagnostic template; ``None`` selects a successful case.
             ``<detail>`` permits upstream parser wording after the label.
         """
-        metadata = write_file(
-            'pyproject.toml',
+        config = DependencyWriter(write_file)(
             f'[project]\ndependencies = [{dependencies}]',
+            constraints,
+            mode,
         )
-        requirements = write_file('requirements.txt', constraints)
-        before = snapshot_files(metadata.parent)
-        failures = validate(DependencyConfig(metadata, requirements, mode))
+        before = snapshot_files(config.metadata.parent)
+        failures = validate(config)
         if message is None:
             assert failures == []
         else:
             assert len(failures) == 1
-            expected = message.replace('<metadata>', str(metadata)).replace(
+            expected = message.replace('<metadata>', str(config.metadata)).replace(
                 '<requirements>',
-                str(requirements),
+                str(config.requirements),
             )
             pattern = re.escape(expected).replace('<detail>', r'[\s\S]+')
             assert re.fullmatch(pattern, failures[0])
-        assert snapshot_files(metadata.parent) == before
+        assert snapshot_files(config.metadata.parent) == before
 
     @pytest.mark.parametrize(
         'names',
@@ -197,6 +198,7 @@ class TestDependencyPolicy:
                     '[feature]>=1,<2',
                     '>=1,<2; python_version < "3.15"',
                     ' @ https://example.com/demo.whl#sha256=abc123',
+                    ' @ https://example.com/🚀.whl#sha256=abc123',
                 )
             ),
             pytest.param(
@@ -234,14 +236,14 @@ class TestDependencyPolicy:
         """
         expected = names[0] + declaration_suffix
         actual = names[1] + constraint_suffix
-        metadata = write_file(
-            'pyproject.toml',
-            f'[project]\ndependencies = [{json.dumps(expected)}]',
+        config = DependencyWriter(write_file)(
+            f'[project]\ndependencies = [{json.dumps(expected, ensure_ascii=False)}]',
+            actual,
+            'exact',
         )
-        requirements = write_file('requirements.txt', actual)
-        before = snapshot_files(metadata.parent)
-        assert validate(DependencyConfig(metadata, requirements, 'exact')) == []
-        assert snapshot_files(metadata.parent) == before
+        before = snapshot_files(config.metadata.parent)
+        assert validate(config) == []
+        assert snapshot_files(config.metadata.parent) == before
 
     @pytest.mark.parametrize('mode', ['exact', 'minimum-constraints'])
     @pytest.mark.parametrize(
@@ -268,15 +270,14 @@ class TestDependencyPolicy:
             Dependency comparison policy selected for the scenario.
         """
         declaration = 'demo==1' if mode == 'exact' else 'demo>=1,<2'
-        metadata = write_file(
-            'pyproject.toml',
+        config = DependencyWriter(write_file)(
             f'[project]\ndependencies = ["{declaration}"]',
-        )
-        requirements = write_file(
-            'requirements.txt',
             f'  # heading\n\ndemo==1{suffix}\n',
+            mode,
         )
-        assert validate(DependencyConfig(metadata, requirements, mode)) == []
+        before = snapshot_files(config.metadata.parent)
+        assert validate(config) == []
+        assert snapshot_files(config.metadata.parent) == before
 
     @pytest.mark.parametrize(
         'suffix',
@@ -302,18 +303,18 @@ class TestDependencyPolicy:
         suffix : str
             Suffix appended to the version or syntax input.
         """
-        metadata = write_file(
-            'pyproject.toml',
+        config = DependencyWriter(write_file)(
             '[project]\ndependencies = ["Demo_Pkg==1"]',
+            'demo-pkg' + suffix,
+            'exact',
         )
-        requirements = write_file('requirements.txt', 'demo-pkg' + suffix)
         expected = {'demo-pkg': 'demo-pkg==1'}
         actual = {'demo-pkg': 'demo-pkg' + suffix}
-        before = snapshot_files(metadata.parent)
-        assert validate(DependencyConfig(metadata, requirements, 'exact')) == [
-            f'{requirements}: expected {expected!r}; received {actual!r}',
+        before = snapshot_files(config.metadata.parent)
+        assert validate(config) == [
+            f'{config.requirements}: expected {expected!r}; received {actual!r}',
         ]
-        assert snapshot_files(metadata.parent) == before
+        assert snapshot_files(config.metadata.parent) == before
 
 
 # !SECTION
