@@ -166,9 +166,13 @@ Within `tests/unit/`:
   per-layer findings, with exact redacted decoding diagnostics and unchanged source bytes.
 - Dependency checker suites separate normalized comparisons (`checks/test_u_dependencies.py`) from
   malformed/missing inputs and diagnostic ordering (`checks/test_u_dependency_inputs.py`).
-  Comparison modes use direct parameterization. Tests assert complete Popo-owned diagnostics and
+  Comparison modes use direct parameterization.  Tests assert complete Popo-owned diagnostics and
   source paths while allowing upstream parser detail wording; rejected and undecodable inputs retain
-  their bytes, and comparison cases use descriptive IDs.
+  their bytes, and comparison cases use descriptive IDs.  Shared `DependencyWriter` instances write
+  raw metadata and requirements without loading, parsing, or resolving declarations.  Exact
+  read-call assertions preserve metadata validation order, and missing-input cases prohibit reads of
+  an existing partner.  UTF-8 URL cases retain non-BMP characters instead of emitting invalid TOML
+  surrogate escapes.
 - Simulator tests separate runtime/device selection (`test_u_simulators.py`) from JSON and inventory
   rejection (`test_u_simulator_inputs.py`).  Profile loading and standalone precedence live in
   `config/test_u_apple_simulators.py`: both policy sources compare complete models, retain literal
