@@ -171,11 +171,14 @@ Within `tests/unit/`:
   carry explicit expected diagnostics; symlink cases cover dangling and existing external targets
   without changing their bytes.
 - Workflow tests separate document permissions/publication contracts (`test_u_workflows.py`) from
-  locally executed guards (`test_u_workflow_guards.py`). The unit-only `workflow` fixture supplies a
-  frozen callable `WorkflowLoader` from `support/workflows.py`; each call reads fresh string-valued
-  YAML. Tag fixtures reuse isolated Git setup without templates, then verify emitted tag identity,
-  detached checkout, and unchanged refs. Python guard cases preserve fixture bytes; these tests
-  never dispatch hosted workflows or publish releases.
+  locally executed guards (`test_u_workflow_guards.py`).  The unit-only `workflow` fixture supplies
+  a frozen callable `WorkflowLoader` from `support/workflows.py`; each call reads fresh
+  string-valued YAML.  Tag fixtures reuse isolated Git setup without templates, then verify emitted
+  tag identity, detached checkout, and unchanged refs.  Python cases share a local frozen callable
+  `WorkflowGuard` that selects exactly one script, bounds execution, and checks fixture bytes on
+  success or failure.  Tag-script selection also requires one matching step.  Routing cases
+  distinguish malformed rules from optional same-repository restrictions; these tests never dispatch
+  hosted workflows or publish releases.
 - Coverage suites separate aggregation, selection, rendering, and native duplicate contracts
   (`checks/test_u_coverage.py`) from malformed exports, reader failures, and invalid options
   (`checks/test_u_coverage_inputs.py`). Explicit adapter cases preserve LLVM additive metrics and
