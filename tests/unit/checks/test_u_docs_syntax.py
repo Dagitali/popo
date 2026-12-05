@@ -12,6 +12,20 @@ from popo.checks import docs
 from popo.checks.docs import validate
 from tests.support.files import FileWriter, snapshot_files
 
+# SECTION: CONSTANTS
+
+
+EXPLICIT_ANCHOR_TEMPLATES = (
+    pytest.param('<a id="{name}"></a>', id='id-double-quotes'),
+    pytest.param("<a id='{name}'></a>", id='id-single-quotes'),
+    pytest.param('<a name="{name}"></a>', id='name-double-quotes'),
+    pytest.param("<a name='{name}'></a>", id='name-single-quotes'),
+)
+
+
+# !SECTION
+
+
 # SECTION: TESTS
 
 
@@ -22,10 +36,7 @@ class TestMarkdownSyntax:
     Cover explicit anchors, code fences, inline code and comment boundaries.
     """
 
-    @pytest.mark.parametrize(
-        'anchor',
-        ['<a id="legacy"></a>', "<a name='legacy'></a>"],
-    )
+    @pytest.mark.parametrize('anchor', EXPLICIT_ANCHOR_TEMPLATES)
     def test_explicit_anchors(
         self,
         tmp_path: Path,
@@ -46,15 +57,16 @@ class TestMarkdownSyntax:
             UTF-8 writer creating parent directories in ``tmp_path``.
         anchor : str
             Explicit HTML anchor declaration tested against matching local
-            links.
+            links. The template's {name} placeholder receives the case's ID.
         """
-        write_file('README.md', f'{anchor}\n[Old](#legacy)\n[old]: #legacy\n')
+        declaration = anchor.format(name='legacy')
+        write_file('README.md', f'{declaration}\n[Old](#legacy)\n[old]: #legacy\n')
         before = snapshot_files(tmp_path)
         assert validate(tmp_path) == []
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize('fence', ('```', '~~~'))
-    @pytest.mark.parametrize('anchor', ('<a id="hidden"></a>', "<a name='hidden'></a>"))
+    @pytest.mark.parametrize('anchor', EXPLICIT_ANCHOR_TEMPLATES)
     def test_fenced_explicit_anchors_are_not_targets(
         self,
         tmp_path: Path,
@@ -75,19 +87,38 @@ class TestMarkdownSyntax:
             Matching backtick or tilde delimiters enclosing the example.
         anchor : str
             HTML id/name declaration that must remain inactive inside code.
+            The template placeholder {name} receives the hidden anchor ID.
         """
         readme = write_file(
             'README.md',
-            f'{fence}html\n{anchor}\n{fence}\n[x]: #hidden\n',
+            f'{fence}html\n{anchor.format(name='hidden')}\n{fence}\n[x]: #hidden\n',
         )
         before = snapshot_files(tmp_path)
         assert validate(tmp_path) == [f'{readme}:4: anchor does not exist: #hidden']
         assert snapshot_files(tmp_path) == before
 
+    @pytest.mark.parametrize(
+        'content',
+        (
+            pytest.param(
+                '````markdown\n~~~\n```\n# Hidden\n# Public\n````\n# Public\n',
+                id='backtick-mismatches',
+            ),
+            pytest.param(
+                '~~~~markdown\n```\n~~~\n# Hidden\n# Public\n~~~~\n# Public\n',
+                id='tilde-mismatches',
+            ),
+            pytest.param(
+                '~~~html\n# Hidden\n# Public\n~~~~  \n# Public\n',
+                id='longer-closing-fence',
+            ),
+        ),
+    )
     def test_fenced_headings_do_not_create_or_number_anchors(
         self,
         tmp_path: Path,
         write_file: FileWriter,
+        content: str,
     ) -> None:
         """
         Use the same fence rules for link scanning and heading discovery.
@@ -98,6 +129,8 @@ class TestMarkdownSyntax:
             Temporary directory for isolated test inputs.
         write_file : FileWriter
             UTF-8 writer creating parent directories in ``tmp_path``.
+        content : str
+            Hidden/Public headings inside a fence, then an active Public one.
         """
         readme = write_file(
             'README.md',
@@ -105,7 +138,7 @@ class TestMarkdownSyntax:
         )
         guide = write_file(
             'guide.md',
-            '````markdown\n~~~\n```\n# Hidden\n# Public\n````\n# Public\n',
+            content,
         )
         before = snapshot_files(tmp_path)
         assert docs._anchors(guide) == {'public'}
@@ -152,28 +185,53 @@ class TestMarkdownSyntax:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        'block',
+        ('block', 'line'),
         [
-            '```markdown\n[Example](missing.md)\n```',
-            '~~~markdown\n[Example](missing.md)\n~~~',
-            '```markdown\n[example]: missing.md\n```',
-            '```\n~~~\n[Example](missing.md)\n```',
-            '````\n```\n[Example](missing.md)\n````',
-            '```\n```python\n[Example](missing.md)\n```',
-            '   ```markdown\n[Example](missing.md)\n  ````  ',
-            '```html\n<!-- literal comment opener\n```',
-            '`<!--` is a literal comment opener.',
-        ],
-        ids=[
-            'backticks',
-            'tildes',
-            'reference-definition',
-            'mixed',
-            'shorter',
-            'info-string',
-            'indented',
-            'fenced-comment-delimiter',
-            'inline-comment-delimiter',
+            pytest.param(
+                '```markdown\n[Example](missing.md)\n```',
+                4,
+                id='backticks',
+            ),
+            pytest.param(
+                '~~~markdown\n[Example](missing.md)\n~~~',
+                4,
+                id='tildes',
+            ),
+            pytest.param(
+                '```markdown\n[example]: missing.md\n```',
+                4,
+                id='reference-definition',
+            ),
+            pytest.param(
+                '```\n~~~\n[Example](missing.md)\n```',
+                5,
+                id='mixed',
+            ),
+            pytest.param(
+                '````\n```\n[Example](missing.md)\n````',
+                5,
+                id='shorter',
+            ),
+            pytest.param(
+                '```\n```python\n[Example](missing.md)\n```',
+                5,
+                id='info-string',
+            ),
+            pytest.param(
+                '   ```markdown\n[Example](missing.md)\n  ````  ',
+                4,
+                id='indented',
+            ),
+            pytest.param(
+                '```html\n<!-- literal comment opener\n```',
+                4,
+                id='fenced-comment-delimiter',
+            ),
+            pytest.param(
+                '`<!--` is a literal comment opener.',
+                2,
+                id='inline-comment-delimiter',
+            ),
         ],
     )
     def test_skips_code_examples_and_preserves_line_numbers(
@@ -181,6 +239,7 @@ class TestMarkdownSyntax:
         tmp_path: Path,
         write_file: FileWriter,
         block: str,
+        line: int,
     ) -> None:
         """
         Only a matching, sufficiently long closing fence ends an example.
@@ -197,16 +256,20 @@ class TestMarkdownSyntax:
         block : str
             Fenced code, reference definition or literal comment delimiter
             inserted before an active broken link.
+        line : int
+            Independent one-based physical position of the active broken link.
         """
         readme = write_file('README.md', f'{block}\n[Real](missing.md)\n')
-        line = len(block.splitlines()) + 1
         before = snapshot_files(tmp_path)
         assert validate(tmp_path) == [
             f'{readme}:{line}: local target does not exist: missing.md',
         ]
         assert snapshot_files(tmp_path) == before
 
-    @pytest.mark.parametrize('fence', ['```', '~~~'])
+    @pytest.mark.parametrize(
+        'fence',
+        ['```', '~~~', '```markdown', '~~~html', '````', '~~~~'],
+    )
     def test_unclosed_fence_extends_to_end_of_file(
         self,
         tmp_path: Path,
