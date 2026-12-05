@@ -43,7 +43,8 @@ class TestUpstreamSources:
         scenario: str,
     ) -> None:
         """
-        Compare upstream bytes at a declared commit without fetching or checkout.
+        Compare upstream bytes at a declared commit without fetching or
+        checkout.
 
         Parameters
         ----------
@@ -62,6 +63,33 @@ class TestUpstreamSources:
         }
 
         def git(*arguments: str) -> str:
+            """
+            Run bounded Git setup only within the synthetic upstream
+            repository.
+
+            Parameters
+            ----------
+            *arguments : str
+                Explicit fixture setup commands, never production
+                repository commands.
+
+            Returns
+            -------
+            str
+                Decoded standard output with surrounding whitespace removed.
+
+            Raises
+            ------
+            OSError, UnicodeError, subprocess.SubprocessError
+                Startup, decoding, command failure, or the fifteen-second
+                limit fails.
+
+            Notes
+            -----
+            Fixture identity, disabled signing and hooks, and removal of
+            inherited
+            GIT_ overrides keep setup separate from the checkout under test.
+            """
             return subprocess.check_output(
                 [
                     'git',

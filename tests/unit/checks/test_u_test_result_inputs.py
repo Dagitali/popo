@@ -1,7 +1,8 @@
 """
 :mod:`tests.unit.checks.test_u_test_result_inputs` module.
 
-Exercise confined result selection, explicit overrides, and private diagnostics.
+Exercise confined result selection, explicit overrides, and private
+diagnostics.
 """
 
 import json

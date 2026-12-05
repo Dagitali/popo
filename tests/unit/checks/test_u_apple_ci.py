@@ -31,7 +31,21 @@ class TestAppleCI:
         file: str,
         contents: bytes,
     ) -> None:
-        """Bound reads and reject malformed or undecodable inputs."""
+        """
+        Bound reads and reject malformed or undecodable inputs.
+
+        Parameters
+        ----------
+        apple_ci_consumer : pathlib.Path
+            Fresh consumer with explicit Apple CI groups, versions, and
+            confined input files.
+        file : str
+            Root-relative consumer input overwritten or removed for the
+            scenario.
+        contents : bytes
+            Raw replacement input used to exercise parsing, size, or decoding
+            boundaries.
+        """
         (apple_ci_consumer / file).write_bytes(contents)
         assert validate(load_apple_ci_config(apple_ci_consumer))
 
@@ -41,6 +55,12 @@ class TestAppleCI:
     ) -> None:
         """
         Use declaration values without a fixed compiler or runtime policy.
+
+        Parameters
+        ----------
+        apple_ci_consumer : pathlib.Path
+            Fresh consumer with explicit Apple CI groups, versions, and
+            confined input files.
         """
         source = apple_ci_consumer / 'ci.toml'
         source.write_text(source.read_text().replace('26.2', '28.1'))
@@ -72,6 +92,17 @@ class TestAppleCI:
     ) -> None:
         """
         Reject unsafe paths, unknown fields, wrong types, and alias collisions.
+
+        Parameters
+        ----------
+        apple_ci_consumer : pathlib.Path
+            Fresh consumer with explicit Apple CI groups, versions, and
+            confined input files.
+        before : str
+            Original text to locate in consumer policy or declarations before
+            mutation.
+        after : str
+            Replacement declaration text selecting the rejection case.
         """
         source = apple_ci_consumer / 'pyproject.toml'
         source.write_text(source.read_text().replace(before, after))
@@ -115,6 +146,17 @@ class TestAppleCI:
     ) -> None:
         """
         Reject malformed declarations, including inactive expanded coverage.
+
+        Parameters
+        ----------
+        apple_ci_consumer : pathlib.Path
+            Fresh consumer with explicit Apple CI groups, versions, and
+            confined input files.
+        before : str
+            Original text to locate in consumer policy or declarations before
+            mutation.
+        after : str
+            Replacement declaration text selecting the rejection case.
         """
         source = apple_ci_consumer / 'ci.toml'
         source.write_text(source.read_text().replace(before, after))
@@ -131,7 +173,17 @@ class TestAppleCI:
         apple_ci_consumer: Path,
         version: str,
     ) -> None:
-        """Validate compiler declarations before emitting any matrix."""
+        """
+        Validate compiler declarations before emitting any matrix.
+
+        Parameters
+        ----------
+        apple_ci_consumer : pathlib.Path
+            Fresh consumer with explicit Apple CI groups, versions, and
+            confined input files.
+        version : str
+            Swift compiler declaration written to the consumer version file.
+        """
         (apple_ci_consumer / '.swift-version').write_text(version)
         assert validate(load_apple_ci_config(apple_ci_consumer))
 
@@ -143,6 +195,15 @@ class TestAppleCI:
     ) -> None:
         """
         Report missing declaration inputs without throwing or leaking paths.
+
+        Parameters
+        ----------
+        apple_ci_consumer : pathlib.Path
+            Fresh consumer with explicit Apple CI groups, versions, and
+            confined input files.
+        file : str
+            Root-relative consumer input overwritten or removed for the
+            scenario.
         """
         (apple_ci_consumer / file).unlink()
         assert validate(load_apple_ci_config(apple_ci_consumer))
@@ -153,6 +214,12 @@ class TestAppleCI:
     ) -> None:
         """
         Treat aliased releases with an omitted zero patch as the same row.
+
+        Parameters
+        ----------
+        apple_ci_consumer : pathlib.Path
+            Fresh consumer with explicit Apple CI groups, versions, and
+            confined input files.
         """
         source = apple_ci_consumer / 'ci.toml'
         source.write_text(
@@ -172,6 +239,16 @@ class TestAppleCI:
         """
         Preserve order, distinct layouts, independent versions, and input
         bytes.
+
+        Parameters
+        ----------
+        apple_ci_consumer : pathlib.Path
+            Fresh consumer with explicit Apple CI groups, versions, and
+            confined input files.
+        expanded : bool
+            Select configured expanded coverage instead of ordinary coverage.
+        count : int
+            Independent expected number of rows in the resolved verify matrix.
         """
         before = snapshot_files(apple_ci_consumer)
         config = load_apple_ci_config(apple_ci_consumer)
@@ -198,6 +275,12 @@ class TestAppleCI:
     ) -> None:
         """
         Prevent a more permissive group from hiding another group's violations.
+
+        Parameters
+        ----------
+        apple_ci_consumer : pathlib.Path
+            Fresh consumer with explicit Apple CI groups, versions, and
+            confined input files.
         """
         source = apple_ci_consumer / 'pyproject.toml'
         source.write_text(
@@ -212,6 +295,12 @@ class TestAppleCI:
     ) -> None:
         """
         Standalone configuration replaces embedded policy without merging.
+
+        Parameters
+        ----------
+        apple_ci_consumer : pathlib.Path
+            Fresh consumer with explicit Apple CI groups, versions, and
+            confined input files.
         """
         (apple_ci_consumer / 'popo.toml').write_text(
             '[apple-ci-policy]\nunknown = true',
@@ -227,6 +316,18 @@ class TestAppleCI:
     ) -> None:
         """
         Reject symlinked input files even when their targets remain in root.
+
+        Parameters
+        ----------
+        apple_ci_consumer : pathlib.Path
+            Fresh consumer with explicit Apple CI groups, versions, and
+            confined input files.
+        tmp_path : pathlib.Path
+            Per-test temporary directory containing only caller-owned fixture
+            inputs.
+        symlink : collections.abc.Callable[[Path, Path], None]
+            Platform-aware creator for caller-owned fixture paths; unsupported
+            link operations skip.
         """
         source = apple_ci_consumer / 'ci.toml'
         target = tmp_path / 'other.toml'

@@ -22,7 +22,23 @@ def test_installed_apple_ci(
     module: bool,
     command: str,
 ) -> None:
-    """Require packaged resolver modules and redacted failure exit codes."""
+    """
+    Require packaged resolver modules and redacted failure exit codes.
+
+    Parameters
+    ----------
+    installation : Installation
+        Clean wheel/sdist installation runner with isolated imports and
+        installed entry points.
+    apple_ci_consumer : pathlib.Path
+        Fresh consumer with explicit Apple CI groups, versions, and confined
+        input files.
+    module : bool
+        Run through python -m popo when true, otherwise use the installed
+        console script.
+    command : str
+        Public CLI command selected by the scenario.
+    """
     args = [command, '--root', str(apple_ci_consumer)]
     if command == 'check-apple-ci-policy':
         args += ['--format', 'json']

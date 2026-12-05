@@ -788,7 +788,8 @@ def _upstream(
     Parameters
     ----------
     args : argparse.Namespace
-        Consumer root, optional nested operation, and explicit Git-source mappings.
+        Consumer root, optional nested operation, and explicit Git-source
+        mappings.
 
     Returns
     -------

@@ -97,6 +97,17 @@ class TestReleaseConfiguration:
     ) -> None:
         """
         Standalone configuration takes precedence without an implicit merge.
+
+        Parameters
+        ----------
+        release_consumer : pathlib.Path
+            Committed synthetic source tree with explicit evidence policy and
+            independent JSON reports.
+        domain : str
+            Consumer-owned release-evidence or apple-artifact policy domain.
+        text : str
+            Consumer policy text selecting the missing, malformed, or
+            standalone configuration case.
         """
         standalone = release_consumer / 'popo.toml'
         standalone.write_text(text.format(domain=domain), encoding='utf-8')
@@ -111,7 +122,17 @@ class TestReleaseConfiguration:
         release_consumer: Path,
         domain: str,
     ) -> None:
-        """Reject TOML non-finite numbers even inside nested literal rules."""
+        """
+        Reject TOML non-finite numbers even inside nested literal rules.
+
+        Parameters
+        ----------
+        release_consumer : pathlib.Path
+            Committed synthetic source tree with explicit evidence policy and
+            independent JSON reports.
+        domain : str
+            Consumer-owned release-evidence or apple-artifact policy domain.
+        """
         policy = release_consumer / 'pyproject.toml'
         contents = policy.read_text(encoding='utf-8')
         if domain == 'apple-artifact':
@@ -156,6 +177,18 @@ class TestReleaseConfiguration:
         """
         Reject unsafe paths, invalid variant references, and duplicate
         profiles.
+
+        Parameters
+        ----------
+        release_consumer : pathlib.Path
+            Committed synthetic source tree with explicit evidence policy and
+            independent JSON reports.
+        domain : str
+            Consumer-owned release-evidence or apple-artifact policy domain.
+        old : str
+            Original consumer policy text selected for mutation.
+        new : str
+            Replacement policy text exercising strict configuration validation.
         """
         policy = release_consumer / 'pyproject.toml'
         contents = policy.read_text(encoding='utf-8')
@@ -189,6 +222,14 @@ class TestReleaseFingerprint:
     ) -> None:
         """
         Match the original framing for tracked/untracked bytes and deletions.
+
+        Parameters
+        ----------
+        release_consumer : pathlib.Path
+            Committed synthetic source tree with explicit evidence policy and
+            independent JSON reports.
+        change : str
+            Named source-tree change whose fingerprint behavior is checked.
         """
         root = release_consumer
         source = root / 'Sources/input.txt'
@@ -242,6 +283,15 @@ class TestReleaseFingerprint:
     ) -> None:
         """
         Keep raw Git diagnostics and absolute paths out of source reports.
+
+        Parameters
+        ----------
+        release_consumer : pathlib.Path
+            Committed synthetic source tree with explicit evidence policy and
+            independent JSON reports.
+        capsys : pytest.CaptureFixture[str]
+            Capture public standard output and error without changing command
+            behavior.
         """
         (release_consumer / '.git').rename(release_consumer / 'git-metadata')
         assert (
@@ -258,7 +308,18 @@ class TestReleaseFingerprint:
         release_consumer: Path,
         symlink: Callable[[Path, Path], None],
     ) -> None:
-        """Avoid hashing the contents of a linked external source."""
+        """
+        Avoid hashing the contents of a linked external source.
+
+        Parameters
+        ----------
+        release_consumer : pathlib.Path
+            Committed synthetic source tree with explicit evidence policy and
+            independent JSON reports.
+        symlink : collections.abc.Callable[[Path, Path], None]
+            Platform-aware creator for caller-owned fixture paths; unsupported
+            link operations skip.
+        """
         source = release_consumer / 'Sources/input.txt'
         source.unlink()
         symlink(source, release_consumer / 'pyproject.toml')
@@ -279,6 +340,15 @@ class TestReleaseInputs:
     ) -> None:
         """
         An opt-in policy without input paths cannot pass an aggregate check.
+
+        Parameters
+        ----------
+        release_consumer : pathlib.Path
+            Committed synthetic source tree with explicit evidence policy and
+            independent JSON reports.
+        release_input : ReleaseInput
+            Named policy domain, input filename, validator, and independent
+            diagnostic expectations.
         """
         policy = release_consumer / 'pyproject.toml'
         contents = policy.read_text(encoding='utf-8')
@@ -305,7 +375,21 @@ class TestReleaseInputs:
         release_input: ReleaseInput,
         contents: str,
     ) -> None:
-        """Never expose raw malformed payloads through validation findings."""
+        """
+        Never expose raw malformed payloads through validation findings.
+
+        Parameters
+        ----------
+        release_consumer : pathlib.Path
+            Committed synthetic source tree with explicit evidence policy and
+            independent JSON reports.
+        release_input : ReleaseInput
+            Named policy domain, input filename, validator, and independent
+            diagnostic expectations.
+        contents : str
+            Raw replacement input used to exercise parsing, size, or decoding
+            boundaries.
+        """
         (release_consumer / release_input.filename).write_text(
             contents,
             encoding='utf-8',
@@ -325,7 +409,18 @@ class TestReleaseInputs:
         release_consumer: Path,
         release_input: ReleaseInput,
     ) -> None:
-        """Reject nonstandard JSON constants even in unused metadata fields."""
+        """
+        Reject nonstandard JSON constants even in unused metadata fields.
+
+        Parameters
+        ----------
+        release_consumer : pathlib.Path
+            Committed synthetic source tree with explicit evidence policy and
+            independent JSON reports.
+        release_input : ReleaseInput
+            Named policy domain, input filename, validator, and independent
+            diagnostic expectations.
+        """
         source = release_consumer / release_input.filename
         record = json.loads(source.read_text(encoding='utf-8'))
         record['unused'] = float('nan')
@@ -344,6 +439,15 @@ class TestReleaseInputs:
     ) -> None:
         """
         Missing configured reports fail rather than producing an empty pass.
+
+        Parameters
+        ----------
+        release_consumer : pathlib.Path
+            Committed synthetic source tree with explicit evidence policy and
+            independent JSON reports.
+        release_input : ReleaseInput
+            Named policy domain, input filename, validator, and independent
+            diagnostic expectations.
         """
         (release_consumer / release_input.filename).unlink()
         config = load_release_config(release_consumer, release_input.domain)

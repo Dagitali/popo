@@ -24,6 +24,12 @@ class TestReleaseReports:
     ) -> None:
         """
         Allow any valid team when unpinned and explicit Boolean false flags.
+
+        Parameters
+        ----------
+        release_consumer : pathlib.Path
+            Committed synthetic source tree with explicit evidence policy and
+            independent JSON reports.
         """
         config = load_release_config(release_consumer, 'apple-artifact')
         del config.rules['team']
@@ -63,6 +69,19 @@ class TestReleaseReports:
     ) -> None:
         """
         Reject wrong metadata, profiles, teams, and debug entitlement types.
+
+        Parameters
+        ----------
+        release_consumer : pathlib.Path
+            Committed synthetic source tree with explicit evidence policy and
+            independent JSON reports.
+        section : str
+            Supplied report section containing the field under test.
+        key : str
+            Exact report or entitlement key receiving the replacement value.
+        value : object
+            Case-specific replacement retaining its native type for contract
+            validation.
         """
         config = load_release_config(release_consumer, 'apple-artifact')
         report = artifact()
@@ -78,6 +97,15 @@ class TestReleaseReports:
     ) -> None:
         """
         Require actual string-array membership rather than substring matches.
+
+        Parameters
+        ----------
+        release_consumer : pathlib.Path
+            Committed synthetic source tree with explicit evidence policy and
+            independent JSON reports.
+        value : object
+            Case-specific replacement retaining its native type for contract
+            validation.
         """
         config = load_release_config(release_consumer, 'apple-artifact')
         report = artifact()
@@ -107,7 +135,24 @@ class TestReleaseReports:
         field: str | None,
         message: str,
     ) -> None:
-        """Reject malformed top-level report and section structures."""
+        """
+        Reject malformed top-level report and section structures.
+
+        Parameters
+        ----------
+        release_consumer : pathlib.Path
+            Committed synthetic source tree with explicit evidence policy and
+            independent JSON reports.
+        value : object
+            Case-specific replacement retaining its native type for contract
+            validation.
+        field : str | None
+            Record/report field receiving the selected mutation, or None for
+            the whole document.
+        message : str
+            Exact expected owned diagnostic, distinct from private input
+            contents.
+        """
         config = load_release_config(release_consumer, 'apple-artifact')
         if field is None:
             report = value

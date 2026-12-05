@@ -16,7 +16,15 @@ from tests.support.files import snapshot_files
 
 
 def test_unknown_argument(apple_ci_consumer: Path) -> None:
-    """Keep usage errors distinct from validation failure statuses."""
+    """
+    Keep usage errors distinct from validation failure statuses.
+
+    Parameters
+    ----------
+    apple_ci_consumer : pathlib.Path
+        Fresh consumer with explicit Apple CI groups, versions, and confined
+        input files.
+    """
     with pytest.raises(SystemExit) as result:
         main(['apple-ci-matrix', '--root', str(apple_ci_consumer), '--format', 'text'])
     assert result.value.code == 2
@@ -30,7 +38,23 @@ def test_config_errors_are_redacted(
     command: str,
     contents: bytes,
 ) -> None:
-    """Contain malformed configuration and decoding failures at the CLI."""
+    """
+    Contain malformed configuration and decoding failures at the CLI.
+
+    Parameters
+    ----------
+    apple_ci_consumer : pathlib.Path
+        Fresh consumer with explicit Apple CI groups, versions, and confined
+        input files.
+    capsys : pytest.CaptureFixture[str]
+        Capture public standard output and error without changing command
+        behavior.
+    command : str
+        Public CLI command selected by the scenario.
+    contents : bytes
+        Raw replacement input used to exercise parsing, size, or decoding
+        boundaries.
+    """
     (apple_ci_consumer / 'pyproject.toml').write_bytes(contents)
     assert main([command, '--root', str(apple_ci_consumer)]) == 1
     result = capsys.readouterr()
@@ -52,6 +76,22 @@ def test_public_cli(
 ) -> None:
     """
     Resolve via public commands without native tools or GitHub output writes.
+
+    Parameters
+    ----------
+    apple_ci_consumer : pathlib.Path
+        Fresh consumer with explicit Apple CI groups, versions, and confined
+        input files.
+    capsys : pytest.CaptureFixture[str]
+        Capture public standard output and error without changing command
+        behavior.
+    monkeypatch : pytest.MonkeyPatch
+        Restore temporary process, environment, or adapter overrides after the
+        case.
+    command : str
+        Public CLI command selected by the scenario.
+    expanded : bool
+        Select configured expanded coverage instead of ordinary coverage.
     """
     monkeypatch.setenv('PATH', '')
     output = apple_ci_consumer / 'github-output'

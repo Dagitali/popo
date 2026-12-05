@@ -28,7 +28,22 @@ def test_readonly_cli(
     command: str,
     output: str,
 ) -> None:
-    """Validate independent reports without source or report writes."""
+    """
+    Validate independent reports without source or report writes.
+
+    Parameters
+    ----------
+    release_consumer : pathlib.Path
+        Committed synthetic source tree with explicit evidence policy and
+        independent JSON reports.
+    capsys : pytest.CaptureFixture[str]
+        Capture public standard output and error without changing command
+        behavior.
+    command : str
+        Public CLI command selected by the scenario.
+    output : str
+        Requested public text or JSON reporting format.
+    """
     before = snapshot_files(release_consumer)
     args = [command, '--root', str(release_consumer), '--format', output]
     assert main(args) == 0
@@ -48,7 +63,18 @@ def test_fingerprint_and_readiness(
     release_consumer: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Bind readiness to exact clean selected sources and explicit identity."""
+    """
+    Bind readiness to exact clean selected sources and explicit identity.
+
+    Parameters
+    ----------
+    release_consumer : pathlib.Path
+        Committed synthetic source tree with explicit evidence policy and
+        independent JSON reports.
+    capsys : pytest.CaptureFixture[str]
+        Capture public standard output and error without changing command
+        behavior.
+    """
     base = ['--root', str(release_consumer)]
     assert main(['release-source-fingerprint', *base, '--format', 'json']) == 0
     result = json.loads(capsys.readouterr().out)
@@ -92,7 +118,17 @@ def test_fingerprint_and_readiness(
     ),
 )
 def test_invalid_expected_evidence(release_consumer: Path, flags: list[str]) -> None:
-    """Fail closed for incomplete readiness requests and unsafe input paths."""
+    """
+    Fail closed for incomplete readiness requests and unsafe input paths.
+
+    Parameters
+    ----------
+    release_consumer : pathlib.Path
+        Committed synthetic source tree with explicit evidence policy and
+        independent JSON reports.
+    flags : list[str]
+        Caller-supplied evidence selection or readiness flags under test.
+    """
     assert (
         main(['check-release-evidence', '--root', str(release_consumer), *flags]) == 1
     )
@@ -113,6 +149,20 @@ def test_explicit_reports_do_not_fall_back(
 ) -> None:
     """
     Do not silently replace a missing or linked explicitly selected input.
+
+    Parameters
+    ----------
+    release_consumer : pathlib.Path
+        Committed synthetic source tree with explicit evidence policy and
+        independent JSON reports.
+    command : str
+        Public CLI command selected by the scenario.
+    flag : str
+        Explicit record/report selection option for the selected public
+        command.
+    symlink : collections.abc.Callable[[Path, Path], None]
+        Platform-aware creator for caller-owned fixture paths; unsupported link
+        operations skip.
     """
     assert main([command, '--root', str(release_consumer), flag, 'missing.json']) == 1
     link = release_consumer / 'linked.json'
@@ -126,6 +176,15 @@ def test_profiles_and_artifact_variants(
 ) -> None:
     """
     Use standard explicit profiles and reject wrong expected artifact modes.
+
+    Parameters
+    ----------
+    release_consumer : pathlib.Path
+        Committed synthetic source tree with explicit evidence policy and
+        independent JSON reports.
+    capsys : pytest.CaptureFixture[str]
+        Capture public standard output and error without changing command
+        behavior.
     """
     base = ['--root', str(release_consumer)]
     assert main(['explain', *base, '--profile', 'release-preview']) == 0
@@ -154,6 +213,18 @@ def test_missing_configuration_and_git_are_redacted(
 ) -> None:
     """
     Keep source inspection failures at standard status one without raw errors.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Per-test temporary directory containing only caller-owned fixture
+        inputs.
+    capsys : pytest.CaptureFixture[str]
+        Capture public standard output and error without changing command
+        behavior.
+    release_consumer : pathlib.Path
+        Committed synthetic source tree with explicit evidence policy and
+        independent JSON reports.
     """
     empty = tmp_path / 'unconfigured'
     empty.mkdir()
@@ -174,7 +245,17 @@ def test_missing_configuration_and_git_are_redacted(
     ),
 )
 def test_cli_usage_exits_two(command: str, arguments: list[str]) -> None:
-    """Reject malformed usage and unsupported writes before validation."""
+    """
+    Reject malformed usage and unsupported writes before validation.
+
+    Parameters
+    ----------
+    command : str
+        Public CLI command selected by the scenario.
+    arguments : list[str]
+        Additional CLI tokens, including malformed or unsupported usage under
+        test.
+    """
     with pytest.raises(SystemExit) as result:
         main([command, *arguments])
     assert result.value.code == 2
@@ -187,10 +268,43 @@ def test_draft_cli_is_readonly(
     standalone: bool,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Emit draft JSON without Git, native tools, or stored-record reads."""
+    """
+    Emit draft JSON without Git, native tools, or stored-record reads.
+
+    Parameters
+    ----------
+    release_consumer : pathlib.Path
+        Committed synthetic source tree with explicit evidence policy and
+        independent JSON reports.
+    capsys : pytest.CaptureFixture[str]
+        Capture public standard output and error without changing command
+        behavior.
+    standalone : bool
+        Use authoritative popo.toml settings instead of embedded pyproject.toml
+        policy.
+    monkeypatch : pytest.MonkeyPatch
+        Restore temporary process, environment, or adapter overrides after the
+        case.
+    """
 
     def forbidden(*args: object, **kwargs: object) -> None:
-        """Reject any attempted Git or native process invocation."""
+        """
+        Reject any attempted Git or native process invocation.
+
+        Parameters
+        ----------
+        *args : object
+            Positional subprocess arguments intercepted by this always-failing
+            guard.
+        **kwargs : object
+            Keyword subprocess options intercepted by this always-failing
+            guard.
+
+        Raises
+        ------
+        pytest.fail.Exception
+            Always raised when an offline command attempts a subprocess.
+        """
         pytest.fail('Draft reporting must not start subprocesses')
 
     monkeypatch.setattr(subprocess, 'run', forbidden)
@@ -236,7 +350,18 @@ def test_draft_requires_explicit_inputs(
     release_consumer: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Reject incomplete arguments as usage errors without a report."""
+    """
+    Reject incomplete arguments as usage errors without a report.
+
+    Parameters
+    ----------
+    release_consumer : pathlib.Path
+        Committed synthetic source tree with explicit evidence policy and
+        independent JSON reports.
+    capsys : pytest.CaptureFixture[str]
+        Capture public standard output and error without changing command
+        behavior.
+    """
     with pytest.raises(SystemExit) as error:
         main(['release-evidence-draft', '--root', str(release_consumer)])
     assert error.value.code == 2

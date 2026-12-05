@@ -35,7 +35,22 @@ def _matches(
     name: str,
     profile: SimulatorProfile,
 ) -> bool:
-    """Apply literal profile matching, without regex or shell evaluation."""
+    """
+    Apply literal profile matching, without regex or shell evaluation.
+
+    Parameters
+    ----------
+    name : str
+        Device or supported-type display name.
+    profile : SimulatorProfile
+        Required prefix, optional substring alternatives, and exclusions.
+
+    Returns
+    -------
+    bool
+        Whether the case-sensitive name satisfies every matching rule. Empty
+        substring alternatives impose no additional requirement.
+    """
     return (
         name.startswith(profile.prefix)
         and (not profile.contains or any(part in name for part in profile.contains))
@@ -50,6 +65,25 @@ def _runtime(
 ) -> tuple[str, tuple[int, int, int]] | None:
     """
     Parse a release and optional hardware qualifier for the requested platform.
+
+    Parameters
+    ----------
+    identifier : str
+        Full CoreSimulator runtime identifier, including an optional hardware
+        suffix retained by callers as part of the runtime identity.
+    platform : str
+        Exact configured platform component, such as iOS.
+
+    Returns
+    -------
+    tuple[str, tuple[int, int, int]] or None
+        Numeric release text without the hardware qualifier and a normalized
+        major/minor/patch tuple; None denotes an unrelated platform prefix.
+
+    Raises
+    ------
+    ValueError
+        A relevant identifier has invalid release or hardware suffix syntax.
     """
     prefix = f'com.apple.CoreSimulator.SimRuntime.{platform}-'
     if not identifier.startswith(prefix):
@@ -72,6 +106,31 @@ def _runtime_metadata(
     """
     Validate optional runtime metadata, including identifiers and
     availability.
+
+    Parameters
+    ----------
+    inventory : dict[str, Any]
+        Parsed inventory whose optional runtimes member is inspected.
+    platform : str
+        Exact platform whose runtime declarations require validation.
+
+    Returns
+    -------
+    dict[str, Any] or None
+        Full identifiers mapped to original runtime row objects, or None when
+        runtimes is absent. An empty array returns an empty mapping. Unrelated
+        platforms are omitted after validating each row's identifier shape.
+
+    Raises
+    ------
+    ValueError
+        Array/row shapes, relevant identifiers, duplicate identities, release
+        consistency, or Boolean availability claims are invalid.
+
+    Notes
+    -----
+    Input objects are not mutated or deep-copied; returned rows alias the
+    original inventory. Availability is a supplied claim, not live discovery.
     """
     if 'runtimes' not in inventory:
         return None
@@ -108,7 +167,21 @@ def _runtime_metadata(
 def _text(
     value: Any,
 ) -> bool:
-    """Require bounded nonblank text without control characters."""
+    """
+    Return whether text is bounded, nonblank, and free of C0/DEL controls.
+
+    Parameters
+    ----------
+    value : Any
+        Unvalidated inventory text field.
+
+    Returns
+    -------
+    bool
+        True only for strings of one to 512 characters with nonblank stripped
+        content, no code point below 32, and no DEL character. Other Unicode
+        control categories are not categorically excluded.
+    """
     return (
         isinstance(value, str)
         and 0 < len(value) <= 512
@@ -142,18 +215,46 @@ def decode_inventory(
     Raises
     ------
     ValueError, UnicodeError, RecursionError
-        The bytes are oversized, undecodable, malformed, or ambiguous JSON.
+        The bytes are oversized, undecodable, malformed, or ambiguous JSON,
+        contain non-finite numbers, or decode to a non-object top-level value.
     """
     checked(len(data) <= MAX_INPUT_BYTES, 'inventory exceeds eight MiB limit')
 
     # parse_constant receives only JSON's three non-finite tokens.
     def reject_constant(value: str) -> None:
-        """Reject non-finite JSON tokens without exposing input contents."""
+        """
+        Reject non-finite JSON tokens without exposing input contents.
+
+        Parameters
+        ----------
+        value : str
+            NaN, Infinity, or -Infinity token supplied by the JSON decoder.
+
+        Raises
+        ------
+        ValueError
+            Always raised with a fixed diagnostic; this callback never returns.
+        """
         checked(False, 'non-finite inventory values are not permitted')
 
     def finite_float(value: str) -> float:
         """
         Reject numeric overflow instead of accepting infinite inventory values.
+
+        Parameters
+        ----------
+        value : str
+            Numeric token supplied by the JSON decoder.
+
+        Returns
+        -------
+        float
+            Parsed finite floating-point value.
+
+        Raises
+        ------
+        ValueError
+            Text is not numeric or conversion produces a non-finite value.
         """
         number = float(value)
         checked(math.isfinite(number), 'non-finite inventory values are not permitted')
@@ -206,7 +307,7 @@ def select(
     Raises
     ------
     ValueError
-        Profile, request, or relevant inventory fields are malformed,
+        Selection kind, profile, request, or relevant fields are malformed,
         ambiguous, unavailable in metadata, or inconsistent.
 
     Notes

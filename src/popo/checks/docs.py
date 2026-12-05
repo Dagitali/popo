@@ -54,6 +54,14 @@ class _HeadingParser:
     """
     Reuse document reference definitions and one parser for heading labels.
 
+
+    Attributes
+    ----------
+    _parser : markdown_it.MarkdownIt
+        One CommonMark parser reused for this document's inline heading labels.
+    _environment : markdown_it.utils.EnvType
+        Document-local reference definitions collected before heading parsing.
+
     Notes
     -----
     State belongs to one inspected document, never a process-global cache.

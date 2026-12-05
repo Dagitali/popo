@@ -27,6 +27,21 @@ def test_report_is_readonly(
     """
     Read supplied files without native tools, writes, or configuration
     merging.
+
+    Parameters
+    ----------
+    artifact_inputs : pathlib.Path
+        Synthetic captured plist and signing-detail files beneath an isolated
+        consumer root.
+    monkeypatch : pytest.MonkeyPatch
+        Restore temporary process, environment, or adapter overrides after the
+        case.
+    capsys : pytest.CaptureFixture[str]
+        Capture public standard output and error without changing command
+        behavior.
+    standalone : bool
+        Use authoritative popo.toml settings instead of embedded pyproject.toml
+        policy.
     """
     root = artifact_inputs.parent
     if standalone:
@@ -38,7 +53,23 @@ def test_report_is_readonly(
     before = snapshot_files(root)
 
     def forbidden(*args: object, **kwargs: object) -> None:
-        """Reject any native or Git subprocess during offline reporting."""
+        """
+        Reject any native or Git subprocess during offline reporting.
+
+        Parameters
+        ----------
+        *args : object
+            Positional subprocess arguments intercepted by this always-failing
+            guard.
+        **kwargs : object
+            Keyword subprocess options intercepted by this always-failing
+            guard.
+
+        Raises
+        ------
+        pytest.fail.Exception
+            Always raised when an offline command attempts a subprocess.
+        """
         pytest.fail('Offline report must not launch processes')
 
     monkeypatch.setattr(subprocess, 'run', forbidden)
@@ -80,7 +111,15 @@ def test_report_is_readonly(
 def test_verification_claim_is_explicit(
     artifact_inputs: Path,
 ) -> None:
-    """Reject missing verification assertion with argument-usage status two."""
+    """
+    Reject missing verification assertion with argument-usage status two.
+
+    Parameters
+    ----------
+    artifact_inputs : pathlib.Path
+        Synthetic captured plist and signing-detail files beneath an isolated
+        consumer root.
+    """
     args = [
         'apple-artifact-report',
         '--root',

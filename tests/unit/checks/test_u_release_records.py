@@ -54,6 +54,14 @@ class TestReleaseRecords:
     ) -> None:
         """
         Allow a draft structurally without declaring distribution readiness.
+
+        Parameters
+        ----------
+        release_consumer : pathlib.Path
+            Committed synthetic source tree with explicit evidence policy and
+            independent JSON reports.
+        status : str
+            Pending or failed gate status that must not establish readiness.
         """
         config = load_release_config(release_consumer, 'release-evidence')
         record = evidence('a' * 64)
@@ -79,6 +87,15 @@ class TestReleaseRecords:
     ) -> None:
         """
         Compare caller-selected identities without inferring current releases.
+
+        Parameters
+        ----------
+        release_consumer : pathlib.Path
+            Committed synthetic source tree with explicit evidence policy and
+            independent JSON reports.
+        options : RecordOptions
+            Explicit expected identities or readiness options passed to
+            evidence validation.
         """
         config = load_release_config(release_consumer, 'release-evidence')
         with pytest.raises(ValueError):
@@ -99,6 +116,14 @@ class TestReleaseRecords:
     ) -> None:
         """
         Never promote omitted, failed, pending, or unauthorized waived gates.
+
+        Parameters
+        ----------
+        release_consumer : pathlib.Path
+            Committed synthetic source tree with explicit evidence policy and
+            independent JSON reports.
+        mutation : str
+            Named gate-state or record-shape change whose contract is checked.
         """
         config = load_release_config(release_consumer, 'release-evidence')
         record = evidence('a' * 64)
@@ -140,6 +165,18 @@ class TestReleaseRecords:
     ) -> None:
         """
         Require real source/build bindings and timezone-bearing timestamps.
+
+        Parameters
+        ----------
+        release_consumer : pathlib.Path
+            Committed synthetic source tree with explicit evidence policy and
+            independent JSON reports.
+        field : str
+            Record/report field receiving the selected mutation, or None for
+            the whole document.
+        value : object
+            Case-specific replacement retaining its native type for contract
+            validation.
         """
         config = load_release_config(release_consumer, 'release-evidence')
         record = evidence('a' * 64)
@@ -173,6 +210,18 @@ class TestReleaseRecords:
     ) -> None:
         """
         Reject malformed identities without depending on consumer app names.
+
+        Parameters
+        ----------
+        release_consumer : pathlib.Path
+            Committed synthetic source tree with explicit evidence policy and
+            independent JSON reports.
+        field : str
+            Record/report field receiving the selected mutation, or None for
+            the whole document.
+        value : object
+            Case-specific replacement retaining its native type for contract
+            validation.
         """
         config = load_release_config(release_consumer, 'release-evidence')
         record = evidence('a' * 64)
@@ -195,6 +244,15 @@ class TestReleaseRecords:
         """
         Retain legacy structure acceptance while rejecting current source
         claims.
+
+        Parameters
+        ----------
+        release_consumer : pathlib.Path
+            Committed synthetic source tree with explicit evidence policy and
+            independent JSON reports.
+        options : RecordOptions
+            Explicit expected identities or readiness options passed to
+            evidence validation.
         """
         config = load_release_config(release_consumer, 'release-evidence')
         with pytest.raises(
@@ -215,7 +273,20 @@ class TestReleaseRecords:
         schema: int,
         variant: str,
     ) -> None:
-        """Preserve historical structure checks and modern source bindings."""
+        """
+        Preserve historical structure checks and modern source bindings.
+
+        Parameters
+        ----------
+        release_consumer : pathlib.Path
+            Committed synthetic source tree with explicit evidence policy and
+            independent JSON reports.
+        schema : int
+            Historical or current release-evidence schema version under test.
+        variant : str
+            Explicit configured storage/deployment variant; its semantics are
+            not inferred.
+        """
         config = load_release_config(release_consumer, 'release-evidence')
         release_evidence.validate_record(
             evidence('a' * 64, schema=schema, variant=variant),

@@ -1,7 +1,8 @@
 """
 :mod:`tests.integration.test_i_apple_metadata` module.
 
-Exercise public Apple checks, aggregate dispatch and private read-only findings.
+Exercise public Apple checks, aggregate dispatch and private read-only
+findings.
 """
 
 import json

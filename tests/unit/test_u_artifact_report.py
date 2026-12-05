@@ -139,7 +139,18 @@ class TestArtifactReport:
         artifact_inputs: Path,
         report: CapturedReport,
     ) -> None:
-        """Reject duplicate dictionary members, including nested entries."""
+        """
+        Reject duplicate dictionary members, including nested entries.
+
+        Parameters
+        ----------
+        artifact_inputs : pathlib.Path
+            Synthetic captured plist and signing-detail files beneath an
+            isolated consumer root.
+        report : CapturedReport
+            Callable composing supplied claims while checking unchanged policy
+            and consumer bytes.
+        """
         path = artifact_inputs / 'entitlements.plist'
         path.write_bytes(
             b'<plist><dict><key>nested</key><dict><key>x</key><true/>'
@@ -157,6 +168,18 @@ class TestArtifactReport:
     ) -> None:
         """
         Bound JSON expansion from small binary plists before allocating output.
+
+        Parameters
+        ----------
+        artifact_inputs : pathlib.Path
+            Synthetic captured plist and signing-detail files beneath an
+            isolated consumer root.
+        report : CapturedReport
+            Callable composing supplied claims while checking unchanged policy
+            and consumer bytes.
+        expansion : str
+            Escaped-string or shared-subtree shape that expands beyond the JSON
+            inspection bound.
         """
         value: Any = '\0' * 1_500_000
         if expansion == 'shared-subtrees':
@@ -184,7 +207,21 @@ class TestArtifactReport:
         report: CapturedReport,
         fault: str,
     ) -> None:
-        """Bound and confine files and reject malformed/non-object metadata."""
+        """
+        Bound and confine files and reject malformed/non-object metadata.
+
+        Parameters
+        ----------
+        artifact_inputs : pathlib.Path
+            Synthetic captured plist and signing-detail files beneath an
+            isolated consumer root.
+        report : CapturedReport
+            Callable composing supplied claims while checking unchanged policy
+            and consumer bytes.
+        fault : str
+            Named captured-input or override-rule defect applied before
+            composition.
+        """
         path = artifact_inputs / 'Info.plist'
         if fault == 'malformed':
             path.write_bytes(b'PRIVATE invalid plist')
@@ -236,6 +273,18 @@ class TestArtifactReport:
     ) -> None:
         """
         Never replace missing verification or configured rules with defaults.
+
+        Parameters
+        ----------
+        report : CapturedReport
+            Callable composing supplied claims while checking unchanged policy
+            and consumer bytes.
+        values : dict[str, Any]
+            Explicit request overrides, including deliberately invalid native
+            types.
+        message : str
+            Exact expected owned diagnostic, distinct from private input
+            contents.
         """
         with pytest.raises(ValueError) as raised:
             report(**values)
@@ -266,6 +315,21 @@ class TestArtifactReport:
     ) -> None:
         """
         Reject absent, ambiguous, ad-hoc, and unexpected signing observations.
+
+        Parameters
+        ----------
+        artifact_inputs : pathlib.Path
+            Synthetic captured plist and signing-detail files beneath an
+            isolated consumer root.
+        report : CapturedReport
+            Callable composing supplied claims while checking unchanged policy
+            and consumer bytes.
+        details : str
+            Synthetic signing-detail text, not independently verified signature
+            evidence.
+        message : str
+            Exact expected owned diagnostic, distinct from private input
+            contents.
         """
         (artifact_inputs / 'signature.txt').write_text(details, encoding='utf-8')
         with pytest.raises(ValueError) as raised:
@@ -284,6 +348,18 @@ class TestArtifactReport:
     ) -> None:
         """
         Reject plist-only or nonfinite values rather than coercing their types.
+
+        Parameters
+        ----------
+        artifact_inputs : pathlib.Path
+            Synthetic captured plist and signing-detail files beneath an
+            isolated consumer root.
+        report : CapturedReport
+            Callable composing supplied claims while checking unchanged policy
+            and consumer bytes.
+        value : Any
+            Case-specific replacement retaining its native type for contract
+            validation.
         """
         metadata = artifact()['info'] | {'Extra': value}
         (artifact_inputs / 'Info.plist').write_bytes(plistlib.dumps(metadata))
@@ -298,6 +374,15 @@ class TestArtifactReport:
         """
         Apply explicit identities only in memory without weakening other
         fields.
+
+        Parameters
+        ----------
+        artifact_inputs : pathlib.Path
+            Synthetic captured plist and signing-detail files beneath an
+            isolated consumer root.
+        report : CapturedReport
+            Callable composing supplied claims while checking unchanged policy
+            and consumer bytes.
         """
         config = report.config
         config.rules['profiles'][1]['entitlements']['contains'][CONTAINERS] = [
@@ -356,6 +441,24 @@ class TestArtifactReport:
     ) -> None:
         """
         Do not invent bundle rules or silently change container value types.
+
+        Parameters
+        ----------
+        report : CapturedReport
+            Callable composing supplied claims while checking unchanged policy
+            and consumer bytes.
+        fault : str
+            Named captured-input or override-rule defect applied before
+            composition.
+        bundle_id : str | None
+            Explicit bundle identifier override, or None to preserve the
+            configured identity.
+        cloud_container : str | None
+            Explicit container override, or None to retain declared variant
+            rules.
+        message : str
+            Exact expected owned diagnostic, distinct from private input
+            contents.
         """
         config = report.config
         if fault == 'undeclared-bundle':
@@ -397,6 +500,20 @@ class TestArtifactReport:
         -----
         The explicit synthetic caller claim permits success; unrelated detail
         lines and the presence of a final newline do not verify signatures.
+
+        Parameters
+        ----------
+        artifact_inputs : pathlib.Path
+            Synthetic captured plist and signing-detail files beneath an
+            isolated consumer root.
+        report : CapturedReport
+            Callable composing supplied claims while checking unchanged policy
+            and consumer bytes.
+        plist_format : plistlib.PlistFormat
+            Native XML or binary encoding used for the same typed plist fields.
+        details : str
+            Synthetic signing-detail text, not independently verified signature
+            evidence.
         """
         (artifact_inputs / 'signature.txt').write_text(details, encoding='utf-8')
         for name in ('Info.plist', 'entitlements.plist'):

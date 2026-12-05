@@ -64,6 +64,20 @@ class TestSimulatorInputs:
     ) -> None:
         """
         Reject malformed relevant inventory and conflicting identity metadata.
+
+        Parameters
+        ----------
+        simulator_consumer : pathlib.Path
+            Isolated consumer declaring explicit offline simulator name and
+            runtime rules.
+        simulator_inventory : dict[str, Any]
+            Fresh nested device/runtime inventory with deterministic identities
+            and private extra fields.
+        problem : str
+            Named inventory-shape or identity defect applied before selection.
+        message : str
+            Exact expected owned diagnostic, distinct from private input
+            contents.
         """
         data = simulator_inventory
         runtime = 'com.apple.CoreSimulator.SimRuntime.iOS-26-2'
@@ -134,7 +148,14 @@ class TestSimulatorInputs:
         self,
         data: bytes,
     ) -> None:
-        """Bound input size and reject duplicate or non-finite JSON data."""
+        """
+        Bound input size and reject duplicate or non-finite JSON data.
+
+        Parameters
+        ----------
+        data : bytes
+            Raw JSON bytes used to exercise decoding and inspection limits.
+        """
         with pytest.raises(ValueError):
             decode_inventory(data)
 
@@ -150,6 +171,18 @@ class TestSimulatorInputs:
     ) -> None:
         """
         Reject malformed and out-of-range runtime requests before selecting.
+
+        Parameters
+        ----------
+        simulator_consumer : pathlib.Path
+            Isolated consumer declaring explicit offline simulator name and
+            runtime rules.
+        simulator_inventory : dict[str, Any]
+            Fresh nested device/runtime inventory with deterministic identities
+            and private extra fields.
+        version : str
+            Explicit runtime release or minor family requested from the
+            configured profile.
         """
         with pytest.raises(ValueError):
             select(
@@ -171,6 +204,18 @@ class TestSimulatorInputs:
     ) -> None:
         """
         Reject unknown profiles and operation kinds rather than using defaults.
+
+        Parameters
+        ----------
+        simulator_consumer : pathlib.Path
+            Isolated consumer declaring explicit offline simulator name and
+            runtime rules.
+        profile : str
+            Explicit consumer simulator profile identifier; no profile is
+            inferred.
+        kind : str
+            Operation kind including an unsupported spelling that must be
+            rejected.
         """
         with pytest.raises(ValueError):
             select(
@@ -202,6 +247,15 @@ class TestSimulatorInputs:
         """
         Reject arbitrary suffixes instead of ignoring a partially parsed
         identifier.
+
+        Parameters
+        ----------
+        simulator_consumer : pathlib.Path
+            Isolated consumer declaring explicit offline simulator name and
+            runtime rules.
+        suffix : str
+            Runtime identifier suffix chosen to exercise strict qualifier
+            parsing.
         """
         inventory: dict[str, Any] = {
             'devices': {'com.apple.CoreSimulator.SimRuntime.iOS-26-2' + suffix: []},
@@ -221,6 +275,17 @@ class TestSimulatorInputs:
     ) -> None:
         """
         A hardware suffix never bypasses identifier/version consistency checks.
+
+        Parameters
+        ----------
+        simulator_consumer : pathlib.Path
+            Isolated consumer declaring explicit offline simulator name and
+            runtime rules.
+        qualified_simulator_inventory : dict[str, Any]
+            Fresh inventory retaining hardware-qualified runtime identities and
+            an unavailable stale device.
+        kind : Literal['device', 'device-type']
+            Installed device or supported device-type selection mode.
         """
         for runtime in qualified_simulator_inventory['runtimes']:
             if runtime['identifier'].endswith('-iPhone19-4'):

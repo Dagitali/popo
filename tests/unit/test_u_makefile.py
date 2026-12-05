@@ -61,6 +61,12 @@ class TestMakefile:
     ) -> None:
         """
         Build the configured artifacts through the shared build aggregate.
+
+        Parameters
+        ----------
+        make : MakeRunner
+            Bounded runner for a copied Makefile and local includes in an
+            isolated checkout.
         """
         variables = (
             'DIST_BUILD_COMMAND=build-tool',

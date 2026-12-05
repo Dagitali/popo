@@ -27,6 +27,23 @@ def test_installed_simulator_selection(
     """
     Exercise packaged profiles, selection, output filtering, and failure
     status.
+
+    Parameters
+    ----------
+    installation : Installation
+        Clean wheel/sdist installation runner with isolated imports and
+        installed entry points.
+    simulator_consumer : pathlib.Path
+        Isolated consumer declaring explicit offline simulator name and runtime
+        rules.
+    qualified_simulator_inventory : dict[str, Any]
+        Fresh inventory retaining hardware-qualified runtime identities and an
+        unavailable stale device.
+    module : bool
+        Run through python -m popo when true, otherwise use the installed
+        console script.
+    kind : str
+        Installed device or supported device-type selection mode.
     """
     source = simulator_consumer / 'inventory.json'
     source.write_text(json.dumps(qualified_simulator_inventory))

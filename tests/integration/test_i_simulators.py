@@ -24,7 +24,21 @@ def test_bad_configuration(
     contents: bytes,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Keep malformed configuration contents and paths out of diagnostics."""
+    """
+    Keep malformed configuration contents and paths out of diagnostics.
+
+    Parameters
+    ----------
+    simulator_consumer : pathlib.Path
+        Isolated consumer declaring explicit offline simulator name and runtime
+        rules.
+    contents : bytes
+        Raw replacement input used to exercise parsing, size, or decoding
+        boundaries.
+    capsys : pytest.CaptureFixture[str]
+        Capture public standard output and error without changing command
+        behavior.
+    """
     (simulator_consumer / 'pyproject.toml').write_bytes(contents)
     assert (
         main(
@@ -51,7 +65,21 @@ def test_empty_and_invalid_are_distinct(
     capsys: pytest.CaptureFixture[str],
     allow_empty: bool,
 ) -> None:
-    """Permit explicit empty lookup without accepting malformed inventories."""
+    """
+    Permit explicit empty lookup without accepting malformed inventories.
+
+    Parameters
+    ----------
+    simulator_consumer : pathlib.Path
+        Isolated consumer declaring explicit offline simulator name and runtime
+        rules.
+    capsys : pytest.CaptureFixture[str]
+        Capture public standard output and error without changing command
+        behavior.
+    allow_empty : bool
+        Permit a valid inventory without a matching selection to exit
+        successfully.
+    """
     source = simulator_consumer / 'inventory.json'
     source.write_text('{"devices": {}}')
     args = [
@@ -85,7 +113,29 @@ def test_readonly_cli(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Read supplied JSON without native executables or environment writes."""
+    """
+    Read supplied JSON without native executables or environment writes.
+
+    Parameters
+    ----------
+    simulator_consumer : pathlib.Path
+        Isolated consumer declaring explicit offline simulator name and runtime
+        rules.
+    qualified_simulator_inventory : dict[str, Any]
+        Fresh inventory retaining hardware-qualified runtime identities and an
+        unavailable stale device.
+    stdin : bool
+        Supply inventory JSON through standard input rather than a named
+        fixture file.
+    kind : str
+        Installed device or supported device-type selection mode.
+    monkeypatch : pytest.MonkeyPatch
+        Restore temporary process, environment, or adapter overrides after the
+        case.
+    capsys : pytest.CaptureFixture[str]
+        Capture public standard output and error without changing command
+        behavior.
+    """
     source = simulator_consumer / 'inventory.json'
     source.write_text(json.dumps(qualified_simulator_inventory))
     monkeypatch.setenv('PATH', '')
@@ -121,7 +171,21 @@ def test_stdin_has_the_same_size_limit(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Bound stdin before parsing or exposing a partial selected result."""
+    """
+    Bound stdin before parsing or exposing a partial selected result.
+
+    Parameters
+    ----------
+    simulator_consumer : pathlib.Path
+        Isolated consumer declaring explicit offline simulator name and runtime
+        rules.
+    monkeypatch : pytest.MonkeyPatch
+        Restore temporary process, environment, or adapter overrides after the
+        case.
+    capsys : pytest.CaptureFixture[str]
+        Capture public standard output and error without changing command
+        behavior.
+    """
     monkeypatch.setattr(
         'sys.stdin',
         io.TextIOWrapper(io.BytesIO(b'x' * (8 * 1024 * 1024 + 1))),
@@ -149,7 +213,21 @@ def test_symlinked_inventory_is_rejected(
     symlink: Callable[[Path, Path], None],
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Keep file-based inventory reads confined without following symlinks."""
+    """
+    Keep file-based inventory reads confined without following symlinks.
+
+    Parameters
+    ----------
+    simulator_consumer : pathlib.Path
+        Isolated consumer declaring explicit offline simulator name and runtime
+        rules.
+    symlink : collections.abc.Callable[[Path, Path], None]
+        Platform-aware creator for caller-owned fixture paths; unsupported link
+        operations skip.
+    capsys : pytest.CaptureFixture[str]
+        Capture public standard output and error without changing command
+        behavior.
+    """
     target = simulator_consumer / 'real.json'
     target.write_text('{"devices": {}}')
     link = simulator_consumer / 'inventory.json'
@@ -183,6 +261,17 @@ def test_unsafe_or_missing_input(
 ) -> None:
     """
     Reject unsafe file references with empty stdout and redacted diagnostics.
+
+    Parameters
+    ----------
+    simulator_consumer : pathlib.Path
+        Isolated consumer declaring explicit offline simulator name and runtime
+        rules.
+    inventory : str
+        Explicit inventory path or stream selector supplied to the CLI.
+    capsys : pytest.CaptureFixture[str]
+        Capture public standard output and error without changing command
+        behavior.
     """
     assert (
         main(

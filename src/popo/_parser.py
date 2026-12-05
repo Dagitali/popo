@@ -17,6 +17,14 @@ class _ParserBuilder:
     """
     Assemble isolated command parsers using the native adapter registry.
 
+
+    Attributes
+    ----------
+    parser : argparse.ArgumentParser
+        Complete top-level parser whose command families are built eagerly.
+    _commands : argparse._SubParsersAction
+        Required command dispatcher owning each fresh subcommand parser.
+
     Notes
     -----
     Each builder owns fresh parsers, argument defaults, and subcommand state.

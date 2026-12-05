@@ -20,7 +20,21 @@ def test_installed_draft(
     release_consumer: Path,
     module: bool,
 ) -> None:
-    """Expose pending drafts through both installed artifact entry points."""
+    """
+    Expose pending drafts through both installed artifact entry points.
+
+    Parameters
+    ----------
+    installation : Installation
+        Clean wheel/sdist installation runner with isolated imports and
+        installed entry points.
+    release_consumer : pathlib.Path
+        Committed synthetic source tree with explicit evidence policy and
+        independent JSON reports.
+    module : bool
+        Run through python -m popo when true, otherwise use the installed
+        console script.
+    """
     args = [
         'release-evidence-draft',
         '--root',
@@ -55,6 +69,18 @@ def test_installed_artifact_report(
 ) -> None:
     """
     Expose supplied-claim normalization from both installed distributions.
+
+    Parameters
+    ----------
+    installation : Installation
+        Clean wheel/sdist installation runner with isolated imports and
+        installed entry points.
+    artifact_inputs : pathlib.Path
+        Synthetic captured plist and signing-detail files beneath an isolated
+        consumer root.
+    module : bool
+        Run through python -m popo when true, otherwise use the installed
+        console script.
     """
     args = [
         'apple-artifact-report',

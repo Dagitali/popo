@@ -103,6 +103,24 @@ class TestSimulatorSelection:
         """
         Do not let equivalent runtime spellings make type choice
         order-dependent.
+
+        Parameters
+        ----------
+        simulator_profiles : dict[str, SimulatorProfile]
+            Fresh validated simulator profiles checked unchanged when the
+            fixture finishes.
+        profile : str
+            Explicit consumer simulator profile identifier; no profile is
+            inferred.
+        suffixes : tuple[str, str]
+            Equivalent numeric-release spellings retaining distinct native
+            runtime identities.
+        expected_suffix : str
+            Independent native runtime suffix expected to win a deterministic
+            tie.
+        reverse_runtimes : bool
+            Reverse runtime declarations before selecting the expected
+            equivalent release.
         """
         identifier = 'com.apple.CoreSimulator.SimRuntime.iOS-26-2'
         values = [
@@ -146,6 +164,20 @@ class TestSimulatorSelection:
         """
         Select by the OS release while retaining the full native runtime
         identity.
+
+        Parameters
+        ----------
+        simulator_profiles : dict[str, SimulatorProfile]
+            Fresh validated simulator profiles checked unchanged when the
+            fixture finishes.
+        qualified_simulator_inventory : dict[str, Any]
+            Fresh inventory retaining hardware-qualified runtime identities and
+            an unavailable stale device.
+        kind : Literal['device', 'device-type']
+            Installed device or supported device-type selection mode.
+        expected_large_selection : dict[str, str]
+            Independent complete expected result for the selected device or
+            supported-type kind.
         """
         result = select(
             qualified_simulator_inventory,
@@ -198,6 +230,15 @@ class TestSimulatorSelection:
     ) -> None:
         """
         Accept a minor family containing an allowed patch above its zero patch.
+
+        Parameters
+        ----------
+        simulator_consumer : pathlib.Path
+            Isolated consumer declaring explicit offline simulator name and
+            runtime rules.
+        simulator_inventory : dict[str, Any]
+            Fresh nested device/runtime inventory with deterministic identities
+            and private extra fields.
         """
         source = simulator_consumer / 'pyproject.toml'
         content = source.read_text(encoding='utf-8')
@@ -230,6 +271,15 @@ class TestSimulatorSelection:
         """
         Accept devices-only exports and return absence without inventing a
         device.
+
+        Parameters
+        ----------
+        simulator_profiles : dict[str, SimulatorProfile]
+            Fresh validated simulator profiles checked unchanged when the
+            fixture finishes.
+        simulator_inventory : dict[str, Any]
+            Fresh nested device/runtime inventory with deterministic identities
+            and private extra fields.
         """
         assert select({'devices': {}}, simulator_profiles, 'compact') is None
         simulator_inventory.pop('runtimes')
@@ -268,6 +318,27 @@ class TestSimulatorSelection:
         """
         Honor numeric runtime ordering, exact requests, and distinct profile
         rules.
+
+        Parameters
+        ----------
+        simulator_profiles : dict[str, SimulatorProfile]
+            Fresh validated simulator profiles checked unchanged when the
+            fixture finishes.
+        simulator_inventory : dict[str, Any]
+            Fresh nested device/runtime inventory with deterministic identities
+            and private extra fields.
+        profile : str
+            Explicit consumer simulator profile identifier; no profile is
+            inferred.
+        version : str | None
+            Optional requested minor family or exact OS runtime release.
+        identity : int
+            Independent numeric suffix of the expected complete synthetic
+            device UUID.
+        name : str
+            Exact expected selected device display name.
+        os_version : str
+            Exact expected OS release text returned by inventory selection.
         """
         before = deepcopy(simulator_inventory)
         result = select(
@@ -299,6 +370,18 @@ class TestSimulatorSelection:
     ) -> None:
         """
         Ignore removed runtimes only for valid, explicitly unavailable devices.
+
+        Parameters
+        ----------
+        simulator_profiles : dict[str, SimulatorProfile]
+            Fresh validated simulator profiles checked unchanged when the
+            fixture finishes.
+        qualified_simulator_inventory : dict[str, Any]
+            Fresh inventory retaining hardware-qualified runtime identities and
+            an unavailable stale device.
+        state : str
+            Availability or identity state assigned to a removed-runtime
+            device.
         """
         stale = qualified_simulator_inventory['devices'][
             'com.apple.CoreSimulator.SimRuntime.iOS-25-0'
@@ -331,6 +414,23 @@ class TestSimulatorSelection:
         """
         Keep selection independent of input ordering and support native type
         lookup.
+
+        Parameters
+        ----------
+        simulator_profiles : dict[str, SimulatorProfile]
+            Fresh validated simulator profiles checked unchanged when the
+            fixture finishes.
+        simulator_inventory : dict[str, Any]
+            Fresh nested device/runtime inventory with deterministic identities
+            and private extra fields.
+        kind : Literal['device', 'device-type']
+            Installed device or supported device-type selection mode.
+        expected_large_selection : dict[str, str]
+            Independent complete expected result for the selected device or
+            supported-type kind.
+        reverse_inventory : bool
+            Reverse runtime and device order before checking order-independent
+            selection.
         """
         if reverse_inventory:
             simulator_inventory['devices'] = dict(
@@ -355,6 +455,17 @@ class TestSimulatorSelection:
     ) -> None:
         """
         Require runtime availability even when a device claims availability.
+
+        Parameters
+        ----------
+        simulator_profiles : dict[str, SimulatorProfile]
+            Fresh validated simulator profiles checked unchanged when the
+            fixture finishes.
+        simulator_inventory : dict[str, Any]
+            Fresh nested device/runtime inventory with deterministic identities
+            and private extra fields.
+        kind : Literal['device', 'device-type']
+            Installed device or supported device-type selection mode.
         """
         for item in simulator_inventory['runtimes']:
             item['isAvailable'] = False
@@ -371,6 +482,15 @@ class TestSimulatorSelection:
         """
         Ignore unrelated platforms without attempting to interpret their
         fields.
+
+        Parameters
+        ----------
+        simulator_profiles : dict[str, SimulatorProfile]
+            Fresh validated simulator profiles checked unchanged when the
+            fixture finishes.
+        simulator_inventory : dict[str, Any]
+            Fresh nested device/runtime inventory with deterministic identities
+            and private extra fields.
         """
         runtime_identifier = 'com.apple.CoreSimulator.SimRuntime.tvOS-26-0'
         simulator_inventory['devices'][runtime_identifier] = None
