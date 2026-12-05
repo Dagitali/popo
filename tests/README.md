@@ -171,6 +171,12 @@ Within `tests/unit/`:
   separate caller duty.  Report-structure suites use fresh in-memory policy without Git or
   configuration discovery, assert exact diagnostics, and preserve report and rule object graphs on
   acceptance and rejection.  Cloud array membership acceptance runs independently of rejection.
+- Upstream-copy suites separate manifest integrity and schema checks (`checks/test_u_upstream.py`)
+  from customization review deadlines (`checks/test_u_upstream_reviews.py`) and policy loading
+  (`config/test_u_upstream.py`).  Exact ordered diagnostics preserve coverage findings after invalid
+  manifests; review boundaries use a fixed date, including same-day acceptance.  Configuration cases
+  reuse `PolicyWriter` for both policy sources, compare complete models without copied files, and
+  retain consumer bytes.  Symlink cases use the platform-aware shared creator.
 - Boundary checker suites separate native diagnostic/read-reuse contracts
   (`checks/test_u_boundary_contracts.py`) from import matching and symbol reporting
   (`checks/test_u_boundary_reporting.py`). Immutable native cases parameterize the class suites;
