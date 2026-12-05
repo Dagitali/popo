@@ -428,13 +428,15 @@ reads and propagate invalid UTF-8 errors, preserving the documented distinction 
 selection and link-target confinement.  Reference/image cases live in `test_u_docs_references.py`,
 where wrapped, titled and spaced destinations cross unused standalone definitions with explicit full
 link/image references.  Symlink cases verify unread existing and dangling external targets.
-Fence/comment/anchor syntax lives in `test_u_docs_syntax.py`; cases cover backtick/tilde fences with
-HTML id/name anchors, preserved physical diagnostic lines, and unchanged input bytes.  Discovery
-cases use an independent expected exclusion list and assert traversed directory scopes, so
-implementation edits cannot silently remove case coverage.  Lexical source discovery retains symlink
-matches; resolved confinement applies to explicit link destinations.  Containment cases preserve
-both consumer and external fixture bytes, and missing-root checks verify no directory is created.
-The split preserves the original scenarios and detailed method documentation.
+Fence/comment/anchor syntax lives in `test_u_docs_syntax.py`.  Shared anchor templates cross HTML
+attribute names and quote styles.  Fence cases carry their own IDs and independent expected physical
+line numbers; backtick/tilde variants cover mismatched, longer, and unclosed delimiters while
+preserving input bytes.  Discovery cases use an independent expected exclusion list and assert
+traversed directory scopes, so implementation edits cannot silently remove case coverage.  Lexical
+source discovery retains symlink matches; resolved confinement applies to explicit link
+destinations.  Containment cases preserve both consumer and external fixture bytes, and missing-root
+checks verify no directory is created.  The split preserves the original scenarios and detailed
+method documentation.
 
 Safety regression suites separate workflow trust/approval policy (`test_u_safety.py`), npm
 manifest/lockfile contracts (`test_u_safety_npm.py`), and cyclic/shared aliases with failure
