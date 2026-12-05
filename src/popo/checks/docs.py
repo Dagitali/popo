@@ -136,9 +136,9 @@ class _HeadingParser:
         and
         entity decoding are not performed.
         """
-        heading = re.sub(r'<[^>]+>', '', heading)
         inline = self._parser.parseInline(heading, self._environment)
-        heading = self._inline_text(inline[0].children or []).strip().lower()
+        heading = self._inline_text(inline[0].children or [])
+        heading = re.sub(r'<[^>]+>', '', heading).strip().lower()
         heading = re.sub(r'[^\w\- ]', '', heading)
         return re.sub(r'[\s]+', '-', heading)
 
