@@ -4,14 +4,77 @@
 Validate pure inventory selection, numeric ordering, and strict consumer rules.
 """
 
-import copy
+from collections.abc import Iterator
+from copy import deepcopy
 from pathlib import Path
 from typing import Any, Literal
 
 import pytest
 
-from popo.config.apple_simulators import load_simulator_profiles
+from popo.config.apple_simulators import SimulatorProfile, load_simulator_profiles
 from popo.simulators import select
+from tests.support.files import snapshot_files
+
+# SECTION: FIXTURES
+
+
+@pytest.fixture(name='simulator_profiles')
+def simulator_profiles_fixture(
+    simulator_consumer: Path,
+) -> Iterator[dict[str, SimulatorProfile]]:
+    """
+    Load fresh profiles and preserve their state throughout a selection case.
+
+    Parameters
+    ----------
+    simulator_consumer : pathlib.Path
+        Disposable consumer with explicit matching and runtime policy.
+
+    Yields
+    ------
+    dict[str, SimulatorProfile]
+        Fresh validated profiles, without native discovery or execution.
+    """
+    profiles = load_simulator_profiles(simulator_consumer)
+    before = deepcopy(profiles)
+    files_before = snapshot_files(simulator_consumer)
+    yield profiles
+    assert profiles == before
+    assert snapshot_files(simulator_consumer) == files_before
+
+
+@pytest.fixture(name='expected_large_selection')
+def expected_large_selection_fixture(
+    kind: Literal['device', 'device-type'],
+) -> dict[str, str]:
+    """
+    Specify complete large-profile output independently of inventory traversal.
+
+    Parameters
+    ----------
+    kind : {'device', 'device-type'}
+        Installed device or supported type selected by the requesting case.
+
+    Returns
+    -------
+    dict[str, str]
+        Exact whitelisted identity, runtime, OS, platform, name, and kind.
+    """
+    return {
+        'kind': kind,
+        'name': 'Phone Max',
+        'runtime': 'com.apple.CoreSimulator.SimRuntime.iOS-26-10',
+        'os': '26.10',
+        'platform': 'iOS',
+    } | (
+        {'udid': '00000000-0000-0000-0000-000000000004'}
+        if kind == 'device'
+        else {'identifier': 'com.apple.CoreSimulator.SimDeviceType.Phone-Max'}
+    )
+
+
+# !SECTION
+
 
 # SECTION: TESTS
 
@@ -19,16 +82,23 @@ from popo.simulators import select
 class TestSimulatorSelection:
     """Verify offline simulator selection contracts with isolated fixtures."""
 
+    @pytest.mark.parametrize('reverse_runtimes', (False, True))
     @pytest.mark.parametrize('profile', ['large', 'compat'])
     @pytest.mark.parametrize(
-        'suffixes',
-        [('', '-0'), ('', '-iPhone19-4'), ('-0-iPhone19-4', '-iPhone19-4')],
+        ('suffixes', 'expected_suffix'),
+        [
+            (('', '-0'), ''),
+            (('', '-iPhone19-4'), ''),
+            (('-0-iPhone19-4', '-iPhone19-4'), '-0-iPhone19-4'),
+        ],
     )
     def test_equivalent_runtime_type_ties_are_explicit(
         self,
-        simulator_consumer: Path,
+        simulator_profiles: dict[str, SimulatorProfile],
         profile: str,
         suffixes: tuple[str, str],
+        expected_suffix: str,
+        reverse_runtimes: bool,
     ) -> None:
         """
         Do not let equivalent runtime spellings make type choice
@@ -51,43 +121,47 @@ class TestSimulatorSelection:
             }
             for suffix in suffixes
         ]
-        rules = load_simulator_profiles(simulator_consumer)
-        first = select({'runtimes': values}, rules, profile, kind='device-type')
-        values.reverse()
-        assert select({'runtimes': values}, rules, profile, kind='device-type') == first
-        assert first is not None
-        assert first['runtime'] == min(value['identifier'] for value in values)
+        if reverse_runtimes:
+            values.reverse()
+        inventory = {'runtimes': values}
+        before = deepcopy(inventory)
+        assert select(inventory, simulator_profiles, profile, kind='device-type') == {
+            'kind': 'device-type',
+            'name': 'Phone Max',
+            'identifier': 'com.apple.CoreSimulator.SimDeviceType.Phone-Max',
+            'runtime': identifier + expected_suffix,
+            'os': '26.2' + expected_suffix.partition('-iPhone')[0].replace('-', '.'),
+            'platform': 'iOS',
+        }
+        assert inventory == before
 
     @pytest.mark.parametrize('kind', ['device', 'device-type'])
     def test_hardware_qualified_runtime(
         self,
-        simulator_consumer: Path,
+        simulator_profiles: dict[str, SimulatorProfile],
         qualified_simulator_inventory: dict[str, Any],
         kind: Literal['device', 'device-type'],
+        expected_large_selection: dict[str, str],
     ) -> None:
         """
         Select by the OS release while retaining the full native runtime
         identity.
         """
-        profiles = load_simulator_profiles(simulator_consumer)
         result = select(
             qualified_simulator_inventory,
-            profiles,
+            simulator_profiles,
             'large',
             os_version='26.10',
             kind=kind,
         )
-        assert result is not None
-        assert (
-            result['runtime']
-            == 'com.apple.CoreSimulator.SimRuntime.iOS-26-10-iPhone19-4'
-        )
-        assert result['os'] == '26.10'
-        assert result['name'] == 'Phone Max'
+        expected = expected_large_selection | {
+            'runtime': 'com.apple.CoreSimulator.SimRuntime.iOS-26-10-iPhone19-4',
+        }
+        assert result == expected
         assert (
             select(
                 qualified_simulator_inventory,
-                profiles,
+                simulator_profiles,
                 'large',
                 os_version='26.2',
                 kind=kind,
@@ -98,23 +172,23 @@ class TestSimulatorSelection:
         assert (
             select(
                 qualified_simulator_inventory,
-                profiles,
+                simulator_profiles,
                 'large',
                 os_version='26.10',
                 kind=kind,
             )
-            == result
+            == expected
         )
         if kind == 'device':
             del qualified_simulator_inventory['runtimes']
             assert (
                 select(
                     qualified_simulator_inventory,
-                    profiles,
+                    simulator_profiles,
                     'large',
                     os_version='26.10',
                 )
-                == result
+                == expected
             )
 
     def test_minor_request_intersects_patch_floor(
@@ -150,56 +224,67 @@ class TestSimulatorSelection:
 
     def test_missing_match_and_optional_runtime_metadata(
         self,
-        simulator_consumer: Path,
+        simulator_profiles: dict[str, SimulatorProfile],
         simulator_inventory: dict[str, Any],
     ) -> None:
         """
         Accept devices-only exports and return absence without inventing a
         device.
         """
-        profiles = load_simulator_profiles(simulator_consumer)
-        assert select({'devices': {}}, profiles, 'compact') is None
+        assert select({'devices': {}}, simulator_profiles, 'compact') is None
         simulator_inventory.pop('runtimes')
-        assert select(simulator_inventory, profiles, 'compact') is not None
+        assert select(simulator_inventory, simulator_profiles, 'compact') is not None
         with pytest.raises(ValueError):
-            select(simulator_inventory, profiles, 'compact', kind='device-type')
+            select(
+                simulator_inventory,
+                simulator_profiles,
+                'compact',
+                kind='device-type',
+            )
 
     @pytest.mark.parametrize(
-        'profile,version,identity',
+        ('profile', 'version', 'identity', 'name', 'os_version'),
         [
-            ('compact', None, 3),
-            ('compact', '26.2', 1),
-            ('compact', '26.10', 3),
-            ('compact', '26.10.0', 2),
-            ('compat', None, 1),
-            ('large', '26.10', 4),
-            ('dual', '26.10', 5),
-            ('tablet', '26.10', 6),
+            ('compact', None, 3, 'Phone Zeta', '26.10.1'),
+            ('compact', '26.2', 1, 'Phone Alpha', '26.2'),
+            ('compact', '26.10', 3, 'Phone Zeta', '26.10.1'),
+            ('compact', '26.10.0', 2, 'Phone Zeta', '26.10'),
+            ('compat', None, 1, 'Phone Alpha', '26.2'),
+            ('large', '26.10', 4, 'Phone Max', '26.10'),
+            ('dual', '26.10', 5, 'Phone Duo', '26.10'),
+            ('tablet', '26.10', 6, 'Tablet', '26.10'),
         ],
     )
     def test_numeric_selection(
         self,
-        simulator_consumer: Path,
+        simulator_profiles: dict[str, SimulatorProfile],
         simulator_inventory: dict[str, Any],
         profile: str,
         version: str | None,
         identity: int,
+        name: str,
+        os_version: str,
     ) -> None:
         """
         Honor numeric runtime ordering, exact requests, and distinct profile
         rules.
         """
-        before = copy.deepcopy(simulator_inventory)
+        before = deepcopy(simulator_inventory)
         result = select(
             simulator_inventory,
-            load_simulator_profiles(simulator_consumer),
+            simulator_profiles,
             profile,
             os_version=version,
         )
-        assert result is not None
-        assert result['udid'].endswith(f'{identity:012d}')
-        assert result['platform'] == 'iOS' and result['kind'] == 'device'
-        assert 'dataPath' not in result
+        assert result == {
+            'kind': 'device',
+            'name': name,
+            'udid': f'00000000-0000-0000-0000-{identity:012d}',
+            'runtime': 'com.apple.CoreSimulator.SimRuntime.iOS-'
+            + os_version.replace('.', '-'),
+            'os': os_version,
+            'platform': 'iOS',
+        }
         assert simulator_inventory == before
 
     @pytest.mark.parametrize(
@@ -208,7 +293,7 @@ class TestSimulatorSelection:
     )
     def test_removed_runtime_devices(
         self,
-        simulator_consumer: Path,
+        simulator_profiles: dict[str, SimulatorProfile],
         qualified_simulator_inventory: dict[str, Any],
         state: str,
     ) -> None:
@@ -226,58 +311,61 @@ class TestSimulatorSelection:
             stale['udid'] = qualified_simulator_inventory['devices'][
                 'com.apple.CoreSimulator.SimRuntime.iOS-26-2'
             ][0]['udid']
-        profiles = load_simulator_profiles(simulator_consumer)
         if state == 'unavailable':
-            result = select(qualified_simulator_inventory, profiles, 'large')
+            result = select(qualified_simulator_inventory, simulator_profiles, 'large')
             assert result is not None and result['name'] == 'Phone Max'
         else:
             with pytest.raises(ValueError):
-                select(qualified_simulator_inventory, profiles, 'large')
+                select(qualified_simulator_inventory, simulator_profiles, 'large')
 
+    @pytest.mark.parametrize('reverse_inventory', (False, True))
     @pytest.mark.parametrize('kind', ['device', 'device-type'])
     def test_types_and_stable_order(
         self,
-        simulator_consumer: Path,
+        simulator_profiles: dict[str, SimulatorProfile],
         simulator_inventory: dict[str, Any],
         kind: Literal['device', 'device-type'],
+        expected_large_selection: dict[str, str],
+        reverse_inventory: bool,
     ) -> None:
         """
         Keep selection independent of input ordering and support native type
         lookup.
         """
-        profiles = load_simulator_profiles(simulator_consumer)
-        first = select(simulator_inventory, profiles, 'large', kind=kind)
-        assert first is not None
-        simulator_inventory['devices'] = dict(
-            reversed(simulator_inventory['devices'].items()),
+        if reverse_inventory:
+            simulator_inventory['devices'] = dict(
+                reversed(simulator_inventory['devices'].items()),
+            )
+            simulator_inventory['runtimes'].reverse()
+            for values in simulator_inventory['devices'].values():
+                values.reverse()
+        before = deepcopy(simulator_inventory)
+        assert (
+            select(simulator_inventory, simulator_profiles, 'large', kind=kind)
+            == expected_large_selection
         )
-        simulator_inventory['runtimes'].reverse()
-        for values in simulator_inventory['devices'].values():
-            values.reverse()
-        assert select(simulator_inventory, profiles, 'large', kind=kind) == first
-        if kind == 'device-type':
-            assert first['identifier'].endswith('Phone-Max')
-            assert 'udid' not in first
+        assert simulator_inventory == before
 
+    @pytest.mark.parametrize('kind', ('device', 'device-type'))
     def test_unavailable_runtime_is_not_a_match(
         self,
-        simulator_consumer: Path,
+        simulator_profiles: dict[str, SimulatorProfile],
         simulator_inventory: dict[str, Any],
+        kind: Literal['device', 'device-type'],
     ) -> None:
         """
         Require runtime availability even when a device claims availability.
         """
         for item in simulator_inventory['runtimes']:
             item['isAvailable'] = False
-        profiles = load_simulator_profiles(simulator_consumer)
-        assert select(simulator_inventory, profiles, 'compact') is None
         assert (
-            select(simulator_inventory, profiles, 'compact', kind='device-type') is None
+            select(simulator_inventory, simulator_profiles, 'compact', kind=kind)
+            is None
         )
 
     def test_unrelated_platform_is_not_a_selection_input(
         self,
-        simulator_consumer: Path,
+        simulator_profiles: dict[str, SimulatorProfile],
         simulator_inventory: dict[str, Any],
     ) -> None:
         """
@@ -293,7 +381,7 @@ class TestSimulatorSelection:
         )
         result = select(
             simulator_inventory,
-            load_simulator_profiles(simulator_consumer),
+            simulator_profiles,
             'compact',
         )
         assert result is not None and result['os'] == '26.10.1'
