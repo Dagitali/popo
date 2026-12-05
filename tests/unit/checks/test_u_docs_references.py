@@ -6,6 +6,7 @@ Cover reference definitions, reference labels and inline images offline.
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import Literal
 from unittest.mock import patch
 
 import pytest
@@ -34,6 +35,7 @@ class TestMarkdownReferencesAndImages:
             ),
         ],
     )
+    @pytest.mark.parametrize('target_exists', (False, True))
     def test_images_cannot_escape_through_symlinks(
         self,
         tmp_path: Path,
@@ -41,6 +43,7 @@ class TestMarkdownReferencesAndImages:
         symlink: Callable[[Path, Path], None],
         content: str,
         line: int,
+        target_exists: bool,
     ) -> None:
         """
         Resolve image symlinks before accepting repository-local targets.
@@ -57,8 +60,12 @@ class TestMarkdownReferencesAndImages:
             Inline image or reference definition targeting the same symlink.
         line : int
             Source line containing the escaped destination.
+        target_exists : bool
+            Existing outside image or dangling target, both owned by the case.
         """
-        outside = write_file('outside.png', 'synthetic')
+        outside = tmp_path / 'outside.png'
+        if target_exists:
+            write_file('outside.png', 'synthetic')
         source = write_file('repo/README.md', content)
         link = source.parent / 'image.png'
         symlink(link, outside)
@@ -78,6 +85,7 @@ class TestMarkdownReferencesAndImages:
         assert snapshot_files(tmp_path) == before
         assert link.is_symlink()
         assert link.resolve() == outside.resolve()
+        assert outside.exists() is target_exists
 
     @pytest.mark.parametrize(
         ('content', 'line', 'message'),
@@ -180,21 +188,20 @@ class TestMarkdownReferencesAndImages:
         assert validate(tmp_path) == []
         assert snapshot_files(tmp_path) == before
 
+    @pytest.mark.parametrize('usage', ('unused', 'link', 'image'))
     @pytest.mark.parametrize(
-        'destination,filename,definition_only',
+        ('destination', 'filename'),
         [
-            pytest.param('guide.md#intro', 'guide.md', False, id='guide.md#intro'),
-            pytest.param('<guide.md#intro>', 'guide.md', False, id='<guide.md#intro>'),
+            pytest.param('guide.md#intro', 'guide.md', id='plain'),
+            pytest.param('<guide.md#intro>', 'guide.md', id='wrapped'),
             pytest.param(
                 'guide.md#intro "Guide title"',
                 'guide.md',
-                False,
-                id='guide.md#intro "Guide title"',
+                id='titled',
             ),
             pytest.param(
                 '<my guide.md#intro> "Title"',
                 'my guide.md',
-                True,
                 id='spaces-fragment-title',
             ),
         ],
@@ -205,7 +212,7 @@ class TestMarkdownReferencesAndImages:
         write_file: FileWriter,
         destination: str,
         filename: str,
-        definition_only: bool,
+        usage: Literal['unused', 'link', 'image'],
     ) -> None:
         """
         Validate definitions and optional titles without a network request.
@@ -221,8 +228,9 @@ class TestMarkdownReferencesAndImages:
             a title.
         filename : str
             Local Markdown target for the definition, including spaces.
-        definition_only : bool
-            Retain an unused standalone definition instead of a usage fixture.
+        usage : {'unused', 'link', 'image'}
+            Retain an unused standalone definition or exercise an explicit
+            full link/image reference without relying on shortcut syntax.
 
         Notes
         -----
@@ -231,11 +239,14 @@ class TestMarkdownReferencesAndImages:
         Verify angle-bracket reference destinations preserve spaces and
         fragments.
         """
+        uses = {
+            'unused': '',
+            'link': '[Guide][guide]\n\n',
+            'image': '![Guide][guide]\n\n',
+        }
         write_file(
             'README.md',
-            f'[guide]: {destination}\n'
-            if definition_only
-            else f'[Guide]\n\n[Guide]: {destination}\n[web]: HTTPS://example.com',
+            uses[usage] + f'[Guide]: {destination}\n[web]: HTTPS://example.com',
         )
         write_file(filename, '# Intro\n')
         before = snapshot_files(tmp_path)
