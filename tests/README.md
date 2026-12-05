@@ -45,8 +45,12 @@ Within `tests/unit/`:
   inspection/containment (`test_u_header_inputs.py`), and Git/filesystem discovery
   (`test_u_header_discovery.py`).  Header input cases preserve consumer bytes and reject escaping
   links before reading or applying exceptions.  Existing and dangling targets stay within their own
-  pytest fixture directory; malformed headers require complete owned diagnostics.  Python and Swift
-  source suites use `test_u_python_source.py` and `test_u_swift_source.py`; Python
+  pytest fixture directory; malformed headers require complete owned diagnostics.  Header discovery
+  compares complete binary Git commands and exact source reads, deduplicates reordered NUL-delimited
+  paths, and leaves ignored/deleted inputs uninspected.  Broken repositories use either metadata
+  directories or worktree-style files and must not fall back to walking.  Filename cases retain a
+  real isolated Python transport to exercise newline translation and filesystem encoding.  Python
+  and Swift source suites use `test_u_python_source.py` and `test_u_swift_source.py`; Python
   callable-documentation and definition-time scope cases live in `test_u_python_documentation.py`.
   Python rule tests assert complete relative diagnostics, and native-parameter tests retain all node
   identities and AST locations without mutation; `test_u_python_signatures.py` checks native
