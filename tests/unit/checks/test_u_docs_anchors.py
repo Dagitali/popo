@@ -4,6 +4,7 @@
 Test heading allocation, explicit HTML anchors, and per-run fragment caches.
 """
 
+from collections.abc import Callable
 from pathlib import Path
 from unittest.mock import call, patch
 
@@ -104,10 +105,23 @@ class TestMarkdownAnchors:
     Verify canonical target caching and case-insensitive Markdown suffixes.
     """
 
+    @pytest.mark.parametrize('multiple_sources', (False, True))
+    @pytest.mark.parametrize(
+        ('targets', 'symlink_name'),
+        (
+            pytest.param(('guide.md', './guide.md'), None, id='dot-path'),
+            pytest.param(('guide.md', 'guid%65.md'), None, id='encoded-path'),
+            pytest.param(('guide.md', 'linked.md'), 'linked.md', id='symlink'),
+        ),
+    )
     def test_anchor_cache_is_shared_within_but_not_between_checks(
         self,
         tmp_path: Path,
         write_file: FileWriter,
+        symlink: Callable[[Path, Path], None],
+        targets: tuple[str, str],
+        symlink_name: str | None,
+        multiple_sources: bool,
     ) -> None:
         """
         Reuse resolved targets during a run, then reread them after edits.
@@ -118,12 +132,31 @@ class TestMarkdownAnchors:
             Temporary directory for isolated test inputs.
         write_file : FileWriter
             UTF-8 writer creating parent directories in ``tmp_path``.
+        symlink : collections.abc.Callable[[Path, Path], None]
+            Platform-aware link creator; unsupported operations skip.
+        targets : tuple[str, str]
+            Independent spellings resolving to the same Markdown target.
+        symlink_name : str or None
+            Optional fixture link required by the selected alias spelling.
+        multiple_sources : bool
+            Include a second source using a parent-relative link to the guide.
         """
-        readme = write_file(
-            'README.md',
-            '[One](guide.md#intro)\n[Two](./guide.md#intro)\n',
-        )
+        sources: dict[str, tuple[str, ...]] = {'README.md': targets}
+        if multiple_sources:
+            sources['docs/usage.md'] = ('../guide.md',)
+        documents = [
+            (
+                write_file(
+                    filename,
+                    '\n'.join(f'[Guide]({target}#intro)' for target in aliases),
+                ),
+                aliases,
+            )
+            for filename, aliases in sources.items()
+        ]
         guide = write_file('guide.md', '# Intro\n')
+        if symlink_name is not None:
+            symlink(tmp_path / symlink_name, guide)
         before = snapshot_files(tmp_path)
         with patch.object(docs, '_anchors', wraps=docs._anchors) as anchors:
             assert validate(tmp_path) == []
@@ -132,8 +165,9 @@ class TestMarkdownAnchors:
             write_file('guide.md', '# Renamed\n')
             before = snapshot_files(tmp_path)
             assert validate(tmp_path) == [
-                f'{readme}:1: anchor does not exist: guide.md#intro',
-                f'{readme}:2: anchor does not exist: ./guide.md#intro',
+                f'{source}:{line}: anchor does not exist: {target}#intro'
+                for source, aliases in sorted(documents)
+                for line, target in enumerate(aliases, start=1)
             ]
             assert anchors.call_args_list == [
                 call(guide.resolve()),
@@ -141,10 +175,18 @@ class TestMarkdownAnchors:
             ]
         assert snapshot_files(tmp_path) == before
 
+    @pytest.mark.parametrize('extension', ('md', 'MD', 'Md', 'mD'))
+    @pytest.mark.parametrize(
+        ('fragment', 'exists'),
+        (('intro', True), ('missing', False)),
+    )
     def test_uppercase_markdown_extension_keeps_fragment_validation(
         self,
         tmp_path: Path,
         write_file: FileWriter,
+        extension: str,
+        fragment: str,
+        exists: bool,
     ) -> None:
         """
         Verify uppercase markdown extension keeps fragment validation.
@@ -158,13 +200,20 @@ class TestMarkdownAnchors:
             Temporary directory for isolated test inputs.
         write_file : FileWriter
             UTF-8 writer creating parent directories in ``tmp_path``.
+        extension : str
+            Markdown suffix with independently selected letter casing.
+        fragment : str
+            Explicit existing or missing target heading slug.
+        exists : bool
+            Independent expectation for whether the fragment resolves.
         """
-        readme = write_file('README.md', '[Guide](guide.MD#missing)\n')
-        write_file('guide.MD', '# Intro\n')
+        target = f'guide.{extension}#{fragment}'
+        readme = write_file('README.md', f'[Guide]({target})\n')
+        write_file(f'guide.{extension}', '# Intro\n')
         before = snapshot_files(tmp_path)
-        assert validate(tmp_path) == [
-            f'{readme}:1: anchor does not exist: guide.MD#missing',
-        ]
+        assert validate(tmp_path) == (
+            [] if exists else [f'{readme}:1: anchor does not exist: {target}']
+        )
         assert snapshot_files(tmp_path) == before
 
 
