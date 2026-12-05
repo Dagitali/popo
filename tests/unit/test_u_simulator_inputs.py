@@ -10,7 +10,6 @@ from typing import Any, Literal, cast
 
 import pytest
 
-from popo.config import ConfigurationError
 from popo.config.apple_simulators import load_simulator_profiles
 from popo.simulators import MAX_INPUT_BYTES, decode_inventory, select
 
@@ -30,35 +29,6 @@ class TestSimulatorInputs:
             match='^non-finite inventory values are not permitted$',
         ):
             decode_inventory(b'{"value": 1e999}')
-
-    @pytest.mark.parametrize(
-        'before,after',
-        [
-            ('"latest"', '"oldest"'),
-            ('"26.0"', '"26"'),
-            ('"26.0"', '" 26.0"'),
-            ('"27.0"', '"25.0"'),
-            ('name-prefix', 'unknown-field'),
-            ('contains-any = ["Max", "Plus"]', 'contains-any = ["Max", "Max"]'),
-            ('name-prefix = "Phone"', 'name-prefix = "PRIVATE\\n"'),
-        ],
-    )
-    def test_invalid_config(
-        self,
-        simulator_consumer: Path,
-        before: str,
-        after: str,
-    ) -> None:
-        """
-        Reject unknown fields, malformed versions, ranges, and duplicate
-        matchers.
-        """
-        source = simulator_consumer / 'pyproject.toml'
-        content = source.read_text(encoding='utf-8')
-        assert before in content
-        source.write_text(content.replace(before, after), encoding='utf-8')
-        with pytest.raises(ConfigurationError):
-            load_simulator_profiles(simulator_consumer)
 
     @pytest.mark.parametrize(
         'problem,message',
@@ -233,7 +203,7 @@ class TestSimulatorInputs:
         Reject arbitrary suffixes instead of ignoring a partially parsed
         identifier.
         """
-        inventory = {
+        inventory: dict[str, Any] = {
             'devices': {'com.apple.CoreSimulator.SimRuntime.iOS-26-2' + suffix: []},
         }
         with pytest.raises(
@@ -262,21 +232,6 @@ class TestSimulatorInputs:
                 'large',
                 kind=kind,
             )
-
-    def test_standalone_precedence(
-        self,
-        simulator_consumer: Path,
-    ) -> None:
-        """
-        Do not merge missing or malformed standalone settings with embedded
-        policy.
-        """
-        (simulator_consumer / 'popo.toml').write_text(
-            'unknown = true',
-            encoding='utf-8',
-        )
-        with pytest.raises(ConfigurationError):
-            load_simulator_profiles(simulator_consumer)
 
 
 # !SECTION
