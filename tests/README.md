@@ -148,9 +148,13 @@ Within `tests/unit/`:
   files retain their bytes and exact redacted diagnostics.  Rule snapshots remain unchanged during
   resolution, and optional-row acceptance is separate from invalid cases.
 - Apple native contracts separate configured input boundaries (`checks/test_u_apple_contracts.py`),
-  project graphs/schemes/test plans (`checks/test_u_apple_project.py`), and source/app resources
-  (`checks/test_u_apple_resources.py`). Symlink cases use the shared platform-aware creator so
-  unexpected filesystem failures propagate rather than being skipped.
+  project graphs/schemes/test plans (`checks/test_u_apple_project.py`), source catalogs/SVGs
+  (`checks/test_u_apple_resources.py`), isolated PNG decoding
+  (`checks/test_u_apple_resource_png.py`), and packaged metadata/privacy
+  (`checks/test_u_apple_resource_apps.py`).  Resource cases assert exact diagnostics and unchanged
+  bytes.  App acceptance covers XML/binary plists and explicit/inferred local/cloud variants; PNG
+  header tests need no project or policy fixture.  Symlink cases use the shared platform-aware
+  creator so unexpected filesystem failures propagate rather than being skipped.
 - Python-policy checker suites separate local consistency/runtime contracts
   (`checks/test_u_python_policy.py`), shared-input boundaries
   (`checks/test_u_python_policy_inputs.py`), and legacy/scoped workflow declarations and provenance
