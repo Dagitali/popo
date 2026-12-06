@@ -9,7 +9,7 @@ import json
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import pytest
 
@@ -62,7 +62,7 @@ class TestDirectResultConfiguration:
         self,
         tmp_path: Path,
         native_result_config: ResultConfig,
-        error_type: type[Exception],
+        error_type: type[OSError | ValueError],
         selection: str,
     ) -> None:
         """
@@ -74,7 +74,7 @@ class TestDirectResultConfiguration:
             Per-test temporary directory supplied by pytest.
         native_result_config : ResultConfig
             Isolated test-result policy and report-writing helpers.
-        error_type : type[Exception]
+        error_type : type[OSError] or type[ValueError]
             Exception class injected into the inspected operation.
         selection : str
             Default root, explicit artifact root or explicit summary path.
@@ -143,6 +143,11 @@ class TestResultInputs:
     """Keep artifact selection explicit, confined and read-only."""
 
     @pytest.mark.parametrize(
+        ('bad_name', 'good_name'),
+        [('bad.json', 'good.json'), ('z-last.json', 'a-first.json')],
+        ids=('failure-first', 'failure-last'),
+    )
+    @pytest.mark.parametrize(
         'bad_report,expected',
         [
             pytest.param({}, ('malformed native test counts',), id='malformed'),
@@ -168,9 +173,14 @@ class TestResultInputs:
         passing_result_summary: dict[str, object],
         bad_report: dict[str, int],
         expected: tuple[str, ...],
+        bad_name: str,
+        good_name: str,
     ) -> None:
         """
         A clean sibling cannot hide malformed or failed result evidence.
+
+        Inspect both reports exactly once in sorted order, regardless of which
+        report fails first. Preserve all selected report bytes.
 
         Parameters
         ----------
@@ -185,15 +195,29 @@ class TestResultInputs:
             Malformed or internally consistent failed summary beside a pass.
         expected : tuple[str, ...]
             Complete bad-report findings, in their expected order.
+        bad_name : str
+            Failing report name selected to sort before or after its sibling.
+        good_name : str
+            Passing sibling name independent of report creation order.
         """
-        (tmp_path / 'good.json').write_text(
+        (tmp_path / good_name).write_text(
             json.dumps(passing_result_summary),
             encoding='utf-8',
         )
-        (tmp_path / 'bad.json').write_text(json.dumps(bad_report), encoding='utf-8')
+        (tmp_path / bad_name).write_text(json.dumps(bad_report), encoding='utf-8')
         before = snapshot_files(tmp_path)
-        assert validate(native_result_config) == [
-            f'bad.json: {message}' for message in expected
+        with patch.object(
+            Path,
+            'read_text',
+            autospec=True,
+            side_effect=Path.read_text,
+        ) as read:
+            assert validate(native_result_config) == [
+                f'{bad_name}: {message}' for message in expected
+            ]
+        assert read.call_args_list == [
+            call(tmp_path / name, encoding='utf-8')
+            for name in sorted((bad_name, good_name))
         ]
         assert snapshot_files(tmp_path) == before
 
@@ -233,17 +257,35 @@ class TestResultInputs:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        'case',
-        ('missing', 'invalid-json', 'invalid-utf8', 'escaped'),
+        ('case', 'messages', 'reads'),
+        [
+            ('missing', ('no inputs match: {pattern}',), False),
+            ('invalid-json', ('summary.json: invalid test-result JSON',), True),
+            ('invalid-utf8', ('summary.json: cannot read UTF-8 input',), True),
+            (
+                'escaped',
+                (
+                    'summary.json: input escapes selected root',
+                    'no inputs match: {pattern}',
+                ),
+                False,
+            ),
+        ],
     )
-    @pytest.mark.parametrize('selection', ('default', 'root'))
+    @pytest.mark.parametrize(
+        ('selection', 'pattern'),
+        [('default', '*.json'), ('root', '*.json'), ('summary', 'summary.json')],
+    )
     def test_unusable_evidence_fails_closed(
         self,
         tmp_path: Path,
         native_result_config: ResultConfig,
         symlink: Callable[[Path, Path], None],
         case: str,
+        messages: tuple[str, ...],
+        reads: bool,
         selection: str,
+        pattern: str,
     ) -> None:
         """
         Reject missing, malformed or escaping evidence.
@@ -260,8 +302,14 @@ class TestResultInputs:
         case : str
             Independent missing, malformed, unreadable or escaping input
             scenario.
+        messages : tuple[str, ...]
+            Complete independent diagnostics; {pattern} labels an empty match.
+        reads : bool
+            Whether validation may read the selected report exactly once.
         selection : str
-            Use the configured root or override the parent configuration root.
+            Configured root, explicit root, or single-summary override.
+        pattern : str
+            Expected glob or literal filename in discovery diagnostics.
         """
         root = tmp_path / 'results'
         root.mkdir()
@@ -284,21 +332,13 @@ class TestResultInputs:
             autospec=True,
             side_effect=Path.read_text,
         ) as read:
-            findings = validate(config, root=root if selection == 'root' else None)
-        if case in ('missing', 'escaped'):
-            read.assert_not_called()
-        else:
-            read.assert_called_once_with(path, encoding='utf-8')
-        expected = {
-            'missing': ['no inputs match: *.json'],
-            'invalid-json': ['summary.json: invalid test-result JSON'],
-            'invalid-utf8': ['summary.json: cannot read UTF-8 input'],
-            'escaped': [
-                'summary.json: input escapes selected root',
-                'no inputs match: *.json',
-            ],
-        }
-        assert findings == expected[case]
+            findings = validate(
+                config,
+                root=root if selection == 'root' else None,
+                summary=path if selection == 'summary' else None,
+            )
+        assert read.call_args_list == ([call(path, encoding='utf-8')] if reads else [])
+        assert findings == [message.format(pattern=pattern) for message in messages]
         assert 'PRIVATE' not in str(findings)
         assert snapshot_files(tmp_path) == before
 
