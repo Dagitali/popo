@@ -368,4 +368,37 @@ def test_draft_requires_explicit_inputs(
     assert capsys.readouterr().out == ''
 
 
+class TestReleaseFingerprintCli:
+    """Keep source-inspection failures redacted at the public CLI boundary."""
+
+    def test_git_and_selection_failures_are_redacted(
+        self,
+        release_consumer: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """
+        Keep raw Git diagnostics and absolute paths out of source reports.
+
+        Parameters
+        ----------
+        release_consumer : pathlib.Path
+            Committed synthetic source tree with explicit evidence policy and
+            independent JSON reports.
+        capsys : pytest.CaptureFixture[str]
+            Capture public standard output and error without changing command
+            behavior.
+        """
+        (release_consumer / '.git').rename(release_consumer / 'git-metadata')
+        before = snapshot_files(release_consumer)
+        assert (
+            main(['release-source-fingerprint', '--root', str(release_consumer)]) == 1
+        )
+        output = capsys.readouterr()
+        assert output.out == ''
+        assert output.err == (
+            'error: release-source-fingerprint: invalid configuration or sources\n'
+        )
+        assert snapshot_files(release_consumer) == before
+
+
 # !SECTION
