@@ -44,25 +44,5 @@ class TestDocCInterpretation:
             parameter_names=names,
         )
 
-    @pytest.mark.parametrize('content,present', (('', False), ('Details.', True)))
-    def test_result_and_exception_fields(self, content: str, present: bool) -> None:
-        """
-        Require content in native Returns and Throws fields independently.
-
-        Parameters
-        ----------
-        content : str
-            Empty field value or meaningful documentation text.
-        present : bool
-            Whether each selected field supplies documentation evidence.
-        """
-        text = f'- Returns: {content}\n- Throws: {content}\n'
-        assert _swift_documentation._documentation(text, 'Returns') == (
-            CallableDocumentation(
-                result_documented=present,
-                exception_documented=present,
-            )
-        )
-
 
 # !SECTION

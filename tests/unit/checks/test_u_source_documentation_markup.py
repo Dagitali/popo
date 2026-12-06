@@ -4,6 +4,9 @@
 Compare native NumPy and DocC evidence and intentional markup differences.
 """
 
+import pytest
+
+from popo.checks._source_declarations import ResultSection
 from popo.checks._source_documentation import CallableDocumentation
 from tests.support.documentation import DocumentationCase
 
@@ -30,6 +33,60 @@ class TestDocumentationMarkup:
             'docc': '- Parameters:\n- Returns:\n- Throws:\n',
         }[documentation_case.style]
         assert documentation_case.interpret(doc, 'Returns') == CallableDocumentation()
+
+    @pytest.mark.parametrize(
+        ('result_text', 'result_present'),
+        [('', False), ('Details.', True)],
+    )
+    @pytest.mark.parametrize(
+        ('exception_text', 'exception_present'),
+        [('', False), ('Details.', True)],
+    )
+    @pytest.mark.parametrize(
+        'required',
+        ('', 'Returns'),
+        ids=('no-result-required', 'returns-required'),
+    )
+    def test_result_and_exception_evidence_is_independent(
+        self,
+        documentation_case: DocumentationCase,
+        result_text: str,
+        result_present: bool,
+        exception_text: str,
+        exception_present: bool,
+        required: ResultSection,
+    ) -> None:
+        """
+        Require content independently in native result and exception fields.
+
+        Empty labels alone supply no evidence. Result content is observed only
+        when the declaration requires it; exception content remains independent
+        of both the result field and the declaration's result requirement.
+
+        Parameters
+        ----------
+        documentation_case : DocumentationCase
+            Native NumPy or DocC interpreter and markup identity.
+        result_text : str
+            Empty field value or meaningful result documentation text.
+        result_present : bool
+            Whether the result field contains documentation evidence.
+        exception_text : str
+            Empty field value or meaningful exception documentation text.
+        exception_present : bool
+            Whether the exception field contains documentation evidence.
+        required : ResultSection
+            Returns when a result is required, or empty when unneeded.
+        """
+        doc = {
+            'numpy': f'Returns\n-------\n{result_text}\n\n'
+            f'Raises\n------\n{exception_text}\n',
+            'docc': f'- Returns: {result_text}\n- Throws: {exception_text}\n',
+        }[documentation_case.style]
+        assert documentation_case.interpret(doc, required) == CallableDocumentation(
+            result_documented=result_present and bool(required),
+            exception_documented=exception_present,
+        )
 
     def test_grouped_parameter_notation(
         self,

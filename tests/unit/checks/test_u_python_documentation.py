@@ -6,9 +6,7 @@ Verify NumPy result sections and original markup offsets.
 
 import pytest
 
-from popo.checks import (
-    _python_documentation,
-)
+from popo.checks import _python_documentation
 from popo.checks._source_declarations import ResultSection
 
 # SECTION: TESTS
