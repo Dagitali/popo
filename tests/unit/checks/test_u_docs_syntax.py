@@ -31,23 +31,62 @@ EXPLICIT_ANCHOR_TEMPLATES = (
 
 class TestMarkdownSyntax:
     """
-    Cover markdown syntax.
+    Preserve visible anchors and physical Markdown diagnostic locations.
 
     Cover explicit anchors, code fences, inline code and comment boundaries.
     """
 
     @pytest.mark.parametrize('anchor', EXPLICIT_ANCHOR_TEMPLATES)
-    def test_explicit_anchors(
+    @pytest.mark.parametrize(
+        ('template', 'name', 'line'),
+        [
+            pytest.param(
+                '{anchor}\n[Old](#legacy)\n[old]: #legacy\n',
+                'legacy',
+                None,
+                id='visible',
+            ),
+            pytest.param(
+                '```html\n{anchor}\n```\n[x]: #hidden\n',
+                'hidden',
+                4,
+                id='backtick-example',
+            ),
+            pytest.param(
+                '~~~html\n{anchor}\n~~~\n[x]: #hidden\n',
+                'hidden',
+                4,
+                id='tilde-example',
+            ),
+            pytest.param(
+                '<!--\n{anchor}\n-->\n[x]: #hidden\n',
+                'hidden',
+                4,
+                id='multiline-comment',
+            ),
+            pytest.param(
+                '<!-- {anchor} -->\n[x]: #hidden\n',
+                'hidden',
+                2,
+                id='inline-comment',
+            ),
+        ],
+    )
+    def test_explicit_anchor_visibility(
         self,
         tmp_path: Path,
         write_file: FileWriter,
         anchor: str,
+        template: str,
+        name: str,
+        line: int | None,
     ) -> None:
         """
-        Verify explicit anchors.
+        Accept maintained HTML anchors while excluding code/comment examples.
 
-        Verify maintained HTML id/name anchors satisfy inline and reference
-        links.
+        Visible HTML id/name attributes satisfy inline and reference links.
+        Fenced or commented declarations cannot supply active link targets.
+        Preserve physical diagnostic locations and every consumer input byte.
 
         Parameters
         ----------
@@ -56,45 +95,20 @@ class TestMarkdownSyntax:
         write_file : FileWriter
             UTF-8 writer creating parent directories in ``tmp_path``.
         anchor : str
-            Explicit HTML anchor declaration tested against matching local
-            links. The template's {name} placeholder receives the case's ID.
+            HTML id/name template; {name} receives the case's anchor ID.
+        template : str
+            Source context wrapping {anchor} before the active references.
+        name : str
+            Explicit anchor ID shared by the declaration and link destination.
+        line : int or None
+            One-based rejection location, or None for a visible valid target.
         """
-        declaration = anchor.format(name='legacy')
-        write_file('README.md', f'{declaration}\n[Old](#legacy)\n[old]: #legacy\n')
+        declaration = anchor.format(name=name)
+        readme = write_file('README.md', template.format(anchor=declaration))
         before = snapshot_files(tmp_path)
-        assert validate(tmp_path) == []
-        assert snapshot_files(tmp_path) == before
-
-    @pytest.mark.parametrize('fence', ('```', '~~~'))
-    @pytest.mark.parametrize('anchor', EXPLICIT_ANCHOR_TEMPLATES)
-    def test_fenced_explicit_anchors_are_not_targets(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-        fence: str,
-        anchor: str,
-    ) -> None:
-        """
-        Verify HTML anchors inside code fences cannot satisfy active links.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Temporary directory for isolated test inputs.
-        write_file : FileWriter
-            UTF-8 writer creating parent directories in ``tmp_path``.
-        fence : str
-            Matching backtick or tilde delimiters enclosing the example.
-        anchor : str
-            HTML id/name declaration that must remain inactive inside code.
-            The template placeholder {name} receives the hidden anchor ID.
-        """
-        readme = write_file(
-            'README.md',
-            f'{fence}html\n{anchor.format(name='hidden')}\n{fence}\n[x]: #hidden\n',
+        assert validate(tmp_path) == (
+            [] if line is None else [f'{readme}:{line}: anchor does not exist: #{name}']
         )
-        before = snapshot_files(tmp_path)
-        assert validate(tmp_path) == [f'{readme}:4: anchor does not exist: #hidden']
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
@@ -148,122 +162,95 @@ class TestMarkdownSyntax:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        'content,line',
+        ('content', 'line', 'message'),
         [
-            ('<!--\n[Example][hidden]\n-->\n[Real][missing]', 4),
-            ('<!-- [Example][hidden] -->\n[Real][missing]', 2),
-            ('prefix <!--\n[Example][hidden]\n--> [Real][missing]', 3),
+            *(
+                pytest.param(content, line, 'undefined reference: missing', id=label)
+                for content, line, label in (
+                    (
+                        '<!--\n[Example][hidden]\n-->\n[Real][missing]',
+                        4,
+                        'multiline-comment',
+                    ),
+                    (
+                        '<!-- [Example][hidden] -->\n[Real][missing]',
+                        2,
+                        'inline-comment',
+                    ),
+                    (
+                        'prefix <!--\n[Example][hidden]\n--> [Real][missing]',
+                        3,
+                        'comment-with-prefix',
+                    ),
+                )
+            ),
+            *(
+                pytest.param(
+                    f'{block}\n[Real](missing.md)\n',
+                    line,
+                    'local target does not exist: missing.md',
+                    id=label,
+                )
+                for block, line, label in (
+                    ('```markdown\n[Example](missing.md)\n```', 4, 'backticks'),
+                    ('~~~markdown\n[Example](missing.md)\n~~~', 4, 'tildes'),
+                    (
+                        '```markdown\n[example]: missing.md\n```',
+                        4,
+                        'reference-definition',
+                    ),
+                    ('```\n~~~\n[Example](missing.md)\n```', 5, 'mixed'),
+                    ('````\n```\n[Example](missing.md)\n````', 5, 'shorter'),
+                    ('```\n```python\n[Example](missing.md)\n```', 5, 'info-string'),
+                    ('   ```markdown\n[Example](missing.md)\n  ````  ', 4, 'indented'),
+                    (
+                        '```html\n<!-- literal comment opener\n```',
+                        4,
+                        'fenced-comment-delimiter',
+                    ),
+                    (
+                        '`<!--` is a literal comment opener.',
+                        2,
+                        'inline-comment-delimiter',
+                    ),
+                )
+            ),
         ],
     )
-    def test_multiline_comments_preserve_diagnostic_line_numbers(
+    def test_masked_examples_preserve_diagnostic_line_numbers(
         self,
         tmp_path: Path,
         write_file: FileWriter,
         content: str,
         line: int,
+        message: str,
     ) -> None:
         """
-        Keep diagnostics on original lines after masking HTML comments.
+        Keep active links on original lines after code/comment masking.
 
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Synthetic consumer root.
-        write_file : FileWriter
-            Writer supplying a multiline comment and active reference.
-        content : str
-            Comment containing an example followed by an active reference.
-        line : int
-            Original physical line of the active undefined reference.
-        """
-        source = write_file(
-            'README.md',
-            content,
-        )
-        before = snapshot_files(tmp_path)
-        assert validate(tmp_path) == [f'{source}:{line}: undefined reference: missing']
-        assert snapshot_files(tmp_path) == before
-
-    @pytest.mark.parametrize(
-        ('block', 'line'),
-        [
-            pytest.param(
-                '```markdown\n[Example](missing.md)\n```',
-                4,
-                id='backticks',
-            ),
-            pytest.param(
-                '~~~markdown\n[Example](missing.md)\n~~~',
-                4,
-                id='tildes',
-            ),
-            pytest.param(
-                '```markdown\n[example]: missing.md\n```',
-                4,
-                id='reference-definition',
-            ),
-            pytest.param(
-                '```\n~~~\n[Example](missing.md)\n```',
-                5,
-                id='mixed',
-            ),
-            pytest.param(
-                '````\n```\n[Example](missing.md)\n````',
-                5,
-                id='shorter',
-            ),
-            pytest.param(
-                '```\n```python\n[Example](missing.md)\n```',
-                5,
-                id='info-string',
-            ),
-            pytest.param(
-                '   ```markdown\n[Example](missing.md)\n  ````  ',
-                4,
-                id='indented',
-            ),
-            pytest.param(
-                '```html\n<!-- literal comment opener\n```',
-                4,
-                id='fenced-comment-delimiter',
-            ),
-            pytest.param(
-                '`<!--` is a literal comment opener.',
-                2,
-                id='inline-comment-delimiter',
-            ),
-        ],
-    )
-    def test_skips_code_examples_and_preserves_line_numbers(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-        block: str,
-        line: int,
-    ) -> None:
-        """
         Only a matching, sufficiently long closing fence ends an example.
-
-        Reference definitions inside fenced examples are not checked. Active
-        links after the example retain their original diagnostic line numbers.
+        Reference definitions inside fenced examples are ignored; HTML comments
+        retain physical line positions, including surrounding visible text.
+        Literal comment delimiters in fenced/inline code leave real links
+        unmasked.
 
         Parameters
         ----------
         tmp_path : pathlib.Path
-            Temporary directory for isolated test inputs.
+            Synthetic consumer root for isolated Markdown inputs.
         write_file : FileWriter
             UTF-8 writer creating parent directories in ``tmp_path``.
-        block : str
-            Fenced code, reference definition or literal comment delimiter
-            inserted before an active broken link.
+        content : str
+            Fenced, inline-code, or comment examples followed by an active
+            broken link or undefined reference.
         line : int
-            Independent one-based physical position of the active broken link.
+            Independent one-based physical position of the active diagnostic.
+        message : str
+            Complete expected diagnostic suffix, without a source-file prefix.
         """
-        readme = write_file('README.md', f'{block}\n[Real](missing.md)\n')
+        readme = write_file('README.md', content)
         before = snapshot_files(tmp_path)
-        assert validate(tmp_path) == [
-            f'{readme}:{line}: local target does not exist: missing.md',
-        ]
+        assert validate(tmp_path) == [f'{readme}:{line}: {message}']
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
