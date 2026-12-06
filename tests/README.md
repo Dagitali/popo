@@ -577,12 +577,15 @@ confinement applies to explicit link destinations.  Containment cases preserve b
 external fixture bytes, and missing-root checks verify no directory is created.  The split
 preserves the original scenarios and detailed method documentation.
 
-Safety regression suites separate workflow trust/approval policy
-(`checks/test_u_safety.py`), npm manifest/lockfile contracts
-(`checks/test_u_safety_npm.py`), and cyclic/shared aliases with failure isolation
-(`checks/test_u_safety_traversal.py`). The workflow matrix distinguishes native YAML parse
-failures from exact policy diagnostics without inspecting source strings to choose assertions.
+Safety regression suites separate workflow trust/approval policy (`checks/test_u_safety.py`), npm
+manifest/lockfile contracts (`checks/test_u_safety_npm.py`), and cyclic/shared aliases with failure
+isolation (`checks/test_u_safety_traversal.py`).  The workflow matrix distinguishes native YAML
+parse failures from exact policy diagnostics without inspecting source strings to choose assertions.
 npm matrices share one immutable dependency-group list and require complete drift diagnostics.
+Safety traversal cases reuse the scoped `DiscoveryFault` and cover empty and interrupted glob
+results with independent, same-named workflows.  Failed-pattern partial inventories are discarded;
+later workflows and npm pairs retain their ordered findings.  Byte snapshots cover all workflow,
+manifest, and lockfile fixtures, including recursive and shared aliases.
 
 Shared YAML traversal tests cover deep parsed containers, depth-first order, caller-supplied
 visited sets, and repeated aliases. Checker tests separately verify cyclic YAML input, retained
