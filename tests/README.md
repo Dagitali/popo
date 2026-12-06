@@ -130,15 +130,17 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   intentional markup differences; `checks/test_u_source_documentation_presence.py` covers native
   presence switches, optional-documentation spacing, and diagnostic precedence;
   `checks/test_u_source_documentation_evaluation.py` covers evaluation, dialect mapping, and reader
-  contracts; `checks/test_u_python_documentation.py` covers NumPy section selection/offsets.  These
-  suites share a unit-only `documentation_case` fixture with a frozen `DocumentationCase` containing
-  named markup, policy-domain, and interpreter fields.  `checks/test_u_logs.py` covers log
-  diagnostics, artifact roots, exact root selection under resolution failures, and unchanged
-  undecodable inputs under both repository and explicit log roots.  Readable, missing, and
-  undecodable logs share one literal-rule policy and require exact read counts.  Overlapping rules
-  retain their configured order under both declaration orders, independently of sorted filenames and
-  line order.  `checks/test_u_test_results.py` verifies result schemas, thresholds, and unchanged
-  native mappings; `checks/test_u_test_results_inputs.py` covers pre-discovery failures and missing,
+  contracts; `checks/test_u_python_documentation.py` covers NumPy section selection/offsets, while
+  `checks/test_u_swift_documentation.py` retains native parameter notation.  Shared markup cases
+  vary result and exception content independently, with and without a required result.  These suites
+  share a unit-only `documentation_case` fixture with a frozen `DocumentationCase` containing named
+  markup, policy-domain, and interpreter fields.  `checks/test_u_logs.py` covers log diagnostics,
+  artifact roots, exact root selection under resolution failures, and unchanged undecodable inputs
+  under both repository and explicit log roots.  Readable, missing, and undecodable logs share one
+  literal-rule policy and require exact read counts.  Overlapping rules retain their configured
+  order under both declaration orders, independently of sorted filenames and line order.
+  `checks/test_u_test_results.py` verifies result schemas, thresholds, and unchanged native
+  mappings; `checks/test_u_test_results_inputs.py` covers pre-discovery failures and missing,
   malformed, undecodable, or escaping evidence under configured roots, explicit roots, and
   single-summary selection.  Mixed passing/failing reports require sorted, once-only reads whether
   the failure comes first or last; explicit single-summary reads leave siblings untouched.  They
