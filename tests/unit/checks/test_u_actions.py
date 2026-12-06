@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from popo.checks.actions import validate
+from popo.checks.actions import is_pinned, validate
 from tests.support.files import FileWriter, snapshot_files
 
 # SECTION: TESTS
@@ -91,6 +91,15 @@ class TestActions:
             pytest.param('@' + 'a' * 40, False, id='no-action'),
             pytest.param('owner/action@', False, id='empty-revision'),
             pytest.param('owner/action@' + 'g' * 40, False, id='nonhex-revision'),
+            pytest.param('$/action', True, id='self-action'),
+            pytest.param('$/.github/workflows/test.yml', True, id='self-workflow'),
+            pytest.param('$/action@main', False, id='self-action-revision'),
+            pytest.param(
+                '$/.github/workflows/test.yml@main',
+                False,
+                id='self-workflow-revision',
+            ),
+            pytest.param('upstream/action@main', False, id='floating-upstream'),
         ],
     )
     @pytest.mark.parametrize(
@@ -114,6 +123,9 @@ class TestActions:
 
         Require precise line-numbered failures regardless of YAML quoting or
         trailing comments, without fetching or executing referenced actions.
+        Accept revision-free self paths without weakening remote pin policy.
+        Direct syntax observations must agree with the scanned uses lines;
+        target existence remains the automation contract checker's concern.
 
         Parameters
         ----------
@@ -128,6 +140,7 @@ class TestActions:
         template : str
             Plain or quoted uses line with optional list marker and comment.
         """
+        assert is_pinned(reference) is accepted
         action = write_file(
             '.github/ci.yaml',
             'name: Fixture\n' + template.format(reference=reference) + '\n',
