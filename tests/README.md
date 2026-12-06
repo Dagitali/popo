@@ -425,6 +425,11 @@ observation cases in `unit/checks/`, and public CLI reporting in `integration/`.
 consumers in `tests/support/python_boundaries.py` share inert source and policy cases across
 native checker unit tests and direct/aggregate CLI integration tests.
 
+Use shared generic records and protocols for comparable native facts while retaining concrete types
+for language-specific observations.  Wrap collaborators imported from their defining module, and
+patch the name where the checker looks it up; incidental imports are not module exports.  Keep
+parameterized expectations explicit instead of deriving them from scenario names.
+
 Apple metadata CLI tests separate explicit file contracts
 (`integration/test_i_apple_metadata.py`) from discovery and all-configuration scope
 (`integration/test_i_apple_metadata_discovery.py`). Their consumer roots and external symlink
@@ -561,6 +566,7 @@ make test-unit UNIT_TEST_ARGS="tests/unit/checks"
 make test-unit UNIT_TEST_ARGS="tests/unit/config"
 make test-unit UNIT_TEST_ARGS="tests/unit/schemas"
 make test-unit UNIT_TEST_ARGS="tests/unit/repository"
+make typecheck MYPY=".venv/bin/python -m mypy tests/unit/checks"
 make test-integration
 make test-repository
 make test-distribution
