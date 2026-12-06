@@ -135,6 +135,24 @@ class TestDependencyPolicy:
                 "<requirements>: expected {'demo': '1'}; received {}",
                 id='missing-constraint',
             ),
+            *(
+                pytest.param(
+                    f'"{declaration}"',
+                    f'  # heading\n\ndemo==1{suffix}\n',
+                    mode,
+                    None,
+                    id=f'{mode}-{label}',
+                )
+                for mode, declaration in (
+                    ('exact', 'demo==1'),
+                    ('minimum-constraints', 'demo>=1,<2'),
+                )
+                for suffix, label in (
+                    (' # minimum', 'space-comment'),
+                    ('\t# minimum', 'tab-comment'),
+                    ('   # note # more', 'multiple-comment-markers'),
+                )
+            ),
         ],
     )
     def test_comparison(
@@ -146,10 +164,10 @@ class TestDependencyPolicy:
         message: str | None,
     ) -> None:
         """
-        Verify comparison.
+        Report dependency agreement or drift under each comparison policy.
 
-        Verify dependency comparisons report the expected result for each
-        policy mode.
+        Accept trailing annotations without changing comparison policy.
+        Requirement text exercises inline-comment and URL-fragment boundaries.
 
         Parameters
         ----------
@@ -185,135 +203,108 @@ class TestDependencyPolicy:
         assert snapshot_files(config.metadata.parent) == before
 
     @pytest.mark.parametrize(
-        'names',
-        [('Demo_Pkg', 'demo-pkg'), ('demo.pkg', 'Demo__Pkg'), ('DEMO', 'demo')],
+        ('declared_name', 'constraint_name', 'canonical_name'),
+        [
+            pytest.param('Demo_Pkg', 'demo-pkg', 'demo-pkg', id='underscore-hyphen'),
+            pytest.param('demo.pkg', 'Demo__Pkg', 'demo-pkg', id='dot-underscores'),
+            pytest.param('DEMO', 'demo', 'demo', id='case'),
+        ],
     )
     @pytest.mark.parametrize(
-        ('declaration_suffix', 'constraint_suffix'),
+        ('declaration_suffix', 'constraint_suffix', 'matches'),
         (
             *(
-                (suffix, suffix)
-                for suffix in (
-                    '==1',
-                    '[feature]>=1,<2',
-                    '>=1,<2; python_version < "3.15"',
-                    ' @ https://example.com/demo.whl#sha256=abc123',
-                    ' @ https://example.com/🚀.whl#sha256=abc123',
+                pytest.param(suffix, suffix, True, id=label)
+                for suffix, label in (
+                    ('==1', 'version'),
+                    ('[feature]>=1,<2', 'extras'),
+                    ('>=1,<2; python_version < "3.15"', 'marker'),
+                    (' @ https://example.com/demo.whl#sha256=abc123', 'url-hash'),
+                    (' @ https://example.com/🚀.whl#sha256=abc123', 'unicode-url'),
                 )
             ),
             pytest.param(
                 ' @ https://example.com/demo.whl#sha256=abc123',
                 ' @ https://example.com/demo.whl#sha256=abc123 # artifact',
+                True,
                 id='url-fragment-with-comment',
+            ),
+            *(
+                pytest.param('==1', suffix, False, id=label)
+                for suffix, label in (
+                    ('==2', 'version-drift'),
+                    ('[other]==1', 'added-extras'),
+                    ('==1; python_version < "3.15"', 'added-marker'),
+                    (' @ https://example.com/demo.whl', 'version-to-url'),
+                )
+            ),
+            pytest.param('[feature]==1', '[other]==1', False, id='extras-drift'),
+            pytest.param(
+                '==1; python_version < "3.15"',
+                '==1; python_version < "3.14"',
+                False,
+                id='marker-drift',
+            ),
+            pytest.param(
+                ' @ https://example.com/demo.whl#sha256=abc123',
+                ' @ https://example.com/demo.whl#sha256=def456',
+                False,
+                id='url-hash-drift',
             ),
         ),
     )
-    def test_exact_comparison_canonicalizes_only_package_names(
+    def test_exact_comparison_normalizes_names_and_preserves_other_fields(
         self,
         write_file: FileWriter,
-        names: tuple[str, str],
+        declared_name: str,
+        constraint_name: str,
+        canonical_name: str,
         declaration_suffix: str,
         constraint_suffix: str,
+        matches: bool,
     ) -> None:
         """
-        Accept equivalent package spelling while preserving other fields.
+        Accept equivalent package names while retaining non-name drift.
 
         Parameters
         ----------
         write_file : FileWriter
             Fixture writing UTF-8 files beneath the temporary consumer root.
-        names : tuple[str, str]
-            Names checked against the selected matching rule.
+        declared_name : str
+            Package spelling used in project metadata.
+        constraint_name : str
+            Equivalent spelling used in the requirements file.
+        canonical_name : str
+            Independent expected name shared by both normalized declarations.
         declaration_suffix : str
             Version, extras, marker or URL text declared in project metadata.
         constraint_suffix : str
             Corresponding requirement text, optionally with an inline comment.
+        matches : bool
+            Whether the declarations agree after name/comment normalization.
 
         Notes
         -----
         Do not erase a URL hash when stripping a separate inline comment.
         Trailing requirement text exercises comment and URL-fragment handling.
+        Version, extras, marker, and URL differences must remain visible after
+        normalization; compare complete diagnostics and preserve input bytes.
         """
-        expected = names[0] + declaration_suffix
-        actual = names[1] + constraint_suffix
+        declaration = declared_name + declaration_suffix
         config = DependencyWriter(write_file)(
-            f'[project]\ndependencies = [{json.dumps(expected, ensure_ascii=False)}]',
-            actual,
+            '[project]\n'
+            f'dependencies = [{json.dumps(declaration, ensure_ascii=False)}]',
+            constraint_name + constraint_suffix,
             'exact',
         )
+        expected = {canonical_name: canonical_name + declaration_suffix}
+        actual = {canonical_name: canonical_name + constraint_suffix}
         before = snapshot_files(config.metadata.parent)
-        assert validate(config) == []
-        assert snapshot_files(config.metadata.parent) == before
-
-    @pytest.mark.parametrize('mode', ['exact', 'minimum-constraints'])
-    @pytest.mark.parametrize(
-        'suffix',
-        [' # minimum', '\t# minimum', '   # note # more'],
-    )
-    def test_inline_comments(
-        self,
-        write_file: FileWriter,
-        suffix: str,
-        mode: DependencyMode,
-    ) -> None:
-        """
-        Accept trailing annotations without changing comparison policy.
-
-        Parameters
-        ----------
-        write_file : FileWriter
-            UTF-8 writer creating parent directories in ``tmp_path``.
-        suffix : str
-            Trailing requirement text exercising comment or URL-fragment
-            handling.
-        mode : DependencyMode
-            Dependency comparison policy selected for the scenario.
-        """
-        declaration = 'demo==1' if mode == 'exact' else 'demo>=1,<2'
-        config = DependencyWriter(write_file)(
-            f'[project]\ndependencies = ["{declaration}"]',
-            f'  # heading\n\ndemo==1{suffix}\n',
-            mode,
+        assert validate(config) == (
+            []
+            if matches
+            else [f'{config.requirements}: expected {expected!r}; received {actual!r}']
         )
-        before = snapshot_files(config.metadata.parent)
-        assert validate(config) == []
-        assert snapshot_files(config.metadata.parent) == before
-
-    @pytest.mark.parametrize(
-        'suffix',
-        [
-            '==2',
-            '[other]==1',
-            '==1; python_version < "3.15"',
-            ' @ https://example.com/demo.whl',
-        ],
-    )
-    def test_name_normalization_keeps_other_exact_differences(
-        self,
-        write_file: FileWriter,
-        suffix: str,
-    ) -> None:
-        """
-        Keep non-name dependency drift visible after normalization.
-
-        Parameters
-        ----------
-        write_file : FileWriter
-            Fixture writing UTF-8 files beneath the temporary consumer root.
-        suffix : str
-            Suffix appended to the version or syntax input.
-        """
-        config = DependencyWriter(write_file)(
-            '[project]\ndependencies = ["Demo_Pkg==1"]',
-            'demo-pkg' + suffix,
-            'exact',
-        )
-        expected = {'demo-pkg': 'demo-pkg==1'}
-        actual = {'demo-pkg': 'demo-pkg' + suffix}
-        before = snapshot_files(config.metadata.parent)
-        assert validate(config) == [
-            f'{config.requirements}: expected {expected!r}; received {actual!r}',
-        ]
         assert snapshot_files(config.metadata.parent) == before
 
 
