@@ -71,13 +71,16 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   parameterized class in the action suite; workflow type/expression checks remain in the workflow
   suite.  Both suites assert complete diagnostics and unchanged fixture bytes, including unknown
   input precedence and sorted unknown names.  Template companion discovery, orphan findings, and
-  containment have their own `checks/test_u_automation_template_discovery.py` class suite.  Metadata
-  and placeholder cases run full and pins-only validation independently, retain all consumer bytes,
-  and require exact checker-owned diagnostics.  JSON/regex parser errors and missing-companion OS
-  errors retain portable diagnostic matching.  Placeholder aliases must match their complete
-  namespace, and full validation requires callable target workflows.  File-policy coverage separates
-  required files and inspection failures (`checks/test_u_files.py`), header syntax/rules
-  (`checks/test_u_files_headers.py`), source inspection/containment
+  containment have their own `checks/test_u_automation_template_discovery.py` class suite.
+  Discovery suites share the frozen `DiscoveryFault` in `support/discovery.py`: it preserves real
+  filesystem results, injects exact-path inspection errors or errors after partial glob results, and
+  restores both Path methods on scope exit.  Same-named independent inputs retain their own
+  findings.  Metadata and placeholder cases run full and pins-only validation independently, retain
+  all consumer bytes, and require exact checker-owned diagnostics.  JSON/regex parser errors and
+  missing-companion OS errors retain portable diagnostic matching.  Placeholder aliases must match
+  their complete namespace, and full validation requires callable target workflows.  File-policy
+  coverage separates required files and inspection failures (`checks/test_u_files.py`), header
+  syntax/rules (`checks/test_u_files_headers.py`), source inspection/containment
   (`checks/test_u_files_inputs.py`), and Git/filesystem discovery
   (`checks/test_u_files_discovery.py`).  Header input cases preserve consumer bytes and reject
   escaping links before reading or applying exceptions.  Existing and dangling targets stay within
