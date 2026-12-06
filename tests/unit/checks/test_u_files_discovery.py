@@ -8,7 +8,7 @@ import errno
 import os
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 from pathlib import Path
 from unittest.mock import call, patch
@@ -59,6 +59,9 @@ class TestGitSourceFilenames:
         Inspect every selected path without newline translation.
 
         Skip unsupported filename forms without hiding unexpected I/O errors.
+        Obtain controlled raw filename bytes through a real isolated Python
+        process. Assert Git's invocation separately so text decoding or newline
+        translation cannot be enabled by the validator.
 
         Parameters
         ----------
@@ -86,52 +89,24 @@ class TestGitSourceFilenames:
             (),
             (),
         )
-        run_process = subprocess.run
         payload = os.fsencode(filename + '\0')
-
-        def run(
-            command: list[str],
-            *,
-            capture_output: bool,
-            timeout: int,
-            text: bool = False,
-        ) -> subprocess.CompletedProcess[bytes] | subprocess.CompletedProcess[str]:
-            """
-            Return controlled output from an isolated Python process.
-
-            Return controlled subprocess output through a real isolated Python
-            process.
-
-            Parameters
-            ----------
-            command : list[str]
-                Command selected for invocation in the scenario.
-            capture_output : bool
-                Whether the delegated process captures its output streams.
-            timeout : int
-                Maximum subprocess duration in seconds.
-            text : bool
-                Whether subprocess output is decoded as text instead of bytes.
-
-            Returns
-            -------
-            subprocess.CompletedProcess
-                Completed process carrying the controlled raw filename bytes or
-                decoded text.
-            """
-            return run_process(
-                [
-                    sys.executable,
-                    '-c',
-                    f'import sys; sys.stdout.buffer.write({payload!r})',
-                ],
-                capture_output=capture_output,
-                timeout=timeout,
-                text=text,
-            )
+        inventory = subprocess.run(
+            [
+                sys.executable,
+                '-c',
+                f'import sys; sys.stdout.buffer.write({payload!r})',
+            ],
+            capture_output=True,
+            timeout=30,
+        )
+        assert inventory.returncode == 0
+        assert inventory.stdout == payload
 
         before = snapshot_files(tmp_path)
-        with patch('popo.checks.files.subprocess.run', side_effect=run) as invoked:
+        with patch(
+            'popo.checks.files.subprocess.run',
+            return_value=inventory,
+        ) as invoked:
             assert validate_headers(config) == [
                 f'{filename}: header does not match configured identity/prefix',
             ]
@@ -257,7 +232,7 @@ class TestHeaderDiscoveryBoundaries:
             path: Path,
             *,
             on_error: Callable[[OSError], None],
-        ) -> object:
+        ) -> Iterator[tuple[Path, list[str], list[str]]]:
             """
             Simulate a traversal failure through the supplied callback.
 
@@ -270,8 +245,14 @@ class TestHeaderDiscoveryBoundaries:
 
             Returns
             -------
-            object
-                No value when the selected directory-walk error is injected.
+            collections.abc.Iterator[tuple[pathlib.Path, list[str], list[str]]]
+                Empty walk results after the supplied error callback returns.
+                Callback exceptions propagate instead of returning an iterator.
+
+            Raises
+            ------
+            OSError
+                The caller's error callback propagates the traversal failure.
             """
             on_error(PermissionError('cannot traverse source'))
             return iter(())
@@ -350,24 +331,53 @@ class TestHeaderSourceDiscovery:
             ]
         assert snapshot_files(headers.root) == before
 
-    def test_missing_git_uses_local_discovery(
+    @pytest.mark.parametrize(
+        'error',
+        [None, FileNotFoundError('Git executable unavailable')],
+        ids=('not-a-repository', 'git-unavailable'),
+    )
+    def test_unavailable_git_inventory_uses_local_discovery(
         self,
         headers: HeadersConfig,
+        error: FileNotFoundError | None,
     ) -> None:
         """
-        Support a non-Git consumer without requiring a Git installation.
+        Support non-Git consumers with or without an available Git executable.
+
+        A rejected Git inventory and a missing executable both select local
+        discovery. Keep the scenarios independent of the installed Git tool.
 
         Parameters
         ----------
         headers : HeadersConfig
             Synthetic consumer root and header policy.
+        error : FileNotFoundError or None
+            Missing-executable failure, or None to return a non-repository
+            process result instead.
         """
         (headers.root / 'sample').write_text('missing header', encoding='utf-8')
         before = snapshot_files(headers.root)
-        with patch.object(Path, 'walk', autospec=True, side_effect=Path.walk) as walk:
+        with (
+            patch(
+                'popo.checks.files.subprocess.run',
+                side_effect=error,
+                return_value=subprocess.CompletedProcess(
+                    [],
+                    128,
+                    b'',
+                    b'PRIVATE not a repository',
+                ),
+            ) as run,
+            patch.object(Path, 'walk', autospec=True, side_effect=Path.walk) as walk,
+        ):
             assert validate_headers(headers) == [
                 'sample: header does not match configured identity/prefix',
             ]
+        run.assert_called_once_with(
+            ['git', '-C', str(headers.root), *GIT_SOURCE_ARGUMENTS],
+            capture_output=True,
+            timeout=30,
+        )
         walk.assert_called_once()
         assert walk.call_args.args == (headers.root,)
         assert snapshot_files(headers.root) == before
