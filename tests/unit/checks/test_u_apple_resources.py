@@ -14,6 +14,15 @@ from popo.config.apple_contracts import load_contract_config
 from tests.support.apple_contracts import png
 from tests.support.files import snapshot_files
 
+# SECTION: CONSTANTS
+
+
+CATALOG_ERROR_PREFIX = 'apple-resources: Assets/Icon.appiconset: '
+
+
+# !SECTION
+
+
 # SECTION: TESTS
 
 
@@ -52,18 +61,28 @@ class TestAppleResources:
         before = snapshot_files(apple_consumer)
         assert apple_resources.validate(
             load_contract_config(apple_consumer, 'apple-resources'),
-        ) == [f'apple-resources: Assets/Icon.appiconset: {message}']
+        ) == [f'{CATALOG_ERROR_PREFIX}{message}']
         assert snapshot_files(apple_consumer) == before
 
     @pytest.mark.parametrize(
-        'field,value,message',
+        ('field', 'value', 'message'),
         [
-            ('size', '2x2', 'icon pixel dimensions differ'),
-            ('scale', '2x', 'icon pixel dimensions differ'),
-            ('filename', '../outside.png', 'invalid icon filename'),
-            ('filename', '/outside.png', 'invalid icon filename'),
-            ('filename', 'C:\\outside.png', None),
-            ('idiom', 'mac', 'required icon slots differ'),
+            *(
+                (field, value, CATALOG_ERROR_PREFIX + message)
+                for field, value, message in (
+                    ('size', '2x2', 'icon pixel dimensions differ'),
+                    ('scale', '2x', 'icon pixel dimensions differ'),
+                    ('filename', '../outside.png', 'invalid icon filename'),
+                    ('filename', '/outside.png', 'invalid icon filename'),
+                    ('idiom', 'mac', 'required icon slots differ'),
+                )
+            ),
+            (
+                'filename',
+                'C:\\outside.png',
+                'apple-resources: an input is missing, unsafe, malformed, '
+                'or unreadable',
+            ),
         ],
     )
     def test_catalog_drift_fails(
@@ -71,7 +90,7 @@ class TestAppleResources:
         apple_consumer: Path,
         field: str,
         value: str,
-        message: str | None,
+        message: str,
     ) -> None:
         """
         Compare slots, dimensions, and confined image references.
@@ -84,32 +103,42 @@ class TestAppleResources:
             Catalog entry field to change.
         value : str
             Invalid or mismatching value.
-        message : str or None
-            Exact owned diagnostic, or None for a redacted input error.
+        message : str
+            Complete owned diagnostic, including the catalog or generic input
+            context, without inferring the error kind from the input value.
         """
         path = apple_consumer / 'Assets/Icon.appiconset/Contents.json'
         document = json.loads(path.read_text(encoding='utf-8'))
         document['images'][0][field] = value
         path.write_text(json.dumps(document), encoding='utf-8')
-        expected = (
-            f'apple-resources: Assets/Icon.appiconset: {message}'
-            if message is not None
-            else 'apple-resources: an input is missing, unsafe, malformed, '
-            'or unreadable'
-        )
         before = snapshot_files(apple_consumer)
         assert apple_resources.validate(
             load_contract_config(apple_consumer, 'apple-resources'),
-        ) == [expected]
+        ) == [message]
         assert snapshot_files(apple_consumer) == before
 
     @pytest.mark.parametrize(
-        'replacement,message',
+        ('replacement', 'message'),
         [
             ('<script/>', 'forbidden SVG element'),
             ('<image/>', 'forbidden SVG element'),
             ('<text>label</text>', 'forbidden SVG element'),
             ('<path onclick="run()"/>', 'SVG event handlers are not permitted'),
+            ('<path oNcLiCk="run()"/>', 'SVG event handlers are not permitted'),
+            (
+                '<use xmlns:xlink="http://www.w3.org/1999/xlink" '
+                'xlink:href="https://example.org/art.svg"/>',
+                'external SVG references are not permitted',
+            ),
+            ('<path id="shape"/><use href="#shape"/>', None),
+            (
+                '<path id="shape"/>'
+                '<use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#shape"/>',
+                None,
+            ),
+            ('<path fill="url(#paint)"/>', None),
+            ('<path fill="url(&quot;#paint&quot;)"/>', None),
+            ('<path fill="url(\'#paint\')"/>', None),
             (
                 '<use href="https://example.org/art.svg"/>',
                 'external SVG references are not permitted',
@@ -120,33 +149,41 @@ class TestAppleResources:
             ),
         ],
     )
-    def test_external_or_forbidden_svg_fails(
+    def test_svg_reference_and_element_contracts(
         self,
         apple_consumer: Path,
         replacement: str,
-        message: str,
+        message: str | None,
     ) -> None:
         """
         Keep editable icon layers self-contained without evaluating SVG.
+
+        Reject forbidden elements, event attributes, and external references;
+        retain local fragment hrefs and plain/quoted resource URLs. Namespaced
+        references follow the same local-only policy as ordinary href fields.
 
         Parameters
         ----------
         apple_consumer : pathlib.Path
             Disposable Icon Composer-style package.
         replacement : str
-            Forbidden markup replacing the existing vector path.
-        message : str
-            Exact owned diagnostic for the forbidden SVG construct.
+            Allowed or forbidden markup replacing the existing vector path.
+        message : str or None
+            Exact owned rejection diagnostic, or None for a local reference.
         """
         path = apple_consumer / 'Assets/Brand.icon/Assets/mark.svg'
         original = path.read_text(encoding='utf-8')
         marker = '<path d="M0 0L1 1"/>'
-        assert marker in original
+        assert original.count(marker) == 1
         path.write_text(original.replace(marker, replacement), encoding='utf-8')
         before = snapshot_files(apple_consumer)
         assert apple_resources.validate(
             load_contract_config(apple_consumer, 'apple-resources'),
-        ) == [f'apple-resources: Assets/Brand.icon: {message}']
+        ) == (
+            []
+            if message is None
+            else [f'apple-resources: Assets/Brand.icon: {message}']
+        )
         assert snapshot_files(apple_consumer) == before
 
     @pytest.mark.parametrize(
@@ -194,9 +231,7 @@ class TestAppleResources:
             load_contract_config(apple_consumer, 'apple-resources'),
         )
         assert failures == (
-            []
-            if message is None
-            else [f'apple-resources: Assets/Icon.appiconset: {message}']
+            [] if message is None else [f'{CATALOG_ERROR_PREFIX}{message}']
         )
         assert snapshot_files(apple_consumer) == before
 
