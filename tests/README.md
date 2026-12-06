@@ -488,12 +488,16 @@ for language-specific observations.  Wrap collaborators imported from their defi
 patch the name where the checker looks it up; incidental imports are not module exports.  Keep
 parameterized expectations explicit instead of deriving them from scenario names.
 
-Apple metadata CLI tests separate explicit file contracts
-(`integration/test_i_apple_metadata.py`) from discovery and all-configuration scope
-(`integration/test_i_apple_metadata_discovery.py`). Their consumer roots and external symlink
-targets share one pytest-owned case directory. Cases guard text mutations, compare complete
-public JSON/text output, and verify that escaped targets remain unread and unchanged. Shared
-native literals and expected messages live in `support/apple_metadata.py`.
+Apple metadata CLI tests separate explicit file contracts (`integration/test_i_apple_metadata.py`)
+from discovery and all-configuration scope (`integration/test_i_apple_metadata_discovery.py`).
+Their consumer roots and external symlink targets share one pytest-owned case directory.  Cases
+guard text mutations, compare complete public JSON/text output, and verify that escaped targets
+remain unread and unchanged.  Shared native literals and expected messages live in
+`support/apple_metadata.py`.  Unit read-cache cases (`unit/checks/test_u_apple_metadata_reads.py`)
+share ordered damaged/repaired stages, preserve all fixture bytes, and require one read per
+path/adapter.  Interleaved plist and Xcode rules over the same path run in both adapter orders,
+keeping successful and failed parses independent while later validation calls inspect repaired
+inputs afresh.
 
 Parameterized CLI-format fixtures in `integration/conftest.py` cover default text, explicit text and
 JSON independently for hosted and native commands; invalid configuration must fail before the
