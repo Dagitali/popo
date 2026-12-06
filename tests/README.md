@@ -136,10 +136,12 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   diagnostics, artifact roots, exact root selection under resolution failures, and unchanged
   undecodable inputs under both repository and explicit log roots.  `checks/test_u_test_results.py`
   verifies result schemas, thresholds, and unchanged native mappings;
-  `checks/test_u_test_results_inputs.py` covers pre-discovery failures, default/explicit roots, and
-  single-summary reads that leave siblings untouched.  They share the unit-only
-  `passing_result_summary` and `native_result_config` fixtures.  Escaping-report fixtures stay
-  within their own pytest directory and must be rejected before reading.
+  `checks/test_u_test_results_inputs.py` covers pre-discovery failures and missing, malformed,
+  undecodable, or escaping evidence under configured roots, explicit roots, and single-summary
+  selection.  Mixed passing/failing reports require sorted, once-only reads whether the failure
+  comes first or last; explicit single-summary reads leave siblings untouched.  They share the
+  unit-only `passing_result_summary` and `native_result_config` fixtures.  Escaping-report fixtures
+  stay within their own pytest directory and must be rejected before reading.
   `checks/test_u_changelog.py` covers calendar boundaries, first-matching-heading semantics and
   version validation before filesystem inspection.  `checks/test_u_hosted_github_adapter.py` uses a
   fresh mocked process runner to verify complete GET commands, sanitized responses and pagination
