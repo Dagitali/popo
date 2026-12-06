@@ -601,11 +601,16 @@ Safety regression suites separate workflow trust/approval policy (`checks/test_u
 manifest/lockfile contracts (`checks/test_u_safety_npm.py`), and cyclic/shared aliases with failure
 isolation (`checks/test_u_safety_traversal.py`).  The workflow matrix distinguishes native YAML
 parse failures from exact policy diagnostics without inspecting source strings to choose assertions.
-npm matrices share one immutable dependency-group list and require complete drift diagnostics.
-Safety traversal cases reuse the scoped `DiscoveryFault` and cover empty and interrupted glob
-results with independent, same-named workflows.  Failed-pattern partial inventories are discarded;
-later workflows and npm pairs retain their ordered findings.  Byte snapshots cover all workflow,
-manifest, and lockfile fixtures, including recursive and shared aliases.
+Its case IDs stay independent of raw workflow text, and complete native YAML errors come from a
+separate safe parse.  Exception cases cross both privileged triggers, inclusive/future/expired
+reviews, trigger removal, and direct head checkout: approvals never authorize privileged checkout,
+and combined findings retain their order.  Escaping workflow targets remain unopened whether their
+bytes are readable or undecodable.  npm matrices share one immutable dependency-group list and
+require complete drift diagnostics.  Safety traversal cases reuse the scoped `DiscoveryFault` and
+cover empty and interrupted glob results with independent, same-named workflows.  Failed-pattern
+partial inventories are discarded; later workflows and npm pairs retain their ordered findings.
+Byte snapshots cover all workflow, manifest, and lockfile fixtures, including recursive and shared
+aliases.
 
 Shared YAML traversal tests cover deep parsed containers, depth-first order, caller-supplied visited
 sets, and repeated aliases.  Checker tests separately verify cyclic YAML input, retained policy
