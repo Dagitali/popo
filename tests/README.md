@@ -107,7 +107,10 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   isolates native collector conventions and syntax differences;
   `checks/test_u_source_declarations.py` covers callable requirements and physical parameter spans;
   `checks/test_u_source_inputs.py` covers shared discovery/reads, lazy inspector consumption, and
-  unchanged exception propagation before or after partial output;
+  unchanged exception propagation before or after partial output.  Its overlapping-pattern cases use
+  real literal/stem/suffix globs and the shared `DiscoveryFault`, retain partial matches after a
+  traversal failure, and still discover independent files.  Lazy-consumption cases include zero
+  requested findings and requests beyond iterator exhaustion;
   `checks/test_u_source_documentation_guides.py` covers exact guide entries.  Their language cases
   share the fixture in `tests/support/source_checks.py`.  Its frozen `SourceCase` class names the
   domain, filename, validator, and native collector instead of relying on positional tuple
