@@ -213,6 +213,10 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   temporary source views and cleanup (`checks/test_u_actionlint_view.py`), and dependency/source
   collection (`checks/test_u_actionlint_collection.py`).  Mirror assertions require a mocked tool
   invocation, compare complete normalized bytes, and verify cleanup without installing actionlint.
+  Selection cases compare exact errors and preserve consumer bytes for absent workflows, empty or
+  whitespace commands, and combined invalid inputs.  Normalization cases pin complete plain/quoted,
+  alias, and block-scalar outputs while retaining scripts, Unicode offsets, and LF/CRLF source
+  spans.
 - Apple CI suites separate complete resolved documents (`checks/test_u_apple_ci.py`), captured
   inputs and declaration diagnostics (`checks/test_u_apple_ci_inputs.py`), and configuration loading
   (`config/test_u_apple_ci.py`).  Independent output models cover ordinary, expanded, and reduced
