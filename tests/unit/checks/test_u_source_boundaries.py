@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.checks.test_u_boundary_reporting` module.
+:mod:`tests.unit.checks.test_u_source_boundaries` module.
 
 Check shared import matching, symbol ordering, and iterator consumption.
 """

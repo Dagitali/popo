@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.checks.test_u_dependency_inputs` module.
+:mod:`tests.unit.checks.test_u_dependencies_inputs` module.
 
 Test dependency metadata, missing inputs, and ordered parser failures.
 """

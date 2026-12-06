@@ -1,4 +1,4 @@
-# tests/unit/checks/test_u_self_references.py
+# tests/unit/checks/test_u_automation_self_references.py
 # popo
 #
 # Responsibilities
@@ -8,7 +8,7 @@
 # - Keep consumer trees isolated; do not fetch or execute referenced actions.
 
 """
-:mod:`tests.unit.checks.test_u_self_references` module.
+:mod:`tests.unit.checks.test_u_automation_self_references` module.
 
 Regression coverage for native same-repository automation references.
 """

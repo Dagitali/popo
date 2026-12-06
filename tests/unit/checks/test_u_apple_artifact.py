@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.checks.test_u_release_reports` module.
+:mod:`tests.unit.checks.test_u_apple_artifact` module.
 
 Test supplied Apple artifact-report structure and consumer policy rules.
 """

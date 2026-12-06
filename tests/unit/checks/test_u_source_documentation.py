@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.checks.test_u_documentation_parity` module.
+:mod:`tests.unit.checks.test_u_source_documentation` module.
 
 Compare native markup evidence and declaration documentation policies.
 """

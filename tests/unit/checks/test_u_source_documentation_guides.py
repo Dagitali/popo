@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.checks.test_u_source_guides` module.
+:mod:`tests.unit.checks.test_u_source_documentation_guides` module.
 
 Verify exact selected-path matching and read-only source-guide diagnostics.
 """

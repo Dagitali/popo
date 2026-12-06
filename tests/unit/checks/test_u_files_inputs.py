@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.checks.test_u_header_inputs` module.
+:mod:`tests.unit.checks.test_u_files_inputs` module.
 
 Verify read failures, explicit exceptions, ignored inputs, and containment.
 """

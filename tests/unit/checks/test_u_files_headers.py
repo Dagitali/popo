@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.checks.test_u_file_headers` module.
+:mod:`tests.unit.checks.test_u_files_headers` module.
 
 Verify header syntax, directives, identity, and preservation rules.
 """

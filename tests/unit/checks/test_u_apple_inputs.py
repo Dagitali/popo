@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.checks.test_u_apple_input_readers` module.
+:mod:`tests.unit.checks.test_u_apple_inputs` module.
 
 Verify bounded byte reads and XML declaration rejection with minimal inputs.
 """

@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.checks.test_u_apple_resource_png` module.
+:mod:`tests.unit.checks.test_u_apple_resources_png` module.
 
 Verify bounded PNG header inspection with isolated image inputs.
 """

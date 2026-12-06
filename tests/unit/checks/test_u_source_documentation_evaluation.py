@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.checks.test_u_documentation_evaluation` module.
+:mod:`tests.unit.checks.test_u_source_documentation_evaluation` module.
 
 Verify shared documentation evaluation, reader contracts, and ordering.
 """

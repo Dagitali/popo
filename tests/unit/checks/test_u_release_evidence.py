@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.checks.test_u_release_records` module.
+:mod:`tests.unit.checks.test_u_release_evidence` module.
 
 Test release record identities, source bindings, gates, and schema history.
 """

@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.checks.test_u_toolchain_inputs` module.
+:mod:`tests.unit.checks.test_u_toolchain_policy_inputs` module.
 
 Reject malformed workflows and unresolved toolchain version declarations.
 """

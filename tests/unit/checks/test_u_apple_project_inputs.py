@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.checks.test_u_apple_contracts` module.
+:mod:`tests.unit.checks.test_u_apple_project_inputs` module.
 
 Verify required project selections without silently reducing their scope.
 """

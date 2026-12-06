@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.checks.test_u_source_collectors` module.
+:mod:`tests.unit.checks.test_u_source_declarations_collectors` module.
 
 Verify native collector conventions and intentional language differences.
 """

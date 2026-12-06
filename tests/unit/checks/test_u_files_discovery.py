@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.checks.test_u_header_discovery` module.
+:mod:`tests.unit.checks.test_u_files_discovery` module.
 
 Verify header discovery, Git filenames, and filesystem boundaries.
 """

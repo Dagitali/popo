@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.checks.test_u_source_parity` module.
+:mod:`tests.unit.checks.test_u_source_validation_parity` module.
 
 Verify shared source-policy limits, guides, and diagnostic order.
 """

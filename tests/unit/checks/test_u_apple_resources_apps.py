@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.checks.test_u_apple_resource_apps` module.
+:mod:`tests.unit.checks.test_u_apple_resources_apps` module.
 
 Verify explicitly selected app metadata and packaged privacy manifests.
 """

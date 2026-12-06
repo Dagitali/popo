@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.checks.test_u_boundary_contracts` module.
+:mod:`tests.unit.checks.test_u_source_boundaries_contracts` module.
 
 Check shared language-analyzer ordering, failures and read-only contracts.
 """

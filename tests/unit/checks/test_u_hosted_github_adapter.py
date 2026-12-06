@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.checks.test_u_github_adapter` module.
+:mod:`tests.unit.checks.test_u_hosted_github_adapter` module.
 
 Verify sanitized GitHub CLI GET responses without network access.
 """

@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.checks.test_u_test_result_inputs` module.
+:mod:`tests.unit.checks.test_u_test_results_inputs` module.
 
 Exercise confined result selection, explicit overrides, and private
 diagnostics.

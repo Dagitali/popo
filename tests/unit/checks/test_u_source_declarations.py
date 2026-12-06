@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.checks.test_u_source_contracts` module.
+:mod:`tests.unit.checks.test_u_source_declarations` module.
 
 Verify shared callable requirements and physical parameter layout.
 """
