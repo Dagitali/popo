@@ -434,28 +434,31 @@ Unexpected filesystem errors propagate.
 
 ## Suite Design
 
-Group related scenarios into plain pytest `Test*` classes with instance methods; use fixtures
-rather than constructors or shared mutable class state. Alphabetize classes, methods and
-fixtures within logical groups, preserving fixture/hook sections and definition-time
-dependencies. Put each function or method parameter on its own line with a trailing comma,
-including `self` when other parameters exist. Only a sole `self` parameter may remain inline;
-parameterless definitions remain compact. Parameterize inputs that share a contract so each
-scenario has independent setup and failure reporting; reserve loops for assertions about one
-result. Check fields of one returned configuration together rather than recreating it for each
-field. Assert specific diagnostics, not merely a nonempty result. For complete collections,
-assert expected names, counts and order rather than using predicates that also pass on empty
-output. For mutation cases, verify the source marker exists before replacing it. Compare
-file-byte snapshots when checking that validation preserves consumer inputs, including rejected
-configurations. For read-only AST helpers, compare structural snapshots including source
-locations as well as node identities and traversal order. The `write_file` fixture supplies a
-frozen callable `FileWriter` that creates temporary UTF-8 repository files with a root retained
-per fixture instance. Keep domain-specific policy fixtures local to their test module unless
-multiple layers use them. Hosted policy/API fixtures and shared status assertions live in
-`tests/support/hosted.py`, with prefixed fixture names and function scope so mutable API
-responses remain isolated. Hosted configuration cases belong in `unit/config/`, GET-adapter and
-observation cases in `unit/checks/`, and public CLI reporting in `integration/`. Python boundary
-consumers in `tests/support/python_boundaries.py` share inert source and policy cases across
-native checker unit tests and direct/aggregate CLI integration tests.
+Group related scenarios into plain pytest `Test*` classes with instance methods; use fixtures rather
+than constructors or shared mutable class state.  Alphabetize classes, methods and fixtures within
+logical groups, preserving fixture/hook sections and definition-time dependencies.  Put each
+function or method parameter on its own line with a trailing comma, including `self` when other
+parameters exist.  Only a sole `self` parameter may remain inline; parameterless definitions remain
+compact.  Parameterize inputs that share a contract so each scenario has independent setup and
+failure reporting; reserve loops for assertions about one result.  Check fields of one returned
+configuration together rather than recreating it for each field.  Assert specific diagnostics, not
+merely a nonempty result.  For complete collections, assert expected names, counts and order rather
+than using predicates that also pass on empty output.  For mutation cases, verify the source marker
+exists before replacing it.  Compare file-byte snapshots when checking that validation preserves
+consumer inputs, including rejected configurations.  For read-only AST helpers, compare structural
+snapshots including source locations as well as node identities and traversal order.  The
+`write_file` fixture supplies a frozen callable `FileWriter` that creates temporary UTF-8 repository
+files with a root retained per fixture instance.  Keep domain-specific policy fixtures local to
+their test module unless multiple layers use them.  Hosted policy/API fixtures and shared status
+assertions live in `tests/support/hosted.py`, with prefixed fixture names and function scope so
+mutable API responses remain isolated.  Hosted configuration cases belong in `unit/config/`,
+GET-adapter and observation cases in `unit/checks/`, and public CLI reporting in `integration/`.
+Python boundary consumers in `tests/support/python_boundaries.py` share inert source and policy
+cases across native checker unit tests and direct/aggregate CLI integration tests.  A frozen
+`PythonBoundaryCase` names the root and complete expected findings; both layers reject extra
+diagnostics and preserve their order.  Cases include combined import/symbol failures and imports
+reported before earlier symbol locations.  Unit cases cover relative imports and path-derived
+ownership for flat/src modules and package initializers, with unchanged fixture bytes throughout.
 
 Use shared generic records and protocols for comparable native facts while retaining concrete types
 for language-specific observations.  Wrap collaborators imported from their defining module, and
