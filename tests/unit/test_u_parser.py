@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from popo._commands import NATIVE_HANDLERS
-from popo.cli import create_parser
+from popo._parser import create_parser
 
 # SECTION: TESTS
 
