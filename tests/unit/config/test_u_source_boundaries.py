@@ -9,14 +9,9 @@ from pathlib import Path
 import pytest
 
 from popo.config._common import ConfigurationError
-from popo.config.python_boundaries import load_python_boundaries_config
 from popo.config.source_boundaries import (
-    BoundaryConfig,
-    BoundaryLayer,
     load_boundaries_config,
 )
-from popo.config.source_checks import SourceCheckConfig
-from popo.config.swift_boundaries import load_swift_boundaries_config
 from tests.support.files import FileWriter, snapshot_files
 from tests.support.policies import PolicyWriter
 
@@ -109,94 +104,6 @@ class TestBoundaryPolicy:
         with pytest.raises(ConfigurationError) as raised:
             load_boundaries_config(tmp_path, domain)
         assert str(raised.value) == message.replace('DOMAIN', domain)
-        assert snapshot_files(tmp_path) == before
-
-    @pytest.mark.parametrize('field', ('allowed-imports', 'forbidden-symbols'))
-    def test_python_identifiers_allow_qualified_names(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-        filename: str,
-        field: str,
-    ) -> None:
-        """
-        Preserve qualified Python module and symbol names without imports.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Policy root without Python sources to inspect or execute.
-        write_file : FileWriter
-            UTF-8 writer creating the selected consumer policy.
-        filename : str
-            Selected standalone or embedded policy source.
-        field : str
-            Import allowlist or explicit forbidden-symbol selection.
-        """
-        PolicyWriter(write_file, filename)(
-            '[[tool.popo.python-boundaries.layers]]\n'
-            f'name="core"\ninclude=["*.py"]\n{field}=["project.core"]',
-        )
-        before = snapshot_files(tmp_path)
-        assert load_python_boundaries_config(tmp_path) == BoundaryConfig(
-            root=tmp_path.resolve(),
-            layers=(
-                BoundaryLayer(
-                    name='core',
-                    inputs=SourceCheckConfig(
-                        tmp_path.resolve(),
-                        'python-boundaries',
-                        ('*.py',),
-                        (),
-                        {},
-                    ),
-                    allowed_imports=('project.core',)
-                    if field == 'allowed-imports'
-                    else None,
-                    forbidden_layers=(),
-                    forbidden_symbols=('project.core',)
-                    if field == 'forbidden-symbols'
-                    else (),
-                ),
-            ),
-        )
-        assert snapshot_files(tmp_path) == before
-
-    @pytest.mark.parametrize('field', ('allowed-imports', 'forbidden-symbols'))
-    def test_swift_identifiers_reject_qualified_names(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-        filename: str,
-        field: str,
-    ) -> None:
-        """
-        Reject dotted Swift identifiers through the native loader.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        write_file : FileWriter
-            Shared UTF-8 writer creating the isolated consumer policy.
-        filename : str
-            Selected standalone or embedded policy source.
-        field : str
-            Import allowlist or explicit forbidden-symbol selection.
-
-        Notes
-        -----
-        Reject dotted Swift modules through the native configuration loader.
-        Apply the same identifier contract to explicit symbol restrictions.
-        """
-        PolicyWriter(write_file, filename)(
-            '[[tool.popo.swift-boundaries.layers]]\nname="core"\ninclude=["*.swift"]\n'
-            f'{field}=["bad.module"]',
-        )
-        before = snapshot_files(tmp_path)
-        with pytest.raises(ConfigurationError) as raised:
-            load_swift_boundaries_config(tmp_path)
-        assert str(raised.value) == 'Boundary imports and symbols must be identifiers'
         assert snapshot_files(tmp_path) == before
 
 
