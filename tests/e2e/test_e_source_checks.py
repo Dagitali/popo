@@ -6,7 +6,6 @@ Validate installed source checks with synthetic consumers outside checkout.
 
 import json
 from pathlib import Path
-from typing import Self
 
 import pytest
 
@@ -62,7 +61,7 @@ class TestInstalledSourceChecks:
         ),
     )
     def test_installed_source_and_log_commands(
-        self: Self,
+        self,
         installation: Installation,
         tmp_path: Path,
         module: bool,
