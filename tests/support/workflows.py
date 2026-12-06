@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
+import pytest
 import yaml
 
 # SECTION: DATA CLASSES
@@ -69,6 +70,39 @@ class WorkflowLoader:
             dict[str, Any],
             yaml.load(path.read_text(encoding='utf-8'), Loader=yaml.BaseLoader),
         )
+
+
+# !SECTION
+
+
+# SECTION: FIXTURES
+
+
+@pytest.fixture(name='workflow')
+def workflow_fixture(
+    repository_root: Path,
+) -> WorkflowLoader:
+    """
+    Provide a loader for workflow documents in the checkout.
+
+    Parameters
+    ----------
+    repository_root : pathlib.Path
+        Checkout containing .github/workflows.
+
+    Returns
+    -------
+    WorkflowLoader
+        Callable reading a named workflow with :class:`yaml.BaseLoader`,
+        preserving scalar values such as on and false as strings.
+
+    Notes
+    -----
+    The fixture itself does not read files. Loading happens when the returned
+    callable is invoked; read, decode, and YAML errors propagate from that
+    call. The loader performs no schema validation or workflow execution.
+    """
+    return WorkflowLoader(repository_root)
 
 
 # !SECTION
