@@ -86,22 +86,22 @@ class TestPackageArtifacts:
                 assert {
                     f'{root}/pyproject.toml',
                     f'{root}/upstream.json',
-                    f'{root}/docs/upstream-manifests.md',
-                    f'{root}/docs/apple-contracts.md',
-                    f'{root}/docs/release-contracts.md',
                     f'{root}/docs/apple-ci-policy.md',
+                    f'{root}/docs/apple-contracts.md',
                     f'{root}/docs/apple-simulators.md',
-                    f'{root}/tests/support/simulators.py',
-                    f'{root}/tests/e2e/test_e_simulators.py',
-                    f'{root}/tests/support/apple_ci.py',
-                    f'{root}/tests/e2e/test_e_apple_ci.py',
-                    f'{root}/tests/support/release_contracts.py',
-                    f'{root}/tests/e2e/test_e_release_contracts.py',
-                    f'{root}/tests/support/apple_contracts.py',
-                    f'{root}/tests/unit/checks/test_u_apple_contracts.py',
-                    f'{root}/tests/integration/test_i_apple_contracts.py',
-                    f'{root}/tests/e2e/test_e_apple_contracts.py',
+                    f'{root}/docs/release-contracts.md',
+                    f'{root}/docs/upstream-manifests.md',
                     f'{root}/src/popo/py.typed',
+                    f'{root}/tests/e2e/test_e_apple_ci.py',
+                    f'{root}/tests/e2e/test_e_apple_contracts.py',
+                    f'{root}/tests/e2e/test_e_release_contracts.py',
+                    f'{root}/tests/e2e/test_e_simulators.py',
+                    f'{root}/tests/integration/test_i_apple_contracts.py',
+                    f'{root}/tests/support/apple_ci.py',
+                    f'{root}/tests/support/release_contracts.py',
+                    f'{root}/tests/support/simulators.py',
+                    f'{root}/tests/support/apple_contracts.py',
+                    f'{root}/tests/unit/checks/test_u_apple_project_inputs.py',
                     f'{root}/Makefile',
                     f'{root}/.make/common.mk',
                     f'{root}/.make/python.mk',
@@ -112,6 +112,14 @@ class TestPackageArtifacts:
                     f'{root}/{path.relative_to(repository_root).as_posix()}'
                     for path in (repository_root / 'docs/releases').glob('*.md')
                 } <= names
+                assert {
+                    f'{root}/{path.relative_to(repository_root).as_posix()}'
+                    for layer in ('unit', 'meta')
+                    for path in (repository_root / 'tests' / layer).rglob('*.py')
+                } <= names
+                assert not any(
+                    name.startswith(f'{root}/tests/unit/popo/') for name in names
+                )
                 member = f'{root}/PKG-INFO'
                 stream = archive.extractfile(member)
                 assert stream is not None
