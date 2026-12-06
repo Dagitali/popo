@@ -562,17 +562,19 @@ combination a fresh consumer. `support/files.py` provides recursive byte snapsho
 nested files, for read-only comparisons; these snapshots do not record empty directories or file
 metadata.
 
-Linked-heading tests (`checks/test_u_docs_linked_headings.py`) share the UTF-8 fixture
-writer, compare exact owned diagnostics, and preserve all consumer bytes.  Their visible-text
-matrix includes emphasis, inline code, titled links, image labels, and document-local
-references; parser reuse remains isolated between documents in either inspection order.
+Linked-heading tests (`checks/test_u_docs_linked_headings.py`) share the UTF-8 fixture writer,
+compare exact owned diagnostics, and preserve all consumer bytes.  Their visible-text matrix
+includes emphasis, inline code, titled links, image labels, and document-local references.  Every
+form runs alone and after a plain heading to verify shared duplicate counters; parser reuse remains
+isolated between documents in either inspection order.
 
 Markdown destination tests live in `unit/checks/test_u_docs.py`; heading collisions,
 explicit anchors and per-run target caching live in `checks/test_u_docs_anchors.py`.
 Cache cases cross dot, encoded, and symlink aliases with single/multiple sources, then edit the
 target to require fresh anchors on the next validation run.  Markdown suffix casing is checked
-for both existing and missing fragments.  Non-Markdown fragment cases verify that only the
-source Markdown is opened, with binary and UTF-8 target bytes preserved.  Source discovery and
+for both existing and missing fragments.  Non-Markdown fragment cases share existing/missing
+file setup and require exactly one source Markdown open; binary and UTF-8 targets remain unopened
+and retain their bytes.  Source discovery and
 exclusions are in `checks/test_u_docs_discovery.py`, and traversal/symlink boundaries are
 in `checks/test_u_docs_containment.py`. Containment cases share independent
 link/image/reference templates and create only the selected symlink.  Explicit external Markdown
