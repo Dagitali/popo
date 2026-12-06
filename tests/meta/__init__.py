@@ -1,5 +1,5 @@
 """
 :mod:`tests.meta` package.
 
-Package artifact contract tests.
+Repository structure, configuration, and package artifact contract tests.
 """
