@@ -6,6 +6,7 @@ Cover confined Apple CI inputs and precise declaration rejection.
 
 from collections.abc import Callable
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -34,28 +35,62 @@ class TestAppleCIInputs:
 
     @pytest.mark.parametrize(
         ('file', 'contents', 'message'),
-        (
-            ('ci.toml', b'PRIVATE', 'invalid or unreadable CI declarations'),
-            (
-                '.swift-version',
+        [
+            pytest.param(
+                'ci.toml',
                 b'PRIVATE',
-                'Apple CI versions require numeric releases and literal aliases',
+                'apple-ci-policy: invalid or unreadable CI declarations',
+                id='malformed-toml',
             ),
-            ('ci.toml', b'\xff', 'invalid or unreadable CI declarations'),
-            ('.swift-version', b'\xff', 'invalid or unreadable CI declarations'),
-            ('ci.toml', OVERSIZED, 'input exceeds eight MiB inspection limit'),
-            ('.swift-version', OVERSIZED, 'input exceeds eight MiB inspection limit'),
-        ),
+            *(
+                pytest.param(
+                    '.swift-version',
+                    version.encode('utf-8'),
+                    INVALID_VERSIONS,
+                    id=f'invalid-swift-{name}',
+                )
+                for name, version in (
+                    ('literal', 'PRIVATE'),
+                    ('alias', 'latest'),
+                    ('empty', ''),
+                    ('missing-minor', '6'),
+                    ('multiline', '6.2\nPRIVATE'),
+                    ('leading-zero', '6.02'),
+                )
+            ),
+            *(
+                pytest.param(
+                    file,
+                    contents,
+                    f'apple-ci-policy: {message}',
+                    id=f'{file}-{boundary}',
+                )
+                for file in ('ci.toml', '.swift-version')
+                for boundary, contents, message in (
+                    ('undecodable', b'\xff', 'invalid or unreadable CI declarations'),
+                    (
+                        'oversized',
+                        OVERSIZED,
+                        'input exceeds eight MiB inspection limit',
+                    ),
+                    ('missing', None, 'invalid or unreadable CI declarations'),
+                )
+            ),
+        ],
     )
-    def test_bad_files(
+    def test_rejected_declaration_files(
         self,
         apple_ci_consumer: Path,
         file: str,
-        contents: bytes,
+        contents: bytes | None,
         message: str,
     ) -> None:
         """
-        Bound reads and reject malformed or undecodable inputs.
+        Bound reads and reject malformed, undecodable, or missing declarations.
+
+        Validate compiler versions before emitting any matrix. Missing inputs
+        produce diagnostics without throwing or leaking paths. Preserve all
+        remaining consumer bytes after parsing, size, or decoding failures.
 
         Parameters
         ----------
@@ -63,78 +98,35 @@ class TestAppleCIInputs:
             Fresh consumer with explicit Apple CI groups, versions, and
             confined input files.
         file : str
-            Root-relative consumer input overwritten or removed for the
-            scenario.
-        contents : bytes
-            Raw replacement input used to exercise parsing, size, or decoding
-            boundaries.
+            Root-relative policy or compiler declaration overwritten or
+            removed.
+        contents : bytes or None
+            Raw replacement bytes exercising parsing, size, or decoding
+            boundaries, or None to remove the selected input.
         message : str
-            Exact trusted input diagnostic without raw source contents.
+            Complete trusted diagnostic without raw contents or private paths.
         """
-        (apple_ci_consumer / file).write_bytes(contents)
+        source = apple_ci_consumer / file
+        if contents is None:
+            source.unlink()
+        else:
+            source.write_bytes(contents)
         before = snapshot_files(apple_ci_consumer)
-        assert validate(load_apple_ci_config(apple_ci_consumer)) == [
-            f'apple-ci-policy: {message}',
-        ]
-        assert snapshot_files(apple_ci_consumer) == before
-
-    @pytest.mark.parametrize('version', ['latest', '', '6', '6.2\nPRIVATE', '6.02'])
-    def test_invalid_swift(
-        self,
-        apple_ci_consumer: Path,
-        version: str,
-    ) -> None:
-        """
-        Validate compiler declarations before emitting any matrix.
-
-        Parameters
-        ----------
-        apple_ci_consumer : pathlib.Path
-            Fresh consumer with explicit Apple CI groups, versions, and
-            confined input files.
-        version : str
-            Swift compiler declaration written to the consumer version file.
-        """
-        (apple_ci_consumer / '.swift-version').write_text(version, encoding='utf-8')
-        before = snapshot_files(apple_ci_consumer)
-        assert validate(load_apple_ci_config(apple_ci_consumer)) == [
-            'apple-ci-policy: Apple CI versions require numeric releases '
-            'and literal aliases',
-        ]
-        assert snapshot_files(apple_ci_consumer) == before
-
-    @pytest.mark.parametrize('file', ['ci.toml', '.swift-version'])
-    def test_missing_files(
-        self,
-        apple_ci_consumer: Path,
-        file: str,
-    ) -> None:
-        """
-        Report missing declaration inputs without throwing or leaking paths.
-
-        Parameters
-        ----------
-        apple_ci_consumer : pathlib.Path
-            Fresh consumer with explicit Apple CI groups, versions, and
-            confined input files.
-        file : str
-            Root-relative consumer input overwritten or removed for the
-            scenario.
-        """
-        (apple_ci_consumer / file).unlink()
-        before = snapshot_files(apple_ci_consumer)
-        assert validate(load_apple_ci_config(apple_ci_consumer)) == [
-            'apple-ci-policy: invalid or unreadable CI declarations',
-        ]
+        assert validate(load_apple_ci_config(apple_ci_consumer)) == [message]
         assert snapshot_files(apple_ci_consumer) == before
 
     @pytest.mark.parametrize('file', ('ci.toml', '.swift-version'))
+    @pytest.mark.parametrize(
+        'contents',
+        [None, b'\xffPRIVATE'],
+        ids=('original', 'undecodable'),
+    )
     def test_symlink_input(
         self,
         apple_ci_consumer: Path,
-        tmp_path: Path,
         symlink: Callable[[Path, Path], None],
         file: str,
+        contents: bytes | None,
     ) -> None:
         """
         Reject symlinked input files even when their targets remain in root.
@@ -144,23 +136,38 @@ class TestAppleCIInputs:
         apple_ci_consumer : pathlib.Path
             Fresh consumer with explicit Apple CI groups, versions, and
             confined input files.
-        tmp_path : pathlib.Path
-            Per-test temporary directory containing only caller-owned fixture
-            inputs.
         symlink : collections.abc.Callable[[Path, Path], None]
             Platform-aware creator for caller-owned fixture paths; unsupported
             link operations skip.
         file : str
             Policy or compiler declaration replaced with an in-root symlink.
+        contents : bytes or None
+            Undecodable target bytes, or None to retain the original contents.
+
+        Notes
+        -----
+        Reject links before opening either the input or its target, including
+        when the target contains undecodable bytes. Preserve every input byte.
         """
         source = apple_ci_consumer / file
-        target = tmp_path / 'original-input'
+        target = apple_ci_consumer / 'original-input'
         source.rename(target)
+        if contents is not None:
+            target.write_bytes(contents)
         symlink(source, target)
         before = snapshot_files(apple_ci_consumer)
-        assert validate(load_apple_ci_config(apple_ci_consumer)) == [
-            'apple-ci-policy: symlinked inputs are not permitted',
-        ]
+        with patch.object(
+            Path,
+            'open',
+            autospec=True,
+            side_effect=Path.open,
+        ) as opened:
+            assert validate(load_apple_ci_config(apple_ci_consumer)) == [
+                'apple-ci-policy: symlinked inputs are not permitted',
+            ]
+        assert {source, target}.isdisjoint(
+            call.args[0] for call in opened.call_args_list
+        )
         assert source.is_symlink()
         assert source.resolve() == target
         assert snapshot_files(apple_ci_consumer) == before
@@ -168,40 +175,17 @@ class TestAppleCIInputs:
     @pytest.mark.parametrize(
         ('before', 'after', 'message'),
         [
-            (
-                '26.2',
-                'latest',
-                INVALID_VERSIONS,
-            ),
-            (
-                '26.2',
-                '26',
-                INVALID_VERSIONS,
-            ),
-            (
-                '26.2',
-                '026.2',
-                INVALID_VERSIONS,
-            ),
-            (
-                'current = "26.2"',
-                'current = true',
-                INVALID_VERSIONS,
-            ),
-            (
-                'current = "26.2"',
-                'current = 26.2',
-                INVALID_VERSIONS,
-            ),
-            (
-                'current = "26.2"',
-                'current = "26.2\\nprivate"',
-                INVALID_VERSIONS,
-            ),
-            (
-                'current = "26.2"',
-                '"bad:alias" = "26.2"',
-                INVALID_VERSIONS,
+            *(
+                (before, after, INVALID_VERSIONS)
+                for before, after in (
+                    ('26.2', 'latest'),
+                    ('26.2', '26'),
+                    ('26.2', '026.2'),
+                    ('current = "26.2"', 'current = true'),
+                    ('current = "26.2"', 'current = 26.2'),
+                    ('current = "26.2"', 'current = "26.2\\nprivate"'),
+                    ('current = "26.2"', '"bad:alias" = "26.2"'),
+                )
             ),
             (
                 '[runtimes]',
