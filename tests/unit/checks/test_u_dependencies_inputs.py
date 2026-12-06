@@ -59,86 +59,91 @@ class TestDependencyInputs:
     @pytest.mark.parametrize(
         ('content', 'message'),
         [
-            ('[', 'invalid TOML'),
-            ('[project]\ndependencies = 42', 'must be a string array'),
-            ('[project]\ndependencies = [42]', 'must be a string array'),
+            pytest.param('[', None, id='invalid-toml'),
+            *(
+                pytest.param(
+                    f'[project]\ndependencies = {value}',
+                    'project.dependencies must be a string array',
+                    id=f'dependencies-{name}',
+                )
+                for name, value in (
+                    ('scalar', '42'),
+                    ('integer', '[42]'),
+                    ('boolean', '[true]'),
+                    ('mixed', '["demo>=1,<2", 42]'),
+                )
+            ),
+            *(
+                pytest.param(
+                    f'project = {value}',
+                    'project must be a TOML table',
+                    id=f'project-{name}',
+                )
+                for name, value in (
+                    ('integer', '1'),
+                    ('string', '"metadata"'),
+                    ('array', '[]'),
+                    ('boolean', 'false'),
+                )
+            ),
         ],
     )
     def test_malformed_metadata(
         self,
         write_file: FileWriter,
         content: str,
-        message: str,
+        message: str | None,
         mode: DependencyMode,
     ) -> None:
         """
-        Verify invalid dependency metadata produces the expected diagnostic.
+        Reject malformed metadata before reading the requirements file.
+
+        Invalid TOML or dependency arrays produce a diagnostic. Malformed
+        project tables produce a diagnostic instead of crashing during lookup.
+        An undecodable requirements file must remain unread in every case;
+        validation preserves both inputs byte for byte.
 
         Parameters
         ----------
         write_file : FileWriter
             UTF-8 writer creating parent directories in ``tmp_path``.
         content : str
-            Malformed TOML or dependency-array contents to reject.
-        message : str
-            Expected diagnostic substring for malformed metadata.
+            Malformed TOML, project value, or dependency-array contents.
+        message : str or None
+            Complete owned diagnostic after the metadata path, or None for a
+            native TOML error whose detail varies between Python versions.
         mode : DependencyMode
             Dependency comparison policy selected for the scenario.
         """
-        config = DependencyWriter(write_file)(
-            content,
-            '',
-            mode,
-        )
+        config = DependencyWriter(write_file)(content, '', mode)
+        config.requirements.write_bytes(b'\xffPRIVATE input')
         before = snapshot_files(config.metadata.parent)
-        failures = validate(config)
-        assert len(failures) == 1
-        if content == '[':
-            prefix = f'{config.metadata}: {message}: '
+        with patch.object(
+            Path,
+            'read_text',
+            autospec=True,
+            side_effect=Path.read_text,
+        ) as read:
+            failures = validate(config)
+        assert read.call_args_list == [call(config.metadata, encoding='utf-8')]
+        if message is None:
+            assert len(failures) == 1
+            prefix = f'{config.metadata}: invalid TOML: '
             assert re.fullmatch(re.escape(prefix) + r'[\s\S]+', failures[0])
         else:
-            assert failures == [f'{config.metadata}: project.dependencies {message}']
+            assert failures == [f'{config.metadata}: {message}']
         assert snapshot_files(config.metadata.parent) == before
 
-    @pytest.mark.parametrize('project', ['1', '"metadata"', '[]', 'false'])
-    def test_malformed_project_table(
-        self,
-        write_file: FileWriter,
-        project: str,
-        mode: DependencyMode,
-    ) -> None:
-        """
-        Report malformed project tables instead of crashing during lookup.
-
-        Parameters
-        ----------
-        write_file : FileWriter
-            Fixture writing UTF-8 files beneath the temporary consumer root.
-        project : str
-            Malformed project value inserted into the consumer metadata.
-        mode : DependencyMode
-            Dependency comparison mode selected for the scenario.
-        """
-        config = DependencyWriter(write_file)(
-            f'project = {project}',
-            '',
-            mode,
-        )
-        before = snapshot_files(config.metadata.parent)
-        assert validate(config) == [
-            f'{config.metadata}: project must be a TOML table',
-        ]
-        assert snapshot_files(config.metadata.parent) == before
-
-    @pytest.mark.parametrize('structural', [False, True])
     def test_metadata_failures_preserve_validation_order(
         self,
         write_file: FileWriter,
         mode: DependencyMode,
-        structural: bool,
     ) -> None:
         """
-        Keep metadata and installer failure ordering stable.
+        Keep requirement-level metadata and installer failure ordering stable.
+
+        Unlike structural metadata failures, invalid requirement declarations
+        allow reading the requirements file and collecting its diagnostics.
 
         Parameters
         ----------
@@ -146,12 +151,9 @@ class TestDependencyInputs:
             Fixture writing UTF-8 files beneath the temporary consumer root.
         mode : DependencyMode
             Dependency comparison mode selected for the scenario.
-        structural : bool
-            Whether the scenario uses structural declaration syntax.
         """
         config = DependencyWriter(write_file)(
-            '[project]\ndependencies = '
-            + ('42' if structural else '["not a requirement"]'),
+            '[project]\ndependencies = ["not a requirement"]',
             '-r other.txt\ninvalid???',
             mode,
         )
@@ -163,30 +165,25 @@ class TestDependencyInputs:
             side_effect=Path.read_text,
         ) as read:
             failures = validate(config)
-        expected_reads = [call(config.metadata, encoding='utf-8')]
-        if not structural:
-            expected_reads.append(call(config.requirements, encoding='utf-8'))
-        assert read.call_args_list == expected_reads
-        if structural:
-            assert failures == [
-                f'{config.metadata}: project.dependencies must be a string array',
-            ]
-        else:
-            patterns = [
-                re.escape(
-                    f"{config.metadata}: invalid requirement 'not a requirement': ",
-                )
-                + r'[\s\S]+',
-                re.escape(
-                    f'{config.requirements}:1: installer directives are not supported: '
-                    "'-r other.txt'",
-                ),
-                re.escape(f"{config.requirements}: invalid requirement 'invalid???': ")
-                + r'[\s\S]+',
-            ]
-            assert len(failures) == len(patterns)
-            for pattern, failure in zip(patterns, failures, strict=True):
-                assert re.fullmatch(pattern, failure)
+        assert read.call_args_list == [
+            call(config.metadata, encoding='utf-8'),
+            call(config.requirements, encoding='utf-8'),
+        ]
+        patterns = [
+            re.escape(
+                f"{config.metadata}: invalid requirement 'not a requirement': ",
+            )
+            + r'[\s\S]+',
+            re.escape(
+                f'{config.requirements}:1: installer directives are not supported: '
+                "'-r other.txt'",
+            ),
+            re.escape(f"{config.requirements}: invalid requirement 'invalid???': ")
+            + r'[\s\S]+',
+        ]
+        assert len(failures) == len(patterns)
+        for pattern, failure in zip(patterns, failures, strict=True):
+            assert re.fullmatch(pattern, failure)
         assert snapshot_files(config.metadata.parent) == before
 
     @pytest.mark.parametrize(
