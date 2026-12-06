@@ -13,6 +13,7 @@ import pytest
 
 from popo.cli import main
 from tests.support.files import snapshot_files
+from tests.support.python_boundaries import PythonBoundaryCase
 
 # SECTION: TESTS
 
@@ -270,7 +271,7 @@ class TestValidationCommands:
     @pytest.mark.parametrize('command', ('check-python-boundaries', 'check-all'))
     def test_python_boundary_selection_and_reporting(
         self,
-        python_boundary_case: tuple[Path, str | None],
+        python_boundary_case: PythonBoundaryCase,
         capsys: pytest.CaptureFixture[str],
         command: str,
     ) -> None:
@@ -279,30 +280,37 @@ class TestValidationCommands:
 
         Parameters
         ----------
-        python_boundary_case : tuple[Path, str | None]
-            Isolated Python consumer and its expected boundary failure.
+        python_boundary_case : PythonBoundaryCase
+            Isolated Python consumer and complete expected ordered findings.
         capsys : pytest.CaptureFixture[str]
             Pytest fixture capturing standard output and error streams.
         command : str
             Command selected for invocation in the scenario.
         """
-        root, expected = python_boundary_case
+        root = python_boundary_case.root
+        passed = not python_boundary_case.findings
         before = snapshot_files(root)
         assert main([command, '--root', str(root), '--format', 'json']) == int(
-            expected is not None,
+            not passed,
         )
-        report = json.loads(capsys.readouterr().out)
-        assert report['command'] == command
-        assert report['passed'] is (expected is None)
-        assert len(report['checks']) == 1
-        check = report['checks'][0]
-        assert check['check'] == 'check-python-boundaries'
-        assert check['passed'] is (expected is None)
-        if expected is None:
-            assert check['diagnostics'] == []
-        else:
-            assert any(expected in item['message'] for item in check['diagnostics'])
-            assert all(item['severity'] == 'error' for item in check['diagnostics'])
+        output = capsys.readouterr()
+        assert output.err == ''
+        assert json.loads(output.out) == {
+            'schema_version': 1,
+            'command': command,
+            'passed': passed,
+            'checks': [
+                {
+                    'check': 'check-python-boundaries',
+                    'passed': passed,
+                    'diagnostics': [
+                        {'severity': 'error', 'message': message}
+                        for message in python_boundary_case.findings
+                    ],
+                    'summary': 'configured Python boundaries passed' if passed else '',
+                },
+            ],
+        }
         assert snapshot_files(root) == before
 
     def test_results_use_explicit_artifacts_and_json_reporting(
