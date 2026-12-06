@@ -4,16 +4,17 @@
 Verify source discovery, read failures and inspection without source writes.
 """
 
-from collections.abc import Iterator
 from contextlib import nullcontext
 from itertools import chain, islice
 from pathlib import Path
+from typing import Literal
 from unittest.mock import Mock, call, patch
 
 import pytest
 
 from popo.checks import _source_inputs
 from popo.config.source_checks import SourceCheckConfig, load_source_check
+from tests.support.discovery import DiscoveryFault
 from tests.support.files import FileWriter, snapshot_files
 from tests.support.source_checks import SourceCase
 
@@ -29,7 +30,6 @@ class TestSourceInputDiscovery:
         source_case: SourceCase,
         write_file: FileWriter,
         tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
         interrupted: bool,
     ) -> None:
         """
@@ -43,57 +43,38 @@ class TestSourceInputDiscovery:
             Fixture writing UTF-8 files beneath the temporary consumer root.
         tmp_path : Path
             Per-test temporary directory supplied by pytest.
-        monkeypatch : pytest.MonkeyPatch
-            Pytest fixture restoring patched attributes and environment values.
         interrupted : bool
             Whether discovery fails after yielding partial results.
+
+        Notes
+        -----
+        Real literal, stem, and suffix patterns produce repeated matches in the
+        isolated directory. Shared DiscoveryFault yields native matches
+        before optionally raising OSError with private details. The later
+        suffix selection still finds an independent file; overlapping paths
+        remain sorted and unique. The adapter preserves native error behavior
+        and restores patched methods on scope exit.
         """
         path = write_file(source_case.filename, 'PRIVATE source')
+        later = write_file(f'z-last{path.suffix}', 'PRIVATE later source')
         before = snapshot_files(tmp_path)
         config = SourceCheckConfig(
             tmp_path,
             source_case.domain,
-            ('first', 'second', 'missing'),
+            (source_case.filename, f'{path.stem}.*', f'*{path.suffix}', 'missing'),
             (),
             {},
         )
 
-        def glob(
-            directory: Path,
-            pattern: str,
-        ) -> Iterator[Path]:
-            """
-            Yield a repeated match before an optional traversal failure.
-
-            Parameters
-            ----------
-            directory : Path
-                Directory containing the isolated operation inputs.
-            pattern : str
-                Glob or literal selection passed to the operation.
-
-            Yields
-            ------
-            Path
-                Real matching paths yielded before any injected discovery
-                error.
-
-            Raises
-            ------
-            OSError, ValueError
-                If the configured discovery operation fails; earlier matches
-                may already have been yielded.
-            """
-            assert directory == tmp_path
-            if pattern != 'missing':
-                yield path
-            if interrupted and pattern == 'first':
-                raise OSError('PRIVATE traversal error')
-
-        with monkeypatch.context() as scoped:
-            scoped.setattr(Path, 'glob', glob)
+        fault = DiscoveryFault(
+            'glob',
+            tmp_path.resolve(),
+            OSError,
+            source_case.filename,
+        )
+        with fault.patched() if interrupted else nullcontext():
             paths, failures = _source_inputs.discover(config)
-        assert paths == [path]
+        assert paths == [path, later]
         assert failures == [
             *(['cannot discover configured source inputs'] if interrupted else []),
             'no inputs match: missing',
@@ -150,8 +131,8 @@ class TestSourceInputFailures:
         source_case: SourceCase,
         write_file: FileWriter,
         tmp_path: Path,
-        kind: str,
-        operation: str | None,
+        kind: Literal['decode', 'read', 'directory', 'inspect', 'glob'],
+        operation: Literal['read_text', 'is_file', 'glob'] | None,
         messages: tuple[str, ...],
     ) -> None:
         """
@@ -165,9 +146,9 @@ class TestSourceInputFailures:
             Fixture writing UTF-8 files beneath the temporary consumer root.
         tmp_path : Path
             Per-test temporary directory supplied by pytest.
-        kind : str
+        kind : {'decode', 'read', 'directory', 'inspect', 'glob'}
             Invalid encoding, directory, read, inspection or discovery failure.
-        operation : str | None
+        operation : {'read_text', 'is_file', 'glob'} or None
             Path operation to fail, or None to inspect real malformed inputs.
         messages : tuple[str, ...]
             Ordered diagnostic templates with native filename placeholders.
@@ -206,7 +187,7 @@ class TestSourceInputFailures:
 class TestSourceInspection:
     """Keep shared reads ordered, redacted and independent of domain policy."""
 
-    @pytest.mark.parametrize('consumed', (1, 2, 3, 4))
+    @pytest.mark.parametrize('consumed', range(6))
     def test_consumes_only_requested_findings(
         self,
         tmp_path: Path,
@@ -220,7 +201,8 @@ class TestSourceInspection:
         tmp_path : pathlib.Path
             Isolated root containing two readable source inputs.
         consumed : int
-            Number of findings requested before inspecting read activity.
+            Number of findings requested, including zero and a request past
+            exhaustion, before inspecting read activity.
         """
         paths = [tmp_path / name for name in ('first', 'last')]
         for path in paths:
