@@ -7,7 +7,7 @@ Check shared language-analyzer ordering, failures and read-only contracts.
 from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
-from unittest.mock import Mock
+from unittest.mock import Mock, call, patch
 
 import pytest
 
@@ -24,7 +24,7 @@ from tests.support.files import snapshot_files
 
 class BoundaryCase(NamedTuple):
     """
-    Cover boundary case.
+    Describe native boundary syntax and analyzer expectations.
 
     Keep native syntax and expected lexical differences beside a validator.
 
@@ -169,6 +169,11 @@ class TestOverlappingBoundaryLayers:
     """Retain layer-specific evaluation while preparing each input once."""
 
     @pytest.mark.parametrize(
+        'with_sibling',
+        (False, True),
+        ids=('shared-only', 'sibling'),
+    )
+    @pytest.mark.parametrize(
         'content,expected',
         [
             pytest.param(b'', '', id='empty'),
@@ -179,62 +184,64 @@ class TestOverlappingBoundaryLayers:
     def test_overlapping_layers_read_once(
         self,
         tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
         boundary_case: BoundaryCase,
         content: bytes,
         expected: str | None,
+        with_sibling: bool,
     ) -> None:
         """
         Read overlapping inputs once per run and refresh later observations.
+
+        A failed shared input cannot hide a readable sibling. Each validation
+        gets a fresh read counter, and repaired contents are read again.
 
         Parameters
         ----------
         tmp_path : Path
             Per-test temporary directory supplied by pytest.
-        monkeypatch : pytest.MonkeyPatch
-            Pytest fixture restoring patched attributes and environment values.
         boundary_case : BoundaryCase
             Language-specific boundary policy and source-writing helpers.
         content : bytes
             Empty, readable or invalid UTF-8 contents of the shared input.
         expected : str or None
             Decoded contents, or None when the initial read must fail.
+        with_sibling : bool
+            Select an independent readable file after the shared source.
         """
-        read = Mock(wraps=read_source)
-        monkeypatch.setattr(_source_boundaries, 'read_source', read)
-
         domain = boundary_case.domain
         source = tmp_path / 'source'
-        source.write_bytes(content)
+        sibling = tmp_path / 'tail'
+        selected = [source, sibling] if with_sibling else [source]
+        include = '["source", "tail"]' if with_sibling else '["source"]'
+        if with_sibling:
+            sibling.write_text('independent', encoding='utf-8')
         (tmp_path / 'popo.toml').write_text(
             ''.join(
-                f'[[{domain}.layers]]\nname="{name}"\ninclude=["source"]\n'
+                f'[[{domain}.layers]]\nname="{name}"\ninclude={include}\n'
                 for name in ('one', 'two')
             ),
             encoding='utf-8',
         )
         config = load_boundaries_config(tmp_path, domain)
-        before = snapshot_files(tmp_path)
-        paths, sources, failures = _source_boundaries.boundary_sources(config)
-        assert paths == {'one': [source], 'two': [source]}
-        assert sources == ({source: expected} if expected is not None else {})
-        read.assert_called_once_with(source, tmp_path)
-        assert failures == (
-            [] if expected is not None else ['source: cannot read UTF-8 input']
-        )
-        assert snapshot_files(tmp_path) == before
-
-        source.write_text('refreshed', encoding='utf-8')
-        before = snapshot_files(tmp_path)
-        read.reset_mock()
-        next_paths, next_sources, next_failures = _source_boundaries.boundary_sources(
-            config,
-        )
-        assert next_paths == paths
-        assert next_sources == {source: 'refreshed'}
-        assert next_failures == []
-        read.assert_called_once_with(source, tmp_path)
-        assert snapshot_files(tmp_path) == before
+        for current, decoded in ((content, expected), (b'refreshed', 'refreshed')):
+            source.write_bytes(current)
+            expected_sources = {sibling: 'independent'} if with_sibling else {}
+            if decoded is not None:
+                expected_sources[source] = decoded
+            before = snapshot_files(tmp_path)
+            with patch.object(
+                _source_boundaries,
+                'read_source',
+                wraps=read_source,
+            ) as read:
+                paths, sources, failures = _source_boundaries.boundary_sources(config)
+            assert paths == {'one': selected, 'two': selected}
+            assert sources == expected_sources
+            assert read.call_args_list == [call(path, tmp_path) for path in selected]
+            assert failures == (
+                [] if decoded is not None else ['source: cannot read UTF-8 input']
+            )
+            assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize('readable', (False, True))
     def test_overlapping_selections_prepare_once(
@@ -291,7 +298,9 @@ class TestOverlappingBoundaryLayers:
         )
         if readable:
             parse.assert_called_once_with(text, 'source')
-            assert [call.args[3].name for call in findings.call_args_list] == [
+            assert [
+                invocation.args[3].name for invocation in findings.call_args_list
+            ] == [
                 'first',
                 'second',
             ]
@@ -302,9 +311,9 @@ class TestOverlappingBoundaryLayers:
         assert targets.call_args.args[:2] == (path, tmp_path)
         parsed = targets.call_args.args[2]
         assert (parsed is not None) is readable
-        for call in findings.call_args_list:
-            assert call.args[0] is parsed
-            assert call.args[1:3] == (path, tmp_path)
+        for invocation in findings.call_args_list:
+            assert invocation.args[0] is parsed
+            assert invocation.args[1:3] == (path, tmp_path)
         assert snapshot_files(tmp_path) == before
 
 
