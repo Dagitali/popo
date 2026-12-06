@@ -127,7 +127,11 @@ def boundary_project_fixture(
 
 
 class TestSwiftBoundaries:
-    """Report only configured metadata, not arbitrary source contents."""
+    """
+    Report only configured metadata, not arbitrary source contents.
+
+    Collect structural imports and types without executing Swift tools.
+    """
 
     def test_class_methods_do_not_declare_a_type_named_func(
         self,
@@ -298,24 +302,56 @@ class TestSwiftBoundaries:
             assert path.is_symlink()
             assert path.resolve() == outside
 
+    def test_native_imports_and_regex_masking(
+        self,
+        boundary_project: BoundaryProject,
+    ) -> None:
+        """
+        Inspect same-line attributed imports but ignore literal fake code.
+
+        Parameters
+        ----------
+        boundary_project : BoundaryProject
+            Disposable repository and named core/storage/presentation source
+            files in the selected directory layout.
+        """
+        boundary_project.core.write_text(
+            'import Foundation; @preconcurrency import struct SwiftUI.View\n'
+            'let regex = /UserDefaults/\nlet text = #"import Blocked"#',
+            encoding='utf-8',
+        )
+        relative = boundary_project.core.relative_to(boundary_project.root).as_posix()
+        assert boundary_project.check() == [
+            f'{relative}:1: core: forbidden import SwiftUI',
+        ]
+
     @pytest.mark.parametrize(
-        'declaration',
+        'declaration,name',
         (
-            'struct Store {}',
-            'class Store {}',
-            'enum Store {}',
-            'actor Store {}',
-            'protocol Store {}',
-            'typealias Store = Int',
+            ('struct Store {}', 'Store'),
+            ('class Store {}', 'Store'),
+            ('enum Store {}', 'Store'),
+            ('actor Store {}', 'Store'),
+            ('protocol Store {}', 'Store'),
+            ('typealias Store = Int', 'Store'),
+            ('struct First {}; struct Target {}', 'Target'),
+            ('typealias Target = Int', 'Target'),
+            ('protocol Target {}', 'Target'),
+            ('actor Target {}', 'Target'),
+            ('enum Target { case value }', 'Target'),
+            ('class Host { class func helper() {} }; struct Target {}', 'Target'),
         ),
     )
     def test_nominal_and_alias_names_are_collected(
         self,
         boundary_project: BoundaryProject,
         declaration: str,
+        name: str,
     ) -> None:
         """
         Include the declaration categories supported by the boundary guard.
+
+        Recognize native nominal/typealias names including same-line types.
 
         Parameters
         ----------
@@ -324,12 +360,14 @@ class TestSwiftBoundaries:
             files in the selected directory layout.
         declaration : str
             Nominal or typealias syntax supplying a forbidden type name.
+        name : str
+            Expected ownership name referenced independently from core code.
         """
         boundary_project.data.write_text(declaration, encoding='utf-8')
-        boundary_project.core.write_text('let dependency: Store', encoding='utf-8')
+        boundary_project.core.write_text(f'let dependency: {name}', encoding='utf-8')
         relative = boundary_project.core.relative_to(boundary_project.root).as_posix()
         assert boundary_project.check() == [
-            f'{relative}:1: core: forbidden symbol Store',
+            f'{relative}:1: core: forbidden symbol {name}',
         ]
 
     @pytest.mark.parametrize('allowed', (None, (), ('Foundation',)))

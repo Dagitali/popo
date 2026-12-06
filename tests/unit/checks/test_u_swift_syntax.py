@@ -4,20 +4,16 @@
 Verify concrete Swift syntax, UTF-8 positions and bounded recovery contracts.
 """
 
-from pathlib import Path
-
 import pytest
 
 from popo.checks import _swift_declarations, _swift_syntax, swift_boundaries
-from popo.config.source_boundaries import load_boundaries_config
-from tests.support.files import snapshot_files
 
 # SECTION: TESTS
 
 
 class TestSwiftSyntax:
     """
-    Cover swift syntax.
+    Cover Swift syntax.
 
     Keep native syntax inspection offline and preserve original locations.
     """
@@ -90,7 +86,8 @@ class TestSwiftSyntax:
         Parameters
         ----------
         literal : str
-            Literal log pattern or workflow value under test.
+            Swift string or regex literal with declaration/interpolation
+            decoys.
         """
         source = f'let text = {literal}\nstruct Real {{}}'
         syntax = _swift_syntax.parse(source)
@@ -141,42 +138,6 @@ class TestSwiftSyntax:
             Exact spaces and retained LF characters required by source offsets.
         """
         assert _swift_syntax._mask(text) == expected
-
-    @pytest.mark.parametrize('indent', ('  ', '\t', '\u00a0'))
-    @pytest.mark.parametrize(
-        'suffix,continues',
-        [
-            ('async', True),
-            ('throws', True),
-            ('rethrows', True),
-            ('-> Int', True),
-            ('where T: P', True),
-            ('struct Next', False),
-        ],
-    )
-    def test_multiline_signature_continuation_boundaries(
-        self,
-        indent: str,
-        suffix: str,
-        continues: bool,
-    ) -> None:
-        """
-        Retain whitespace and keyword boundaries without copying suffixes.
-
-        Parameters
-        ----------
-        indent : str
-            Indentation used in the source or YAML scenario.
-        suffix : str
-            Suffix appended to the version or syntax input.
-        continues : bool
-            Whether later inputs must still be inspected after a failure.
-        """
-        code = f' f()\n{indent}{suffix} {{}}'
-        signature = _swift_declarations._signature(code, 0)
-        assert signature.parameter_names == ()
-        assert signature.end == (code.index('{') if continues else code.index('\n'))
-        assert signature.tail == (f'\n{indent}{suffix} ' if continues else '')
 
     def test_recovery_retains_unsupported_callable_diagnostics(
         self,
@@ -247,119 +208,6 @@ class TestSwiftSyntax:
         assert len(source) == len(syntax.code)
 
 
-class TestSwiftBoundarySyntax:
-    """Collect structural imports and types without executing Swift tools."""
-
-    def test_native_imports_and_regex_masking(
-        self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Inspect same-line attributed imports but ignore literal fake code.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        """
-        (tmp_path / 'source.swift').write_text(
-            'import Foundation; @preconcurrency import struct SwiftUI.View\n'
-            'let regex = /Target/\nlet text = #"import Blocked"#',
-            encoding='utf-8',
-        )
-        (tmp_path / 'popo.toml').write_text(
-            '[[swift-boundaries.layers]]\nname="core"\ninclude=["*.swift"]\n'
-            'allowed-imports=["Foundation"]\nforbidden-symbols=["Target"]',
-            encoding='utf-8',
-        )
-        assert swift_boundaries.validate(
-            load_boundaries_config(
-                tmp_path,
-                'swift-boundaries',
-            ),
-        ) == ['source.swift:1: core: forbidden import SwiftUI']
-
-    @pytest.mark.parametrize(
-        'owner',
-        (
-            'struct First {}; struct Target {}',
-            'typealias Target = Int',
-            'protocol Target {}',
-            'actor Target {}',
-            'enum Target { case value }',
-            'class Host { class func helper() {} }; struct Target {}',
-        ),
-    )
-    def test_structural_type_ownership(
-        self,
-        tmp_path: Path,
-        owner: str,
-    ) -> None:
-        """
-        Recognize native nominal/typealias names including same-line types.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        owner : str
-            Policy owner or workflow scope selected for the scenario.
-        """
-        (tmp_path / 'owner.swift').write_text(owner, encoding='utf-8')
-        (tmp_path / 'core.swift').write_text('let value: Target', encoding='utf-8')
-        (tmp_path / 'popo.toml').write_text(
-            '[[swift-boundaries.layers]]\nname="core"\ninclude=["core.swift"]\n'
-            'forbidden-layers=["owner"]\n'
-            '[[swift-boundaries.layers]]\nname="owner"\ninclude=["owner.swift"]',
-            encoding='utf-8',
-        )
-        before = snapshot_files(tmp_path)
-        assert swift_boundaries.validate(
-            load_boundaries_config(
-                tmp_path,
-                'swift-boundaries',
-            ),
-        ) == ['core.swift:1: core: forbidden symbol Target']
-        assert snapshot_files(tmp_path) == before
-
-
-class TestSwiftDeclarationClassification:
-    """Distinguish syntax node identities from keywords in other constructs."""
-
-    @pytest.mark.parametrize(
-        'kind',
-        (
-            'struct',
-            'class',
-            'enum',
-            'protocol',
-            'typealias',
-            'func',
-            'let',
-            'var',
-        ),
-    )
-    def test_selective_imports_do_not_supply_declarations(
-        self,
-        kind: str,
-    ) -> None:
-        """
-        Ignore imported declaration keywords while retaining actual types.
-
-        Parameters
-        ----------
-        kind : str
-            Native syntax kind or policy variant under test.
-        """
-        source = f'import {kind} Package.Member\nstruct Actual {{}}'
-        syntax = _swift_syntax.parse(source)
-        assert not syntax.root.has_error
-        facts = _swift_declarations.parse(source)
-        assert [(d.facts.kind, d.facts.line) for d in facts.declarations] == [
-            ('struct', 2),
-        ]
-
-
 class TestSwiftDocumentationLocations:
     """Keep native documentation selection independent of traversal order."""
 
@@ -374,7 +222,7 @@ class TestSwiftDocumentationLocations:
         Parameters
         ----------
         reverse : bool
-            Whether conflicting CLI arguments appear in reversed order.
+            Whether duplicated syntax nodes are traversed in reverse order.
         """
         syntax = _swift_syntax.parse(
             '/// Overview 😀.\nlet text = "/// not documentation"\n'

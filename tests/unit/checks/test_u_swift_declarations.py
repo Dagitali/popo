@@ -5,16 +5,52 @@ Verify Swift declaration ownership, lexical masking, and parameter spans.
 """
 
 from pathlib import Path
-from typing import Self
 
 import pytest
 
-from popo.checks import _swift_declarations, swift_source
+from popo.checks import _swift_declarations, _swift_syntax, swift_source
 from popo.checks._swift_declarations import lexical_view
 from popo.config.source_checks import load_source_check
 from tests.support.files import FileWriter
 
 # SECTION: TESTS
+
+
+class TestSwiftDeclarationClassification:
+    """Distinguish syntax node identities from keywords in other constructs."""
+
+    @pytest.mark.parametrize(
+        'kind',
+        (
+            'struct',
+            'class',
+            'enum',
+            'protocol',
+            'typealias',
+            'func',
+            'let',
+            'var',
+        ),
+    )
+    def test_selective_imports_do_not_supply_declarations(
+        self,
+        kind: str,
+    ) -> None:
+        """
+        Ignore imported declaration keywords while retaining actual types.
+
+        Parameters
+        ----------
+        kind : str
+            Declaration keyword in a selective import from Package.
+        """
+        source = f'import {kind} Package.Member\nstruct Actual {{}}'
+        syntax = _swift_syntax.parse(source)
+        assert not syntax.root.has_error
+        facts = _swift_declarations.parse(source)
+        assert [(d.facts.kind, d.facts.line) for d in facts.declarations] == [
+            ('struct', 2),
+        ]
 
 
 class TestSwiftLexicalBoundaries:
@@ -45,7 +81,7 @@ class TestSwiftLexicalBoundaries:
         assert documentation == set()
 
     def test_members_exclude_callable_and_closure_bodies(
-        self: Self,
+        self,
         write_file: FileWriter,
         tmp_path: Path,
     ) -> None:
@@ -85,7 +121,7 @@ class TestSwiftLexicalBoundaries:
         ],
     )
     def test_parameter_layout_subset(
-        self: Self,
+        self,
         write_file: FileWriter,
         tmp_path: Path,
         source: str,
@@ -131,7 +167,7 @@ class TestSwiftLexicalBoundaries:
         ],
     )
     def test_parameter_syntax_retains_offsets_and_delimiters(
-        self: Self,
+        self,
         text: str,
         fragments: tuple[str, ...],
     ) -> None:
@@ -141,9 +177,9 @@ class TestSwiftLexicalBoundaries:
         Parameters
         ----------
         text : str
-            Text or subprocess text-mode flag supplied to the operation.
+            Untrimmed Swift parameter text containing nested delimiter groups.
         fragments : tuple[str, ...]
-            Expected diagnostic fragments in observation order.
+            Expected untrimmed parameter fragments in source order.
         """
         parameters = _swift_declarations._parameters(
             text,
@@ -152,6 +188,46 @@ class TestSwiftLexicalBoundaries:
         assert tuple(parameter.offset for parameter in parameters) == tuple(
             text.index(fragment) for fragment in fragments
         )
+
+
+class TestSwiftSignatureContinuations:
+    """Keep physical signature bounds independent of the next declaration."""
+
+    @pytest.mark.parametrize('indent', ('  ', '\t', '\u00a0'))
+    @pytest.mark.parametrize(
+        'suffix,continues',
+        [
+            ('async', True),
+            ('throws', True),
+            ('rethrows', True),
+            ('-> Int', True),
+            ('where T: P', True),
+            ('struct Next', False),
+        ],
+    )
+    def test_multiline_signature_continuation_boundaries(
+        self,
+        indent: str,
+        suffix: str,
+        continues: bool,
+    ) -> None:
+        """
+        Retain whitespace and keyword boundaries without copying suffixes.
+
+        Parameters
+        ----------
+        indent : str
+            Whitespace prefixing the physical continuation line.
+        suffix : str
+            Keyword, result type, constraint, or following declaration.
+        continues : bool
+            Whether the signature extends into the following source line.
+        """
+        code = f' f()\n{indent}{suffix} {{}}'
+        signature = _swift_declarations._signature(code, 0)
+        assert signature.parameter_names == ()
+        assert signature.end == (code.index('{') if continues else code.index('\n'))
+        assert signature.tail == (f'\n{indent}{suffix} ' if continues else '')
 
 
 # !SECTION
