@@ -17,6 +17,21 @@ from popo.checks.python_policy import validate
 from popo.config import PythonPolicyConfig
 from tests.support.files import FileWriter, snapshot_files
 
+# SECTION: CONSTANTS
+
+
+RUNTIME_CASES = (
+    ('3.12', False),
+    ('3.13', True),
+    ('3.14', True),
+    ('3.15', False),
+    ('4.0', False),
+)
+
+
+# !SECTION
+
+
 # SECTION: TESTS
 
 
@@ -24,73 +39,59 @@ class TestPythonPolicy:
     """Validate local tool settings and checker-runtime policy contracts."""
 
     @pytest.mark.parametrize(
-        'version,supported',
+        ('running_version', 'active_version', 'expected_version', 'supported'),
         [
-            ('3.12', False),
-            ('3.13', True),
-            ('3.14', True),
-            ('3.15', False),
-            ('4.0', False),
+            *(
+                pytest.param(
+                    version,
+                    (4, 0) if supported else (3, 13),
+                    version,
+                    supported,
+                    id=f'explicit-{version}',
+                )
+                for version, supported in RUNTIME_CASES
+            ),
+            *(
+                pytest.param(
+                    override,
+                    tuple(map(int, version.split('.'))),
+                    version,
+                    supported,
+                    id=f'{label}-{version}',
+                )
+                for override, label in ((None, 'none'), ('', 'empty'))
+                for version, supported in RUNTIME_CASES
+            ),
         ],
     )
     def test_checker_runtime_policy(
         self,
         python_policy: PythonPolicyConfig,
-        version: str,
-        supported: bool,
-    ) -> None:
-        """
-        Accept supported runtimes and report exact out-of-policy diagnostics.
-
-        Parameters
-        ----------
-        python_policy : PythonPolicyConfig
-            Consistent policy inputs, isolated from the real checkout.
-        version : str
-            Explicit runtime at, within or outside the configured bounds.
-        supported : bool
-            Whether this runtime belongs to the declared supported range.
-        """
-        before = snapshot_files(python_policy.metadata.parent)
-        assert validate(python_policy, running_version=version) == (
-            []
-            if supported
-            else [
-                f'checker runtime: Python {python_policy.requires_python} is required; '
-                f'received {version}',
-            ]
-        )
-        assert snapshot_files(python_policy.metadata.parent) == before
-
-    @pytest.mark.parametrize(
-        'running_version',
-        (None, ''),
-        ids=('none', 'empty'),
-    )
-    @pytest.mark.parametrize(
-        'active_version,supported',
-        [((3, 12), False), ((3, 13), True), ((3, 14), True)],
-    )
-    def test_default_runtime_uses_checker_interpreter(
-        self,
-        python_policy: PythonPolicyConfig,
         running_version: str | None,
         active_version: tuple[int, int],
+        expected_version: str,
         supported: bool,
     ) -> None:
         """
-        Resolve absent and empty runtime overrides without using the host.
+        Resolve explicit and fallback runtimes independently of the host.
+
+        Accept supported runtimes and report exact out-of-policy diagnostics.
+        Absent and empty overrides select the simulated checker interpreter.
+        Explicit overrides must win even when the simulated interpreter has
+        the opposite policy membership. Preserve every consumer input byte.
 
         Parameters
         ----------
         python_policy : PythonPolicyConfig
             Consistent consumer policy and local declaration inputs.
         running_version : str or None
-            Absent or empty override selecting the checker interpreter.
+            Explicit runtime override, or an absent/empty fallback selector.
         active_version : tuple[int, int]
             Simulated interpreter major and minor version.
+        expected_version : str
+            Independent runtime selected for the diagnostic, if unsupported.
         supported : bool
-            Whether the simulated interpreter satisfies the consumer policy.
+            Whether the selected runtime satisfies the consumer policy.
         """
         major, minor = active_version
         system = SimpleNamespace(version_info=SimpleNamespace(major=major, minor=minor))
@@ -101,7 +102,7 @@ class TestPythonPolicy:
                 if supported
                 else [
                     f'checker runtime: Python {python_policy.requires_python} '
-                    f'is required; received {major}.{minor}',
+                    f'is required; received {expected_version}',
                 ]
             )
         assert snapshot_files(python_policy.metadata.parent) == before
@@ -109,21 +110,23 @@ class TestPythonPolicy:
     @pytest.mark.parametrize(
         ('path', 'content', 'messages'),
         [
-            pytest.param(path, content, messages, id=f'{path}-{content}-{label}')
-            for path, content, label, messages in (
-                ('pyproject.toml', '[', 'invalid TOML', None),
+            pytest.param('pyproject.toml', '[', None, id='invalid-toml'),
+            pytest.param(
+                'pyproject.toml',
+                'project = []\ntool = []',
                 (
-                    'pyproject.toml',
-                    'project = []\ntool = []',
-                    'project.requires-python',
-                    (
-                        "project.requires-python must equal '>=3.13,<3.15'",
-                        "tool.mypy.python_version must equal '3.13'",
-                        "Ruff target-version must equal 'py313'",
-                    ),
+                    "project.requires-python must equal '>=3.13,<3.15'",
+                    "tool.mypy.python_version must equal '3.13'",
+                    "Ruff target-version must equal 'py313'",
                 ),
-                ('.python-version', '3.12', "expected '3.13'", ("expected '3.13'",)),
-            )
+                id='invalid-project-and-tool-tables',
+            ),
+            pytest.param(
+                '.python-version',
+                '3.12',
+                ("expected '3.13'",),
+                id='wrong-python-version',
+            ),
         ],
     )
     def test_inconsistent_files(
@@ -135,10 +138,7 @@ class TestPythonPolicy:
         messages: tuple[str, ...] | None,
     ) -> None:
         """
-        Verify inconsistent files.
-
-        Verify changed policy inputs produce the expected inconsistency
-        diagnostic.
+        Report ordered inconsistencies from changed policy input files.
 
         Parameters
         ----------
@@ -194,10 +194,7 @@ class TestPythonPolicy:
         python_policy: PythonPolicyConfig,
     ) -> None:
         """
-        Verify invalid specifier.
-
-        Verify an invalid configured Python requirement becomes a policy
-        diagnostic.
+        Report an invalid configured Python requirement as a diagnostic.
 
         Parameters
         ----------
@@ -236,23 +233,17 @@ class TestPythonPolicy:
             Configuration path field replaced with a missing input.
         """
         missing = tmp_path / 'missing'
-        config = replace(
-            python_policy,
-            metadata=missing if field == 'metadata' else python_policy.metadata,
-            ruff_config=missing
-            if field == 'ruff_config'
-            else python_policy.ruff_config,
-            python_version_file=(
-                missing
-                if field == 'python_version_file'
-                else python_policy.python_version_file
-            ),
-            workflow_directory=(
-                missing
-                if field == 'workflow_directory'
-                else python_policy.workflow_directory
-            ),
-        )
+        match field:
+            case 'metadata':
+                config = replace(python_policy, metadata=missing)
+            case 'ruff_config':
+                config = replace(python_policy, ruff_config=missing)
+            case 'python_version_file':
+                config = replace(python_policy, python_version_file=missing)
+            case 'workflow_directory':
+                config = replace(python_policy, workflow_directory=missing)
+            case _:
+                pytest.fail(f'Unknown Python-policy input field: {field}')
         before = snapshot_files(tmp_path)
         expected = [
             f'workflow directory does not exist: {missing}'
@@ -280,8 +271,6 @@ class TestPythonPolicy:
         valid: bool,
     ) -> None:
         """
-        Verify separate ruff configuration.
-
         Verify top-level settings in a separate Ruff file match the policy
         target.
 
