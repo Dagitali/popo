@@ -3,6 +3,7 @@
 #
 # Responsibilities
 # - Verify parsed-value normalization preserves scripts and YAML anchors.
+# - Reject invalid invocations without tool execution or consumer-file changes.
 #
 # Maintainer Notes
 # - Keep adaptation independent of tool installation and hosted execution.
@@ -10,12 +11,11 @@
 """
 :mod:`tests.unit.checks.test_u_actionlint` module.
 
-Unit coverage for the temporary actionlint source view.
+Test offline selection and parsed-value actionlint source normalization.
 """
 
-import subprocess
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import patch
 
 import pytest
 import yaml
@@ -32,7 +32,32 @@ class TestActionlintFailures:
 
     @pytest.mark.parametrize(
         ('paths', 'command', 'message'),
-        [([], 'actionlint', 'no workflows'), (['ci.yml'], '', 'must not be empty')],
+        [
+            pytest.param(
+                [],
+                'actionlint',
+                'no workflows selected for actionlint',
+                id='no-workflows',
+            ),
+            pytest.param(
+                ['ci.yml'],
+                '',
+                'actionlint command must not be empty',
+                id='empty-command',
+            ),
+            pytest.param(
+                ['ci.yml'],
+                ' \t\n',
+                'actionlint command must not be empty',
+                id='whitespace-command',
+            ),
+            pytest.param(
+                [],
+                '',
+                'no workflows selected for actionlint',
+                id='selection-before-command',
+            ),
+        ],
     )
     def test_invalid_selection(
         self,
@@ -41,7 +66,6 @@ class TestActionlintFailures:
         command: str,
         message: str,
         write_file: FileWriter,
-        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """
         Return precise selection and command errors without execution.
@@ -55,24 +79,28 @@ class TestActionlintFailures:
         command : str
             Command selected for invocation in the scenario.
         message : str
-            Expected error message or scenario diagnostic.
+            Complete owned diagnostic for invalid selection or command text.
         write_file : FileWriter
             Fixture writing UTF-8 files beneath the temporary consumer root.
-        monkeypatch : pytest.MonkeyPatch
-            Pytest fixture restoring patched attributes and environment values.
         """
         write_file('ci.yml', 'on: push')
-        runner = Mock(
-            side_effect=AssertionError('Invalid input must not launch a tool'),
-        )
-        monkeypatch.setattr(subprocess, 'run', runner)
-        with pytest.raises(ValueError, match=message):
+        before = snapshot_files(tmp_path)
+        with (
+            patch(
+                'popo.checks.actionlint.subprocess.run',
+                autospec=True,
+                side_effect=AssertionError('Invalid input must not launch a tool'),
+            ) as runner,
+            pytest.raises(ValueError) as error,
+        ):
             run(tmp_path, paths, command)
+        assert str(error.value) == message
         runner.assert_not_called()
+        assert snapshot_files(tmp_path) == before
 
 
 class TestActionlintNormalization:
-    """Group isolated regression scenarios for actionlint."""
+    """Preserve source spans and parsed values during normalization."""
 
     @pytest.mark.parametrize('count', [2, 32])
     @pytest.mark.parametrize('newline', ['\n', '\r\n'], ids=['lf', 'crlf'])
@@ -93,7 +121,7 @@ class TestActionlintNormalization:
         write_file : FileWriter
             Fixture writing UTF-8 files beneath the temporary consumer root.
         count : int
-            Count supplied to the result-validation scenario.
+            Number of action references with identical replacement targets.
         newline : str
             Line-ending sequence used in the source input.
         """
@@ -119,11 +147,33 @@ class TestActionlintNormalization:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        'source',
+        ('source', 'expected'),
         [
-            'uses: "$/actions/test"\n',
-            'ref: &self $/actions/test\nuses: *self\n',
-            'uses: >-\n  $/actions/test\n',
+            pytest.param(
+                'uses: "$/actions/test"\n',
+                'uses: "./actions/test"\n',
+                id='double-quoted',
+            ),
+            pytest.param(
+                'uses: $/actions/test\n',
+                'uses: "./actions/test"\n',
+                id='plain',
+            ),
+            pytest.param(
+                "uses: '$/actions/test'\n",
+                'uses: "./actions/test"\n',
+                id='single-quoted',
+            ),
+            pytest.param(
+                'ref: &self $/actions/test\nuses: *self\n',
+                'ref: &self "./actions/test"\nuses: *self\n',
+                id='alias',
+            ),
+            pytest.param(
+                'uses: >-\n  $/actions/test\n',
+                'uses: "./actions/test"\n\n',
+                id='folded-scalar',
+            ),
         ],
     )
     def test_normalization_uses_yaml_values(
@@ -131,6 +181,7 @@ class TestActionlintNormalization:
         tmp_path: Path,
         write_file: FileWriter,
         source: str,
+        expected: str,
     ) -> None:
         """
         Normalize quoted, aliased, and block values without rewriting scripts.
@@ -143,15 +194,18 @@ class TestActionlintNormalization:
             Fixture writing UTF-8 files beneath the temporary consumer root.
         source : str
             Decoded input text to inspect without executing it.
+        expected : str
+            Complete normalized prefix, retaining anchors and block line
+            positions before the unchanged script.
         """
         write_file('actions/test/action.yml', 'name: Test')
         script = 'run: |\n  uses: $/actions/test\n'
         before = snapshot_files(tmp_path)
         normalized = _normalize(source + script, AutomationConfig(tmp_path))
+        assert normalized == expected + script
         data = yaml.safe_load(normalized)
         assert data['uses'] == './actions/test'
         assert data['run'] == 'uses: $/actions/test\n'
-        assert script in normalized
         assert snapshot_files(tmp_path) == before
 
 
