@@ -24,6 +24,7 @@ pytest_plugins = (
     'tests.support.upstream',
     'tests.support.python_boundaries',
     'tests.support.toolchains',
+    'tests.support.workflows',
     'tests.support.source_checks',
     'tests.support.symlinks',
     'tests.support.artifacts',
