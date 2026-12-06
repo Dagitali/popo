@@ -4,13 +4,74 @@
 Verify safe YAML parsing, traversal order, cycles and deep structures.
 """
 
-from collections.abc import Callable
+from dataclasses import dataclass
 
 import pytest
 import yaml
 
 from popo.checks._yaml import mapping_nodes, parse_mapping, read_mapping
 from tests.support.files import FileWriter
+
+# SECTION: DATA CLASSES
+
+
+@dataclass(frozen=True, slots=True)
+class YamlParser:
+    """
+    Select an independent parsing boundary without shared mutable state.
+
+    Attributes
+    ----------
+    writer : FileWriter or None
+        Writer owning an isolated consumer input, or None for in-memory text.
+
+    Notes
+    -----
+    Construction performs no I/O. File parsing writes trusted scenario text
+    to ci.yml before checking that the reader preserves its bytes on success
+    or failure. Neither interface executes source or automation commands.
+    """
+
+    writer: FileWriter | None = None
+
+    def __call__(
+        self,
+        source: str,
+        *,
+        label: str = 'document',
+    ) -> dict[str, object]:
+        """
+        Parse YAML text or write and parse an isolated scenario input.
+
+        Parameters
+        ----------
+        source : str
+            Decoded YAML scenario text to inspect without executing it.
+        label : str, optional
+            Mapping label passed unchanged to either native parser interface.
+
+        Returns
+        -------
+        dict[str, object]
+            Parsed mapping retaining native objects and cyclic alias identity.
+
+        Notes
+        -----
+        Native parse and file errors propagate. File-byte preservation is
+        asserted even when parsing fails; changed bytes raise AssertionError.
+        """
+        if self.writer is None:
+            return parse_mapping(source, label=label)
+        path = self.writer('ci.yml', source)
+        before = path.read_bytes()
+        try:
+            return read_mapping(path, label=label)
+        finally:
+            assert path.read_bytes() == before
+
+
+# !SECTION
+
 
 # SECTION: FIXTURES
 
@@ -22,7 +83,7 @@ from tests.support.files import FileWriter
 def parse_yaml_fixture(
     request: pytest.FixtureRequest,
     write_file: FileWriter,
-) -> Callable[[str], dict[str, object]]:
+) -> YamlParser:
     """
     Select a parsing boundary with an independent input per scenario.
 
@@ -35,31 +96,11 @@ def parse_yaml_fixture(
 
     Returns
     -------
-    Callable[[str], dict[str, object]]
-        Callable writing and parsing YAML within the temporary consumer.
+    YamlParser
+        Callable selecting text parsing or writing/parsing YAML within the
+        temporary consumer, with file-byte preservation checked on every call.
     """
-    if request.param == 'text':
-        return parse_mapping
-
-    def parse(
-        source: str,
-    ) -> dict[str, object]:
-        """
-        Write YAML to a temporary input and return its parsed mapping.
-
-        Parameters
-        ----------
-        source : str
-            Decoded input text to inspect without executing it.
-
-        Returns
-        -------
-        dict[str, object]
-            Parsed YAML mapping from the written scenario input.
-        """
-        return read_mapping(write_file('ci.yml', source))
-
-    return parse
+    return YamlParser(write_file if request.param == 'file' else None)
 
 
 # !SECTION
@@ -200,65 +241,110 @@ class TestYamlSnapshots:
     """Keep text and file parsing under the same safe mapping contract."""
 
     @pytest.mark.parametrize(
-        'source,error',
+        'source,error,message',
         [
-            ('', ValueError),
-            ('[]', ValueError),
-            ('a: 1\na: 2', ValueError),
-            ('1: value', ValueError),
-            ('[', yaml.YAMLError),
-            ('!!python/object:builtins.object {}', yaml.YAMLError),
+            ('', ValueError, 'document must be a mapping'),
+            ('[]', ValueError, 'document must be a mapping'),
+            ('a: 1\na: 2', ValueError, 'duplicate YAML key: a'),
+            ('1: value', ValueError, 'YAML mapping keys must be strings'),
+            ('[', yaml.YAMLError, None),
+            ('!!python/object:builtins.object {}', yaml.YAMLError, None),
         ],
     )
     def test_invalid_inputs(
         self,
-        parse_yaml: Callable[[str], dict[str, object]],
+        parse_yaml: YamlParser,
         source: str,
-        error: type[Exception],
+        error: type[ValueError | yaml.YAMLError],
+        message: str | None,
     ) -> None:
         """
         Reject unsafe or malformed inputs with both parsing interfaces.
 
         Parameters
         ----------
-        parse_yaml : Callable[[str], dict[str, object]]
-            Fixture parser writing YAML to an isolated consumer input.
+        parse_yaml : YamlParser
+            Independent text or file parser retaining the same safe contract.
         source : str
             Decoded input text to inspect without executing it.
-        error : type[Exception]
-            Error value or exception class injected by the scenario.
+        error : type[ValueError] or type[yaml.YAMLError]
+            Expected owned validation or native parser exception class.
+        message : str or None
+            Complete owned error text, or None for native parser details.
         """
-        with pytest.raises(error):
+        with pytest.raises(error) as raised:
             parse_yaml(source)
+        if message is not None:
+            assert str(raised.value) == message
 
-    @pytest.mark.parametrize('source', ['on: push', 'a: &a {loop: *a}'])
+    @pytest.mark.parametrize(
+        'source,expected',
+        (
+            ('on: push', {'on': 'push'}),
+            (
+                'enabled: TRUE\ndisabled: FaLsE\nyes: no\nno: yes',
+                {'enabled': True, 'disabled': False, 'yes': 'no', 'no': 'yes'},
+            ),
+        ),
+    )
     def test_mapping_inputs(
         self,
-        parse_yaml: Callable[[str], dict[str, object]],
+        parse_yaml: YamlParser,
         source: str,
+        expected: dict[str, object],
     ) -> None:
         """
-        Retain workflow event keys and safely construct cyclic aliases.
+        Retain workflow event keys and native boolean/string distinctions.
 
         Parameters
         ----------
-        parse_yaml : Callable[[str], dict[str, object]]
-            Fixture parser writing YAML to an isolated consumer input.
+        parse_yaml : YamlParser
+            Independent text or file parser retaining the same safe contract.
         source : str
             Decoded input text to inspect without executing it.
+        expected : dict[str, object]
+            Exact mapping whose scalar types must also remain unchanged.
         """
         document = parse_yaml(source)
-        if source.startswith('on:'):
-            assert document == {'on': 'push'}
-        else:
-            child = document['a']
-            assert isinstance(child, dict)
-            assert child['loop'] is child
+        assert document == expected
+        assert {key: type(value) for key, value in document.items()} == {
+            key: type(value) for key, value in expected.items()
+        }
 
-    def test_mapping_label_is_preserved(self) -> None:
-        """Label shape errors consistently without requiring a source file."""
-        with pytest.raises(ValueError, match='workflow must be a mapping'):
-            parse_mapping('null', label='workflow')
+    def test_cyclic_alias_identity(
+        self,
+        parse_yaml: YamlParser,
+    ) -> None:
+        """
+        Safely construct cyclic aliases without replacing native objects.
+
+        Parameters
+        ----------
+        parse_yaml : YamlParser
+            Independent text or file parser retaining the same safe contract.
+        """
+        document = parse_yaml('a: &a {loop: *a}')
+        assert set(document) == {'a'}
+        child = document['a']
+        assert isinstance(child, dict)
+        assert set(child) == {'loop'}
+        assert child['loop'] is child
+
+    def test_mapping_label_is_preserved(
+        self,
+        parse_yaml: YamlParser,
+    ) -> None:
+        """
+        Label shape errors consistently through both parsing interfaces.
+
+        Parameters
+        ----------
+        parse_yaml : YamlParser
+            Independent text or file parser retaining the same safe contract.
+        """
+        with pytest.raises(ValueError) as raised:
+            parse_yaml('null', label='workflow')
+        assert str(raised.value) == 'workflow must be a mapping'
 
 
 # !SECTION
