@@ -4,8 +4,6 @@
 Exercise typed Apple metadata comparisons and native project selection.
 """
 
-from typing import Self
-
 import pytest
 
 from popo.checks.apple_metadata import _same
@@ -28,7 +26,7 @@ class TestMetadataComparison:
         ),
     )
     def test_typed_comparison(
-        self: Self,
+        self,
         actual: object,
         expected: object,
         equal: bool,

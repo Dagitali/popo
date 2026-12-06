@@ -7,7 +7,6 @@ Exercise Python source policy and language-specific findings.
 import ast
 from pathlib import Path
 from textwrap import dedent, indent
-from typing import Self
 
 import pytest
 
@@ -23,7 +22,7 @@ class TestPythonDocumentation:
     """Match NumPy sections to each callable's own AST contract."""
 
     def test_complete_contracts_and_nested_scope(
-        self: Self,
+        self,
         write_file: FileWriter,
         tmp_path: Path,
     ) -> None:
@@ -122,7 +121,7 @@ class TestPythonDocumentation:
         ],
     )
     def test_definition_expressions_use_the_enclosing_callable_scope(
-        self: Self,
+        self,
         prefix: str,
         body: str,
         expected: str,
@@ -152,7 +151,7 @@ class TestPythonDocumentation:
 
     @pytest.mark.parametrize('section', ('Returns', 'Yields'))
     def test_definition_time_yields_require_generator_documentation(
-        self: Self,
+        self,
         tmp_path: Path,
         write_file: FileWriter,
         section: str,
@@ -231,7 +230,7 @@ class TestPythonDocumentation:
         ],
     )
     def test_missing_contracts(
-        self: Self,
+        self,
         write_file: FileWriter,
         tmp_path: Path,
         source: str,
@@ -268,7 +267,7 @@ class TestPythonDocumentation:
     @pytest.mark.parametrize('quoted', [False, True])
     @pytest.mark.parametrize('body', ['pass', 'return 1'])
     def test_nonvalue_return_annotations(
-        self: Self,
+        self,
         write_file: FileWriter,
         tmp_path: Path,
         annotation: str,
@@ -317,7 +316,7 @@ class TestPythonDocumentation:
         ],
     )
     def test_signature_facts_exclude_body_requirements(
-        self: Self,
+        self,
         prefix: str,
         body: str,
         result_section: str,

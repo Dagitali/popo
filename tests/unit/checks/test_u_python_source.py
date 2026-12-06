@@ -7,7 +7,6 @@ Exercise Python source policy and language-specific findings.
 import ast
 from collections.abc import Callable
 from pathlib import Path
-from typing import Self
 
 import pytest
 
@@ -23,7 +22,7 @@ class TestPythonSource:
     """Use fresh synthetic policies; never inspect host financial inputs."""
 
     def test_annotated_multiline_signatures_and_self_exception(
-        self: Self,
+        self,
         tmp_path: Path,
     ) -> None:
         """
@@ -53,7 +52,7 @@ class TestPythonSource:
 
     @pytest.mark.parametrize('kind', ('missing', 'escaped', 'excluded', 'undecodable'))
     def test_inputs_fail_closed(
-        self: Self,
+        self,
         tmp_path: Path,
         symlink: Callable[[Path, Path], None],
         kind: str,
@@ -151,7 +150,7 @@ class TestPythonSource:
         )
 
     def test_parameter_syntax_retains_native_nodes_and_grouping(
-        self: Self,
+        self,
     ) -> None:
         """
         Retain native parameter nodes and grouping order.
@@ -245,7 +244,7 @@ class TestPythonSource:
         ],
     )
     def test_python_rules(
-        self: Self,
+        self,
         tmp_path: Path,
         source: str,
         option: str,

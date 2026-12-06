@@ -5,7 +5,6 @@ Exercise Swift source policy and language-specific findings.
 """
 
 from pathlib import Path
-from typing import Self
 
 import pytest
 
@@ -45,7 +44,7 @@ class TestSwiftDocumentation:
         ),
     )
     def test_documentation_rules(
-        self: Self,
+        self,
         tmp_path: Path,
         source: str,
         expected: str,
@@ -75,7 +74,7 @@ class TestSwiftDocumentation:
             assert findings == []
 
     def test_guide_requires_exact_relative_source_entry(
-        self: Self,
+        self,
         tmp_path: Path,
     ) -> None:
         """
@@ -113,7 +112,7 @@ class TestSwiftSource:
         ],
     )
     def test_complete_multiline_contract(
-        self: Self,
+        self,
         write_file: FileWriter,
         tmp_path: Path,
         parameter_docs: str,
@@ -173,7 +172,7 @@ class TestSwiftSource:
         ],
     )
     def test_missing_contracts(
-        self: Self,
+        self,
         write_file: FileWriter,
         tmp_path: Path,
         source: str,
@@ -206,7 +205,7 @@ class TestSwiftSource:
         assert expected in findings[0]
 
     def test_strings_cannot_supply_overviews_or_declarations(
-        self: Self,
+        self,
         write_file: FileWriter,
         tmp_path: Path,
     ) -> None:
@@ -243,7 +242,7 @@ class TestSwiftSource:
         ['Void', '()', 'Swift.Void', 'Never', 'Swift.Never'],
     )
     def test_void_results_need_no_return_documentation(
-        self: Self,
+        self,
         write_file: FileWriter,
         tmp_path: Path,
         result: str,

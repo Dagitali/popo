@@ -5,7 +5,6 @@ Verify native signature contracts independently from callable body inspection.
 """
 
 import ast
-from typing import Self
 
 import pytest
 
@@ -38,7 +37,7 @@ class TestCallableSignature:
         ),
     )
     def test_receiver_and_parameter_groups_preserve_native_syntax(
-        self: Self,
+        self,
         prefix: str,
         parameters: str,
         names: tuple[str, ...],

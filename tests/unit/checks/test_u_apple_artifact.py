@@ -5,6 +5,7 @@ Test supplied Apple artifact-report structure and consumer policy rules.
 """
 
 import tomllib
+from contextlib import nullcontext
 from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
@@ -190,53 +191,54 @@ class TestReleaseReports:
             artifact_case(report)
         assert str(raised.value) == message
 
-    @pytest.mark.parametrize('value', (None, [], 1, 'CloudKit', ['Other'], [1]))
+    @pytest.mark.parametrize(
+        ('services', 'accepted'),
+        [
+            (None, False),
+            ([], False),
+            (1, False),
+            ('CloudKit', False),
+            (['Other'], False),
+            ([1], False),
+            (['CloudKit', 1], False),
+            (['CloudKit', {}], False),
+            (['CloudKit'], True),
+            (['Other', 'CloudKit'], True),
+            (['CloudKit', 'CloudKit'], True),
+        ],
+    )
     def test_cloud_membership(
         self,
         artifact_case: ArtifactReportCase,
-        value: object,
+        services: object,
+        accepted: bool,
     ) -> None:
         """
-        Require actual string-array membership rather than substring matches.
+        Require string-array membership without substring or type coercion.
 
-        Parameters
-        ----------
-        artifact_case : ArtifactReportCase
-            Independent in-memory rules and input-preservation assertions.
-        value : object
-            Case-specific replacement retaining its native type for contract
-            validation.
-        """
-        report = artifact()
-        report['variant'] = report['info']['StorageMode'] = 'cloud'
-        report['entitlements']['cloud-services'] = value
-        with pytest.raises(ValueError) as raised:
-            artifact_case(report, 'cloud')
-        assert str(raised.value) == 'required entitlement array members are missing'
-
-    @pytest.mark.parametrize(
-        'services',
-        (['CloudKit'], ['Other', 'CloudKit'], ['CloudKit', 'CloudKit']),
-    )
-    def test_cloud_membership_accepts_string_arrays(
-        self,
-        artifact_case: ArtifactReportCase,
-        services: list[str],
-    ) -> None:
-        """
         Accept required members with extra strings or duplicate entries.
+        Reject malformed collections even when they contain the required
+        service; unhashable invalid members must produce the owned diagnostic.
+        Preserve native input types and both report/policy object graphs.
 
         Parameters
         ----------
         artifact_case : ArtifactReportCase
             Independent in-memory rules and input-preservation assertions.
-        services : list[str]
-            Entitlement array containing every required cloud service.
+        services : object
+            Entitlement value retaining its native type, including malformed
+            containers or arrays with extra, duplicate, or invalid members.
+        accepted : bool
+            Independent expectation for a string array containing every
+            required cloud service.
         """
         report = artifact()
         report['variant'] = report['info']['StorageMode'] = 'cloud'
         report['entitlements']['cloud-services'] = services
-        artifact_case(report, 'cloud')
+        with nullcontext() if accepted else pytest.raises(ValueError) as error:
+            artifact_case(report, 'cloud')
+        if error is not None:
+            assert str(error.value) == 'required entitlement array members are missing'
 
     @pytest.mark.parametrize('value', (None, [], True, 2))
     @pytest.mark.parametrize(
