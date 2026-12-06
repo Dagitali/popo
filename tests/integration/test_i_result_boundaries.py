@@ -6,7 +6,6 @@ Exercise result and architecture commands through public CLI selection.
 
 import json
 from pathlib import Path
-from typing import Self
 from unittest.mock import Mock
 
 import pytest
@@ -33,7 +32,7 @@ class TestValidationCommands:
         ),
     )
     def test_absent_configuration_fails(
-        self: Self,
+        self,
         tmp_path: Path,
         capsys: pytest.CaptureFixture[str],
         command: str,
@@ -102,7 +101,7 @@ class TestValidationCommands:
         ],
     )
     def test_aggregate_continues_after_domain_configuration_failure(
-        self: Self,
+        self,
         tmp_path: Path,
         capsys: pytest.CaptureFixture[str],
         policy: str,
@@ -158,7 +157,7 @@ class TestValidationCommands:
         ],
     )
     def test_artifact_overrides_are_mutually_exclusive(
-        self: Self,
+        self,
         tmp_path: Path,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
@@ -202,7 +201,7 @@ class TestValidationCommands:
         ),
     )
     def test_boundary_profile_and_negative_reference(
-        self: Self,
+        self,
         tmp_path: Path,
         capsys: pytest.CaptureFixture[str],
         source: str,
@@ -314,7 +313,7 @@ class TestValidationCommands:
         assert snapshot_files(root) == before
 
     def test_results_use_explicit_artifacts_and_json_reporting(
-        self: Self,
+        self,
         tmp_path: Path,
         capsys: pytest.CaptureFixture[str],
     ) -> None:
