@@ -486,35 +486,36 @@ targets share one pytest-owned case directory. Cases guard text mutations, compa
 public JSON/text output, and verify that escaped targets remain unread and unchanged. Shared
 native literals and expected messages live in `support/apple_metadata.py`.
 
-Parameterized CLI-format fixtures in `integration/conftest.py` cover default text, explicit text
-and JSON independently for hosted and native commands; invalid configuration must fail before
-the observer runs. A shared function-scoped selection factory in that conftest configures
-individual, explicit aggregate and profile dispatch for a caller-supplied consumer root.
-Source-command success and missing-input cases use separate consumers and byte snapshots; YAML
-text/file parser cases use a parameterized fixture so failures are reported independently.
-Toolchain suites likewise isolate scoped workflow states and CI preference modes. Shared
-workflow version tests separate complete observation/provenance contracts
+Parameterized CLI-format fixtures in `integration/conftest.py` cover default text, explicit text and
+JSON independently for hosted and native commands; invalid configuration must fail before the
+observer runs.  A shared function-scoped selection factory in that conftest configures individual,
+explicit aggregate and profile dispatch for a caller-supplied consumer root.  Source-command success
+and missing-input cases use separate consumers and byte snapshots; YAML text/file parser cases use a
+parameterized fixture so failures are reported independently.  Toolchain suites likewise isolate
+scoped workflow states and CI preference modes.  Swift compiler observations share accepted/rejected
+cases without requiring Python metadata; independent CI expectations distinguish preferred,
+supported, and unsupported declarations with stable diagnostic ordering and an external-tool
+execution guard.  Shared workflow version tests separate complete observation/provenance contracts
 (`checks/test_u_toolchain_policy.py`) from malformed documents, missing declarations, and
-unsupported references (`checks/test_u_toolchain_policy_inputs.py`). Resolution never
-borrows environment or matrix values from sibling jobs; roles come from the caller, and each
-workflow retains its original bytes. Missing, undecodable and permission-denied Swift inputs
-assert exact diagnostics and unchanged input bytes. Swift policy permission cases require one
-read per local, manifest, and workflow input in that order, including after a failed read.
-Escaping symlink cases retain consumers and outside targets within one pytest-owned directory,
-verify that rejected targets stay unopened, and compare all fixture bytes. Loader defaults are
-tested under `config/`. Subprocess tests use timeouts; Make runs against a temporary copy of the
-Makefile, and Make and Git fixtures exclude inherited tool configuration where it can change the
-result. Synthetic inventory Git commands discard inherited `GIT_*` controls and disable
-system/global configuration, preserving ordinary process settings such as `PATH`. The Make
-runner derives configurable variables from the copied Makefile and strips caller overrides such
-as `TEST_ARGS`; pass deliberate overrides as Make command arguments instead. Header-policy unit
-fixtures simulate missing Git by default, with explicit subprocess outcomes for inventory cases.
-Required-file and header-policy cases use separate class suites. Configuration cases share a
-writer for standalone and embedded policy tables, including array tables. Directive presence,
-optional schema preambles, required maintainer notes and rule ordering are parameterized with
-fresh consumers and file-byte snapshots, including rejected inputs. Actionlint unit tests
-inspect the temporary source view during the mocked tool call and check cleanup after successful
-execution, tool failure, and process-launch failure.
+unsupported references (`checks/test_u_toolchain_policy_inputs.py`).  Resolution never borrows
+environment or matrix values from sibling jobs; roles come from the caller, and each workflow
+retains its original bytes.  Missing, undecodable and permission-denied Swift inputs assert exact
+diagnostics and unchanged input bytes.  Swift policy permission cases require one read per local,
+manifest, and workflow input in that order, including after a failed read.  Escaping symlink cases
+retain consumers and outside targets within one pytest-owned directory, verify that rejected targets
+stay unopened, and compare all fixture bytes.  Loader defaults are tested under `config/`.
+Subprocess tests use timeouts; Make runs against a temporary copy of the Makefile, and Make and Git
+fixtures exclude inherited tool configuration where it can change the result.  Synthetic inventory
+Git commands discard inherited `GIT_*` controls and disable system/global configuration, preserving
+ordinary process settings such as `PATH`.  The Make runner derives configurable variables from the
+copied Makefile and strips caller overrides such as `TEST_ARGS`; pass deliberate overrides as Make
+command arguments instead.  Header-policy unit fixtures simulate missing Git by default, with
+explicit subprocess outcomes for inventory cases.  Required-file and header-policy cases use
+separate class suites.  Configuration cases share a writer for standalone and embedded policy
+tables, including array tables.  Directive presence, optional schema preambles, required maintainer
+notes and rule ordering are parameterized with fresh consumers and file-byte snapshots, including
+rejected inputs.  Actionlint unit tests inspect the temporary source view during the mocked tool
+call and check cleanup after successful execution, tool failure, and process-launch failure.
 
 Installed-CLI scenarios share a module-scoped environment per artifact, but each consumer check
 gets its own temporary project. Help and version checks exercise both the console script and
