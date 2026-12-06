@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_simulator_inputs` module.
+:mod:`tests.unit.test_u_simulators_inputs` module.
 
 Validate simulator JSON, inventory metadata, and explicit consumer inputs.
 """

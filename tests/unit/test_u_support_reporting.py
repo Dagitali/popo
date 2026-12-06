@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_text_reporting` module.
+:mod:`tests.unit.test_u_support_reporting` module.
 
 Protect streaming text reports, unchanged diagnostics and error propagation.
 """
