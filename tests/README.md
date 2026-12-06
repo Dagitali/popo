@@ -264,13 +264,14 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   their bytes.  Artifact tests validate supplied claims; native signature verification remains a
   separate caller duty.  Report-structure suites use fresh in-memory policy without Git or
   configuration discovery, assert exact diagnostics, and preserve report and rule object graphs on
-  acceptance and rejection.  Cloud array membership acceptance runs independently of rejection.
-  Fingerprint tests use explicit v1 byte vectors rather than querying Git to derive expected
-  selections; clean-source requirements run independently.  Controlled listings cover
-  sorting/deduplication and exact read-only Git arguments.  Missing pathspecs fail before Git, and
-  existing/dangling symlink targets are never hashed.  Report inputs preserve peer policy
-  selections, cover JSON root shapes and all non-finite constants, and retain fixture bytes.  CLI
-  Git-error redaction belongs in the release-contract integration suite.
+  acceptance and rejection.  Cloud membership cases share preparation while keeping each outcome
+  independent; mixed arrays containing a required service still reject non-string members, including
+  unhashable values, with the exact owned diagnostic.  Fingerprint tests use explicit v1 byte
+  vectors rather than querying Git to derive expected selections; clean-source requirements run
+  independently.  Controlled listings cover sorting/deduplication and exact read-only Git arguments.
+  Missing pathspecs fail before Git, and existing/dangling symlink targets are never hashed.  Report
+  inputs preserve peer policy selections, cover JSON root shapes and all non-finite constants, and
+  retain fixture bytes.  CLI Git-error redaction belongs in the release-contract integration suite.
 - Upstream-copy suites separate manifest integrity and schema checks (`checks/test_u_upstream.py`)
   from customization review deadlines (`checks/test_u_upstream_reviews.py`) and policy loading
   (`config/test_u_upstream.py`).  Exact ordered diagnostics preserve coverage findings after invalid
