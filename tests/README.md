@@ -146,7 +146,10 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   failures without network access.  Hosted audits separate observations (`checks/test_u_hosted.py`),
   evidence parsing and boundaries (`checks/test_u_hosted_evidence.py`), and repository-scoped
   approvals/expiry (`checks/test_u_hosted_exceptions.py`).  Observation and evidence suites share
-  the duplicate-checking status helper in `support/hosted.py`.
+  the duplicate-checking status helper in `support/hosted.py`.  Observation cases compare complete
+  status maps and preserve policy/evidence object graphs.  Approval cases cross inclusive expiry
+  boundaries with missing, verified, and inaccessible evidence; expired approvals fail even when
+  settings are corrected, and active approvals cannot conceal unavailable evidence.
 - `schemas/` tests bundled JSON contracts directly, independently of checker reporting.  The
   upstream-manifest schema suite validates conditional state, revision, and tag requirements for
   unreleased, pinned, and tagged provenance without authenticating Git objects.
