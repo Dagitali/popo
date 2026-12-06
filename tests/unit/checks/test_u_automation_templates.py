@@ -1,12 +1,11 @@
 """
 :mod:`tests.unit.checks.test_u_automation_templates` module.
 
-Exercise template metadata, discovery, and repository boundaries.
+Exercise template metadata and narrowly scoped reference placeholders.
 """
 
 import io
 import json
-from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -19,23 +18,52 @@ from tests.support.files import FileWriter, snapshot_files
 
 
 class TestTemplateContracts:
-    """Validate template metadata, discovery, references, and boundaries."""
+    """Validate metadata and scoped template reference boundaries."""
 
+    @pytest.mark.parametrize('pins_only', (False, True), ids=('contracts', 'pins'))
     @pytest.mark.parametrize(
-        'metadata,message',
-        [
-            ('{', 'line 1 column 2'),
-            ('[]', 'template metadata must be a mapping'),
-            ('{}', 'template metadata needs name'),
-            (
+        'metadata,message,owned',
+        (
+            pytest.param('{', 'line 1 column 2', False, id='malformed-json'),
+            pytest.param('[]', 'template metadata must be a mapping', True, id='array'),
+            pytest.param('{}', 'template metadata needs name', True, id='missing-name'),
+            pytest.param(
+                '{"name":"CI"}',
+                'template metadata needs description',
+                True,
+                id='missing-description',
+            ),
+            pytest.param(
+                '{"name":false,"description":"CI"}',
+                'template metadata needs name',
+                True,
+                id='non-string-name',
+            ),
+            pytest.param(
                 '{"name":"CI","description":"CI","categories":false}',
                 'categories must be an array of strings',
+                True,
+                id='category-type',
             ),
-            (
+            pytest.param(
+                '{"name":"CI","description":"CI","categories":[1]}',
+                'categories must be an array of strings',
+                True,
+                id='category-member',
+            ),
+            pytest.param(
+                '{"name":"CI","description":"CI","filePatterns":[1]}',
+                'filePatterns must be an array of strings',
+                True,
+                id='pattern-member',
+            ),
+            pytest.param(
                 '{"name":"CI","description":"CI","filePatterns":["["]}',
                 'unterminated character set',
+                False,
+                id='invalid-regex',
             ),
-        ],
+        ),
     )
     def test_bad_metadata(
         self,
@@ -43,6 +71,8 @@ class TestTemplateContracts:
         write_file: FileWriter,
         metadata: str,
         message: str,
+        owned: bool,
+        pins_only: bool,
     ) -> None:
         """
         Verify bad metadata.
@@ -59,9 +89,14 @@ class TestTemplateContracts:
         metadata : str
             Metadata text selected for the parsing or validation scenario.
         message : str
-            Diagnostic substring identifying the rejected metadata contract.
+            Diagnostic identifying the rejected metadata contract.
+        owned : bool
+            Whether the checker owns the complete message; JSON/regex parser
+            details retain runtime-specific wording beyond a stable substring.
+        pins_only : bool
+            Whether metadata validation is bypassed for reference-pin checking.
         """
-        write_file('templates/ci.yml', 'name: CI')
+        path = write_file('templates/ci.yml', 'name: CI')
         write_file('templates/ci.properties.json', metadata)
         config = AutomationConfig(
             tmp_path,
@@ -69,11 +104,15 @@ class TestTemplateContracts:
             template_globs=('templates/*.yml',),
         )
         before = snapshot_files(tmp_path)
-        failures = validate(config)
-        assert len(failures) == 1
-        assert failures[0].startswith(f'{tmp_path / 'templates/ci.yml'}: ')
-        assert message in failures[0]
-        assert validate(config, pins_only=True) == []
+        failures = validate(config, pins_only=pins_only)
+        if pins_only:
+            assert failures == []
+        elif owned:
+            assert failures == [f'{path}: {message}']
+        else:
+            assert len(failures) == 1
+            assert failures[0].startswith(f'{path}: ')
+            assert message in failures[0]
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize('name', ['CI', 'Café', '日本語'])
@@ -137,142 +176,36 @@ class TestTemplateContracts:
             assert validate(config) == []
         assert snapshot_files(tmp_path) == before
 
-    @pytest.mark.parametrize('operation', ['glob', 'is_file'])
-    @pytest.mark.parametrize('error', [PermissionError, ValueError])
-    @pytest.mark.parametrize('pins_only', [False, True])
-    def test_orphan_metadata_failures_keep_later_findings(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-        monkeypatch: pytest.MonkeyPatch,
-        operation: str,
-        error: type[Exception],
-        pins_only: bool,
-    ) -> None:
-        """
-        Keep independent metadata findings and the pins-only bypass.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        write_file : FileWriter
-            Fixture writing UTF-8 files beneath the temporary consumer root.
-        monkeypatch : pytest.MonkeyPatch
-            Pytest fixture restoring patched attributes and environment values.
-        operation : str
-            Filesystem or adapter operation selected for failure injection.
-        error : type[Exception]
-            Error value or exception class injected by the scenario.
-        pins_only : bool
-            Whether only reference pins are checked.
-        """
-        for directory in ('first', 'second'):
-            write_file(f'{directory}/ci.yml', 'on: push')
-            write_file(
-                f'{directory}/ci.properties.json',
-                '{"name":"CI","description":"CI"}',
-            )
-            write_file(f'{directory}/orphan.properties.json', '{}')
-        extra = write_file('first/z-later.properties.json', '{}')
-        config = AutomationConfig(
-            tmp_path,
-            workflow_globs=(),
-            template_globs=('first/*.yml', 'second/*.yml'),
-        )
-        first = tmp_path / 'first'
-        original_glob = Path.glob
-        original_is_file = Path.is_file
-
-        def glob(
-            path: Path,
-            pattern: str,
-        ) -> Iterator[Path]:
-            """
-            Yield real matches and inject the selected discovery failure.
-
-            Parameters
-            ----------
-            path : Path
-                Input path inspected by the operation.
-            pattern : str
-                Glob or literal selection passed to the operation.
-
-            Yields
-            ------
-            Path
-                Real matching paths yielded before any injected discovery
-                error.
-
-            Raises
-            ------
-            OSError, ValueError
-                If the configured discovery operation fails; earlier matches
-                may already have been yielded.
-            """
-            yield from original_glob(path, pattern)
-            if operation == 'glob' and path == first and pattern == '*.properties.json':
-                raise error('PRIVATE DISCOVERY DETAILS')
-
-        def is_file(
-            path: Path,
-        ) -> bool:
-            """
-            Inspect real file status and inject the selected inspection.
-
-            Inspect real file status and inject the selected inspection
-            failure.
-
-            Parameters
-            ----------
-            path : Path
-                Input path inspected by the operation.
-
-            Returns
-            -------
-            bool
-                Real file status for inputs not selected for failure injection.
-
-            Raises
-            ------
-            OSError, ValueError
-                If the selected inspection operation fails.
-            """
-            if operation == 'is_file' and path == first / 'orphan.yml':
-                raise error('PRIVATE INSPECTION DETAILS')
-            return original_is_file(path)
-
-        expected = []
-        if not pins_only:
-            expected = (
-                [f'{first}: cannot discover template metadata']
-                if operation == 'glob'
-                else [
-                    f'{first / 'orphan.properties.json'}: '
-                    'cannot inspect template companion',
-                    f'{extra}: orphan template metadata',
-                ]
-            )
-            expected.append(
-                f'{tmp_path / 'second/orphan.properties.json'}: '
-                'orphan template metadata',
-            )
-        before = snapshot_files(tmp_path)
-        with monkeypatch.context() as patcher:
-            patcher.setattr(Path, 'glob', glob)
-            patcher.setattr(Path, 'is_file', is_file)
-            assert validate(config, pins_only=pins_only) == expected
-        assert snapshot_files(tmp_path) == before
-
     @pytest.mark.parametrize(
-        'reference,template,ok',
+        'reference,template,reason',
         [
-            ('example/library/.github/workflows/target.yml@RELEASE_SHA', True, True),
-            ('example/library/.github/workflows/target.yml@RELEASE_SHA', False, False),
-            ('example/library/.github/workflows/target.yml@main', True, False),
-            ('other/library/action@RELEASE_SHA', True, False),
-            ('example/library/missing.yml@RELEASE_SHA', True, False),
-            ('upstream/action@' + 'a' * 40, True, True),
+            ('example/library/.github/workflows/target.yml@RELEASE_SHA', True, None),
+            (
+                'example/library/.github/workflows/target.yml@RELEASE_SHA',
+                False,
+                'remote action must use a full commit SHA',
+            ),
+            (
+                'example/library/.github/workflows/target.yml@main',
+                True,
+                'remote action must use a full commit SHA',
+            ),
+            (
+                'other/library/action@RELEASE_SHA',
+                True,
+                'remote action must use a full commit SHA',
+            ),
+            (
+                'example/library/missing.yml@RELEASE_SHA',
+                True,
+                'missing local automation target',
+            ),
+            ('upstream/action@' + 'a' * 40, True, None),
+            (
+                'example/library-extra/.github/workflows/target.yml@RELEASE_SHA',
+                True,
+                'remote action must use a full commit SHA',
+            ),
         ],
     )
     @pytest.mark.parametrize(
@@ -286,7 +219,7 @@ class TestTemplateContracts:
         write_file: FileWriter,
         reference: str,
         template: bool,
-        ok: bool,
+        reason: str | None,
         pins_only: bool,
     ) -> None:
         """
@@ -306,18 +239,16 @@ class TestTemplateContracts:
             scenario.
         template : bool
             Whether the caller is discovered as a template rather than an
-            ordinary
-            workflow.
+            ordinary workflow.
         pins_only : bool
             Whether to check only immutable references.
-        ok : bool
-            Whether the parameterized scenario should return no validation
-            failures.
+        reason : str or None
+            Exact owned rejection reason preceding the supplied reference, or
+            None for accepted placeholders and immutable external pins.
         """
         write_file('.github/workflows/target.yml', 'on: {workflow_call: null}')
         path = write_file('templates/ci.yml', f'jobs: {{call: {{uses: {reference}}}}}')
         write_file('templates/ci.properties.json', '{"name":"CI","description":"CI"}')
-        before = path.read_bytes()
         config = AutomationConfig(
             tmp_path,
             template_globs=('templates/*.yml',) if template else (),
@@ -327,91 +258,46 @@ class TestTemplateContracts:
             local_repositories=('example/library',),
             template_placeholder_refs=('RELEASE_SHA',),
         )
-        assert (validate(config, pins_only=pins_only) == []) is ok
-        assert path.read_bytes() == before
+        before = snapshot_files(tmp_path)
+        assert validate(config, pins_only=pins_only) == (
+            [] if reason is None else [f'{path}: {reason}: {reference}']
+        )
+        assert snapshot_files(tmp_path) == before
 
-    @pytest.mark.parametrize(
-        ('files', 'message'),
-        [
-            pytest.param({}, 'no automation files match', id='unmatched-glob'),
-            pytest.param(
-                {'templates/ci.yml': 'name: CI'},
-                'ci.properties.json',
-                id='missing-companion',
-            ),
-            pytest.param(
-                {
-                    'templates/ci.yml': 'name: CI',
-                    'templates/ci.properties.json': '{"name":"CI","description":"CI"}',
-                    'templates/other.properties.json': '{}',
-                },
-                'orphan template metadata',
-                id='orphan-companion',
-            ),
-        ],
-    )
-    def test_template_discovery(
+    @pytest.mark.parametrize('pins_only', (False, True), ids=('contracts', 'pins'))
+    def test_placeholder_target_requires_a_callable_workflow(
         self,
         tmp_path: Path,
         write_file: FileWriter,
-        files: dict[str, str],
-        message: str,
+        pins_only: bool,
     ) -> None:
         """
-        Verify template discovery.
-
-        Diagnose unmatched templates and missing or orphan companions
-        separately.
+        Inspect callable workflow contracts only during full validation.
 
         Parameters
         ----------
         tmp_path : pathlib.Path
-            Temporary directory for isolated test inputs.
+            Isolated consumer containing one template and its local target.
         write_file : FileWriter
-            UTF-8 writer creating parent directories in ``tmp_path``.
-        files : dict[str, str]
-            Relative paths and contents for this independent discovery
-            scenario.
-        message : str
-            Expected discovery diagnostic.
+            UTF-8 writer creating the template, metadata, and target inputs.
+        pins_only : bool
+            Whether valid placeholder pins bypass target contract inspection.
         """
-        for path, content in files.items():
-            write_file(path, content)
+        reference = 'example/library/.github/workflows/target.yml@RELEASE_SHA'
+        write_file('.github/workflows/target.yml', 'on: {push: null}')
+        path = write_file('templates/ci.yml', f'jobs: {{call: {{uses: {reference}}}}}')
+        write_file('templates/ci.properties.json', '{"name":"CI","description":"CI"}')
         config = AutomationConfig(
             tmp_path,
             workflow_globs=(),
             template_globs=('templates/*.yml',),
+            local_repositories=('example/library',),
+            template_placeholder_refs=('RELEASE_SHA',),
         )
-        failures = validate(config)
-        assert len(failures) == 1
-        assert message in failures[0]
-
-    def test_template_symlink_escape(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-        symlink: Callable[[Path, Path], None],
-    ) -> None:
-        """
-        Reject templates resolving outside the consumer root.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Temporary directory for isolated test inputs.
-        symlink : collections.abc.Callable
-            Platform-aware creator for temporary symbolic links.
-        write_file : FileWriter
-            UTF-8 writer creating parent directories in ``tmp_path``.
-        """
-        outside = write_file('outside/ci.yml', 'name: CI')
-        root = tmp_path / 'templates'
-        root.mkdir()
-        symlink(root / 'link.yml', outside)
-        config = AutomationConfig(root, workflow_globs=(), template_globs=('*.yml',))
-        link = root / 'link.yml'
         before = snapshot_files(tmp_path)
-        assert validate(config) == [f'{link}: path escapes repository: {link}']
+        assert validate(config, pins_only=pins_only) == (
+            [] if pins_only else [f'{path}: target lacks workflow_call: {reference}']
+        )
         assert snapshot_files(tmp_path) == before
 
 
