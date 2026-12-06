@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.config.test_u_logs` module.
+:mod:`tests.unit.config.test_u_source_checks_logs` module.
 
 Reject malformed named log patterns and multiline literal configuration.
 """

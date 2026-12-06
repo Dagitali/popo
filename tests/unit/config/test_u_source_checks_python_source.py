@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.config.test_u_python_source` module.
+:mod:`tests.unit.config.test_u_source_checks_python_source` module.
 
 Reject invalid Python source settings independently of source inspection.
 """

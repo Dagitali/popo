@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.config.test_u_consumer_policy` module.
+:mod:`tests.unit.config.test_u_common_consumer_policy` module.
 
 Protect standalone policy precedence and read-only failure boundaries.
 """
