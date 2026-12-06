@@ -176,6 +176,13 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+- Normalize unit-test filenames to single underscores, including focused suite aspect separators,
+  and update module references and source-ownership checks.
+- Mirror every Python source module under `tests/unit/`, retain source names in split suites, keep
+  `checks/`, `config/`, and `schemas/` directly under the unit root, separate repository behavior
+  tests, and enforce source-to-unit ownership during validation.
+- Classify static repository structure, hook, and workflow policy as meta-tests, preserve their
+  default execution, and add `make test-repository` without enabling artifact builds by default.
 - Fix heading anchors for angle-wrapped Markdown link and image destinations, including titled
   links, by parsing inline labels before stripping HTML-like text.
 - Encapsulate Python callable signature analysis in an immutable class, separating annotation,

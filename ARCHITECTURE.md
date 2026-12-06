@@ -78,8 +78,12 @@ independently confined; no native tool execution or built-in consumer identity i
 | Verification | `tests/` | Unit, CLI integration, distribution, and clean-install contracts |
 | Documentation | Root Markdown and `docs/` | Public guidance, examples, runbooks, and historical records |
 
-The [test layout] defines the precise layer boundaries. Package metadata, dependencies, supported
-Python versions, and tool configuration belong in `pyproject.toml`.
+Unit suites mirror `src/popo/` beneath `tests/unit/`, with one or more source-owned suites per
+Python module.  The `checks/`, `config/`, and `schemas/` directories sit directly under that unit
+root.  Isolated Make/workflow-guard behavior lives in `tests/unit/repository/`; repository structure
+and configuration contracts live in `tests/meta/repository/` and run by default.  The [test layout]
+defines the naming contract, its automatic guard, and precise layer boundaries.  Package metadata,
+dependencies, supported Python versions, and tool configuration belong in `pyproject.toml`.
 
 ## Execution Flow
 

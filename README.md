@@ -398,23 +398,28 @@ when no virtual environment is active; activation is not required for `make test
 An explicit `PYTHON` override takes precedence.
 
 The root Makefile configures required local `.make/common.mk`, `.make/python.mk`, and
-`.make/policy.mk` includes. [Dagitali/.make](https://github.com/Dagitali/.make) owns the canonical
+`.make/policy.mk` includes.  [Dagitali/.make](https://github.com/Dagitali/.make) owns the canonical
 sources; `.make/upstream.json` records selected module hashes and explicitly unreleased provenance
-until a verified tag exists. Refresh and verify copies using its offline `tools/vendor.py` utility.
+until a verified tag exists.  Refresh and verify copies using its offline `tools/vendor.py` utility.
 Common recipes select project-owned formatting, checks, and builds; the Python module owns safe
-environment setup and tool commands. The policy module dispatches shared documentation, action-pin,
+environment setup and tool commands.  The policy module dispatches shared documentation, action-pin,
 and opt-in hosted checks through `PROJECT_TOOLS_COMMAND`, which defaults to the selected Python
-interpreter and `PROJECT_TOOLS_MODULE`. `SELF_CHECK_COMMAND` defaults to the selected policy command plus `check-all`, and
-`PRE_COMMIT_CHECK_TARGETS` defaults to `self-check`; both reject empty selections.
-Popo retains `check` as its default, fail-fast source gates,
-and separate artifact layers. `make test-host` explicitly selects only unit/integration paths;
-packaging and installation tests remain opt-in. Make consumes local copies without network access.
-Source distributions include all three fragments so their contributor commands remain usable.
+interpreter and `PROJECT_TOOLS_MODULE`.  `SELF_CHECK_COMMAND` defaults to the selected policy
+command plus `check-all`, and `PRE_COMMIT_CHECK_TARGETS` defaults to `self-check`; both reject empty
+selections.  Popo retains `check` as its default, fail-fast source gates, and separate artifact
+layers.  `make test-host` explicitly selects unit, integration, and deterministic repository
+meta-tests; packaging and installation tests remain opt-in.  Make consumes local copies without
+network access.  Source distributions include all three fragments so their contributor commands
+remain usable.
 
-
-Unit tests group checker coverage under `tests/unit/checks/` and configuration coverage under
-`tests/unit/config/`. Independent parameterized scenarios and isolated subprocess fixtures keep
-failures reproducible; see the [test layout] for selection and shared-fixture conventions.
+Unit tests mirror every Python module in `src/popo/` under `tests/unit/`, including private helpers
+and package initializers.  Its `checks/`, `config/`, and `schemas/` folders correspond to the source
+directories.  Focused suites use the normalized source stem and add `_<aspect>`; isolated Make and
+workflow-guard behavior lives under `tests/unit/repository/`.  Repository structure, hook
+configuration, and workflow policy live under `tests/meta/repository/` and remain in the default
+gate.  Its layout check requires a corresponding unit suite for each source module.  Independent
+parameterized scenarios and isolated subprocess fixtures keep failures reproducible; see the
+[test layout] for selection and shared-fixture conventions.
 
 When optional hooks are installed, the pre-push stage runs `make check-pre-push` (the full local
 quality gate). It does not install dependencies, build distributions, or publish artifacts.
