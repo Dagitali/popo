@@ -46,53 +46,99 @@ class TestAppleProjectPlans:
                 'extension SmokeTests { func testOpen() {} func testOther() {} }',
                 'unknown selected or skipped test suite',
             ),
+            pytest.param(
+                'class SmokeTests { func testOpen() {} func testOther() {} }',
+                None,
+                id='class',
+            ),
+            pytest.param(
+                'struct SmokeTests { func testOpen() {} func testOther() {} }',
+                None,
+                id='struct',
+            ),
+            pytest.param(
+                'actor SmokeTests { func testOpen() {} func testOther() {} }',
+                None,
+                id='actor',
+            ),
+            pytest.param(
+                'extension SmokeTests { func testOpen() {} }\n'
+                'class SmokeTests { func testOther() {} }',
+                None,
+                id='extension-first',
+            ),
+            pytest.param(
+                'class SmokeTests { func testOpen() {} }\n'
+                'extension SmokeTests { func testOther() {} }',
+                None,
+                id='extension-last',
+            ),
+            pytest.param(
+                'class `SmokeTests` { func `testOpen`() {} func `testOther`() {} }',
+                None,
+                id='escaped-identifiers',
+            ),
         ),
     )
-    def test_hidden_or_unrelated_methods_do_not_satisfy_plan(
+    @pytest.mark.parametrize(
+        'selection',
+        ('SmokeTests', 'SmokeTests/testOpen', 'SmokeTests/testOpen()'),
+        ids=('suite', 'bare-method', 'parenthesized-method'),
+    )
+    def test_suite_ownership_and_selector_contracts(
         self,
         apple_consumer: Path,
         source: str,
-        message: str,
+        message: str | None,
+        selection: str,
     ) -> None:
         """
-        Use native Swift ownership rather than matching comments or strings.
+        Resolve native suite ownership independently of selector spelling.
+
+        Ignore comments, strings, unrelated and nested methods, and extension
+        declarations without a nominal suite. Accept class/struct/actor suites,
+        escaped identifiers, and directly owned extension members in either
+        declaration order. Select suites or methods with optional parentheses.
+        These are structural contracts, not compiler or test-runner evidence.
 
         Parameters
         ----------
         apple_consumer : pathlib.Path
             Synthetic test-source checkout.
         source : str
-            Misleading text without the required directly owned suite methods.
-        message : str
-            Exact unknown-suite or directly owned method diagnostic.
+            Native declarations or misleading text testing direct ownership.
+        message : str or None
+            Exact unknown-suite/method diagnostic, or None for declared owners.
+        selection : str
+            Suite-only selection or a method with optional parentheses.
         """
         (apple_consumer / 'UITests/Smoke.swift').write_text(source, encoding='utf-8')
+        path = apple_consumer / 'Smoke.xctestplan'
+        document = json.loads(path.read_text(encoding='utf-8'))
+        document['testTargets'][0]['selectedTests'] = [selection]
+        path.write_text(json.dumps(document), encoding='utf-8')
         before = snapshot_files(apple_consumer)
         assert apple_project.validate(
             load_contract_config(apple_consumer, 'apple-project'),
-        ) == [f'apple-project: {message}']
+        ) == ([] if message is None else [f'apple-project: {message}'])
         assert snapshot_files(apple_consumer) == before
 
     @pytest.mark.parametrize(
-        'field,value,message',
-        (
-            (
-                'selectedTests',
-                ['Missing/testOpen()'],
-                'unknown selected or skipped test suite',
+        ('field', 'value', 'message'),
+        [
+            *(
+                (field, value, message)
+                for field in ('selectedTests', 'skippedTests')
+                for value, message in (
+                    (['Missing/testOpen()'], 'unknown selected or skipped test suite'),
+                    (
+                        ['SmokeTests/testMissing()'],
+                        'unknown selected or skipped test method',
+                    ),
+                    ('SmokeTests', 'invalid test-plan selections'),
+                    ([False], 'invalid test-plan selections'),
+                )
             ),
-            (
-                'selectedTests',
-                ['SmokeTests/testMissing()'],
-                'unknown selected or skipped test method',
-            ),
-            (
-                'skippedTests',
-                ['SmokeTests/testMissing()'],
-                'unknown selected or skipped test method',
-            ),
-            ('selectedTests', 'SmokeTests', 'invalid test-plan selections'),
-            ('selectedTests', [False], 'invalid test-plan selections'),
             (
                 'target',
                 {'name': 'ExampleUITests', 'identifier': 'APP'},
@@ -107,7 +153,7 @@ class TestAppleProjectPlans:
                 },
                 'test plan references another project',
             ),
-        ),
+        ],
     )
     def test_plan_drift_fails(
         self,
@@ -138,58 +184,6 @@ class TestAppleProjectPlans:
         assert apple_project.validate(
             load_contract_config(apple_consumer, 'apple-project'),
         ) == [f'apple-project: {message}']
-        assert snapshot_files(apple_consumer) == before
-
-    @pytest.mark.parametrize(
-        'source',
-        (
-            'class SmokeTests { func testOpen() {} func testOther() {} }',
-            'struct SmokeTests { func testOpen() {} func testOther() {} }',
-            'actor SmokeTests { func testOpen() {} func testOther() {} }',
-            'extension SmokeTests { func testOpen() {} }\n'
-            'class SmokeTests { func testOther() {} }',
-            'class `SmokeTests` { func `testOpen`() {} func `testOther`() {} }',
-        ),
-        ids=('class', 'struct', 'actor', 'extension-first', 'escaped-identifiers'),
-    )
-    @pytest.mark.parametrize(
-        'selection',
-        ('SmokeTests', 'SmokeTests/testOpen', 'SmokeTests/testOpen()'),
-        ids=('suite', 'bare-method', 'parenthesized-method'),
-    )
-    def test_declared_suite_and_direct_members_are_accepted(
-        self,
-        apple_consumer: Path,
-        source: str,
-        selection: str,
-    ) -> None:
-        """
-        Accept declared ownership independently of order and selector spelling.
-
-        These are structural source contracts, not test-runner or compiler
-        verification of the supplied suites.
-
-        Parameters
-        ----------
-        apple_consumer : pathlib.Path
-            Synthetic project, test plan, and directly selected Swift source.
-        source : str
-            Declared suite and directly owned or extended fixture methods.
-        selection : str
-            Suite-only selection or a method with optional parentheses.
-        """
-        (apple_consumer / 'UITests/Smoke.swift').write_text(source, encoding='utf-8')
-        path = apple_consumer / 'Smoke.xctestplan'
-        document = json.loads(path.read_text(encoding='utf-8'))
-        document['testTargets'][0]['selectedTests'] = [selection]
-        path.write_text(json.dumps(document), encoding='utf-8')
-        before = snapshot_files(apple_consumer)
-        assert (
-            apple_project.validate(
-                load_contract_config(apple_consumer, 'apple-project'),
-            )
-            == []
-        )
         assert snapshot_files(apple_consumer) == before
 
 
