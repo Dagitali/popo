@@ -139,16 +139,18 @@ addopts = [
   "--strict-markers",
 ]
 # Repository-specific discovery and artifact-layer boundaries.
-testpaths = ["tests/unit", "tests/integration"]
+testpaths = ["tests/unit", "tests/integration", "tests/meta/repository"]
 # Source tests do not depend on an editable-install .pth file being processed.
 pythonpath = ["src"]
-# Distribution tests build artifacts and may install dependencies from the network.
-# Select tests/meta and tests/e2e explicitly; support contains only shared fixtures.
+# Deterministic repository meta-tests run by default. Artifact meta-tests may
+# download build dependencies; select their module or all tests/meta
+# explicitly. Clean-install tests/e2e are also opt-in; support contains only
+# shared fixtures.
 norecursedirs = ["support"]
 markers = [
   "unit: isolated checker and automation contracts",
   "integration: interactions across CLI and checker boundaries",
-  "meta: package artifact and metadata contracts",
+  "meta: repository structure, configuration, and package artifact contracts",
   "e2e: installed package workflows through the public CLI",
 ]
 
