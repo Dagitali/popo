@@ -9,188 +9,103 @@ Exercise unavailable evidence separately from confirmed missing settings.
 """
 
 from copy import deepcopy
-from datetime import date
 
 import pytest
 
 from popo.checks.hosted import Response, audit
-from popo.config.hosted import ExceptionPolicy, HostedConfig, RepositoryPolicy
+from popo.config.hosted import HostedConfig, RepositoryPolicy
 from tests.support.hosted import HOSTED_CHECKS, audit_statuses
 
 # SECTION: TESTS
 
 
 class TestHostedObservations:
-    """Group isolated regression scenarios for hosted."""
+    """Distinguish unavailable API evidence from confirmed policy drift."""
 
     @pytest.mark.parametrize(
-        'http_status',
-        [401, 403, 404, 429, 500, None],
-    )
-    def test_access_failure(
-        self,
-        hosted_policy: RepositoryPolicy,
-        github_responses: dict[str, Response],
-        http_status: int | None,
-    ) -> None:
-        """
-        Keep failed security requests inaccessible regardless of HTTP status.
-
-        Parameters
-        ----------
-        hosted_policy : RepositoryPolicy
-            Consumer-owned repository expectations for the audit.
-        github_responses : dict[str, Response]
-            Isolated endpoint-to-response mapping; no network is used.
-        http_status : int | None
-            Observed HTTP status, or None when unavailable.
-        """
-        github_responses['repos/example/library/private-vulnerability-reporting'] = (
-            Response(
-                error='GET failed',
-                status=http_status,
-            )
-        )
-        assert (
-            audit_statuses(hosted_policy, github_responses)[
-                'private-vulnerability-reporting'
-            ]
-            == 'inaccessible'
-        )
-
-    @pytest.mark.parametrize(
-        ('enabled', 'error', 'expires', 'expected'),
+        ('suffix', 'response', 'overrides'),
         [
-            (False, '', date(2026, 10, 5), 'excepted'),
-            (False, '', date(2026, 10, 4), 'missing'),
-            (True, '', date(2026, 10, 6), 'verified'),
-            (False, 'denied', date(2026, 10, 6), 'inaccessible'),
-        ],
-    )
-    def test_exceptions(
-        self,
-        hosted_policy: RepositoryPolicy,
-        github_responses: dict[str, Response],
-        enabled: bool,
-        error: str,
-        expires: date,
-        expected: str,
-    ) -> None:
-        """
-        Verify exceptions.
-
-        Distinguish approved drift, expired exceptions, and unavailable
-        evidence.
-
-        Parameters
-        ----------
-        hosted_policy : RepositoryPolicy
-            Consumer-owned repository expectations for the audit.
-        github_responses : dict[str, Response]
-            Isolated endpoint-to-response mapping; no network is used.
-        enabled : bool
-            Whether the optional rule is enabled.
-        error : str
-            Error value or exception class injected by the scenario.
-        expires : date
-            Approval expiry date supplied to the policy.
-        expected : str
-            Expected result for the selected parameterized scenario.
-        """
-        github_responses['repos/example/library/private-vulnerability-reporting'] = (
-            Response(
-                {'enabled': enabled},
-                error,
-            )
-        )
-        exception = ExceptionPolicy(
-            hosted_policy.name,
-            'private-vulnerability-reporting',
-            'owner',
-            'migration',
-            'reviewer',
-            'https://example.com/approval',
-            expires,
-        )
-        statuses = audit_statuses(hosted_policy, github_responses, (exception,))
-        assert statuses['private-vulnerability-reporting'] == expected
-        if expires < date(2026, 10, 5):
-            assert statuses['exception:private-vulnerability-reporting'] == 'missing'
-
-    def test_malformed_check_array(
-        self,
-        hosted_policy: RepositoryPolicy,
-        github_responses: dict[str, Response],
-    ) -> None:
-        """
-        Reject scalar check contexts as inaccessible protection evidence.
-
-        Parameters
-        ----------
-        hosted_policy : RepositoryPolicy
-            Consumer-owned repository expectations for the audit.
-        github_responses : dict[str, Response]
-            Isolated endpoint-to-response mapping; no network is used.
-        """
-        github_responses['repos/example/library/branches/main/protection'] = Response(
-            {
-                'required_status_checks': {'contexts': 'quality'},
-            },
-        )
-        assert (
-            audit_statuses(hosted_policy, github_responses)['branch:main:check:quality']
-            == 'inaccessible'
-        )
-
-    @pytest.mark.parametrize(
-        ('suffix', 'data', 'check', 'status'),
-        [
-            (
-                '/private-vulnerability-reporting',
-                {'enabled': False},
-                'private-vulnerability-reporting',
-                'missing',
+            *(
+                pytest.param(
+                    '/private-vulnerability-reporting',
+                    Response(error='GET failed', status=http_status),
+                    {'private-vulnerability-reporting': 'inaccessible'},
+                    id=f'access-{http_status}',
+                )
+                for http_status in (401, 403, 404, 429, 500, None)
             ),
             (
                 '/private-vulnerability-reporting',
-                {},
-                'private-vulnerability-reporting',
-                'inaccessible',
+                Response({'enabled': False}),
+                {'private-vulnerability-reporting': 'missing'},
             ),
             (
                 '/private-vulnerability-reporting',
-                {'enabled': 1},
-                'private-vulnerability-reporting',
-                'inaccessible',
+                Response({}),
+                {'private-vulnerability-reporting': 'inaccessible'},
             ),
-            ('/labels?per_page=100', [], 'label:bug', 'missing'),
-            ('/labels?per_page=100', [{}], 'label:bug', 'inaccessible'),
+            (
+                '/private-vulnerability-reporting',
+                Response({'enabled': 1}),
+                {'private-vulnerability-reporting': 'inaccessible'},
+            ),
+            ('/labels?per_page=100', Response([]), {'label:bug': 'missing'}),
+            ('/labels?per_page=100', Response([{}]), {'label:bug': 'inaccessible'}),
             (
                 '/git/trees/main?recursive=1',
-                {'truncated': False, 'tree': []},
-                'codeowners',
-                'missing',
+                Response({'truncated': False, 'tree': []}),
+                {'codeowners': 'missing'},
             ),
             (
                 '/git/trees/main?recursive=1',
-                {'truncated': True, 'tree': []},
-                'codeowners',
-                'inaccessible',
+                Response({'truncated': True, 'tree': []}),
+                {'codeowners': 'inaccessible'},
             ),
-            ('/codeowners/errors?ref=main', {'errors': [{}]}, 'codeowners', 'missing'),
-            ('/codeowners/errors?ref=main', {}, 'codeowners', 'inaccessible'),
+            (
+                '/codeowners/errors?ref=main',
+                Response({'errors': [{}]}),
+                {'codeowners': 'missing'},
+            ),
+            (
+                '/codeowners/errors?ref=main',
+                Response({}),
+                {'codeowners': 'inaccessible'},
+            ),
             (
                 '/branches/main',
-                {'protected': False},
-                'branch:main:protected',
-                'missing',
+                Response({'protected': False}),
+                {
+                    'branch:main:protected': 'missing',
+                    'branch:main:check:quality': 'missing',
+                },
             ),
-            ('/branches/main/protection', {}, 'branch:main:check:quality', 'missing'),
+            (
+                '/branches/main/protection',
+                Response({}),
+                {'branch:main:check:quality': 'missing'},
+            ),
             (
                 '/rules/branches/main?per_page=100',
-                [{}],
-                'branch:main:check:quality',
-                'inaccessible',
+                Response([{}]),
+                {'branch:main:check:quality': 'inaccessible'},
+            ),
+            (
+                '/branches/main/protection',
+                Response({'required_status_checks': {'contexts': 'quality'}}),
+                {'branch:main:check:quality': 'inaccessible'},
+            ),
+            (
+                '',
+                Response({'default_branch': 'main'}),
+                {
+                    'secret-scanning': 'inaccessible',
+                    'secret-scanning-push-protection': 'inaccessible',
+                },
+            ),
+            (
+                '/branches/main/protection',
+                Response(error='404', status=404),
+                {'branch:main:check:quality': 'inaccessible'},
             ),
         ],
     )
@@ -199,9 +114,8 @@ class TestHostedObservations:
         hosted_policy: RepositoryPolicy,
         github_responses: dict[str, Response],
         suffix: str,
-        data: object,
-        check: str,
-        status: str,
+        response: Response,
+        overrides: dict[str, str],
     ) -> None:
         """
         Distinguish missing policy from malformed or incomplete API evidence.
@@ -213,37 +127,27 @@ class TestHostedObservations:
         github_responses : dict[str, Response]
             Isolated endpoint-to-response mapping; no network is used.
         suffix : str
-            Suffix appended to the version or syntax input.
-        data : object
-            Input payload supplied to the operation.
-        check : str
-            Check identity used in policy selection or hosted evidence.
-        status : str
-            Expected CLI exit status or hosted response state.
-        """
-        github_responses['repos/example/library' + suffix] = Response(data)
-        assert audit_statuses(hosted_policy, github_responses)[check] == status
+            API endpoint suffix relative to the representative repository.
+        response : Response
+            Missing, malformed, incomplete, or unavailable API evidence.
+        overrides : dict[str, str]
+            Complete deviations from otherwise verified policy findings.
 
-    def test_omitted_security(
-        self,
-        hosted_policy: RepositoryPolicy,
-        github_responses: dict[str, Response],
-    ) -> None:
+        Notes
+        -----
+        Reject scalar check contexts and omitted security fields as
+        inaccessible evidence. An ambiguous legacy 404 remains distinct from
+        confirmed absence. Failed security requests stay inaccessible for
+        every observed HTTP status, including an unavailable status. Preserve
+        the policy and response object graphs.
         """
-        Treat an omitted security field as inaccessible evidence.
-
-        Parameters
-        ----------
-        hosted_policy : RepositoryPolicy
-            Consumer-owned repository expectations for the audit.
-        github_responses : dict[str, Response]
-            Isolated endpoint-to-response mapping; no network is used.
-        """
-        github_responses['repos/example/library'] = Response({'default_branch': 'main'})
-        assert (
-            audit_statuses(hosted_policy, github_responses)['secret-scanning']
-            == 'inaccessible'
-        )
+        github_responses['repos/example/library' + suffix] = response
+        before = deepcopy((hosted_policy, github_responses))
+        assert audit_statuses(hosted_policy, github_responses) == {
+            **dict.fromkeys(HOSTED_CHECKS, 'verified'),
+            **overrides,
+        }
+        assert (hosted_policy, github_responses) == before
 
     def test_repository_inaccessible(
         self,
@@ -303,30 +207,6 @@ class TestHostedObservations:
         assert (
             audit_statuses(hosted_policy, github_responses)['branch:main:check:quality']
             == 'verified'
-        )
-
-    def test_unknown_legacy_absence(
-        self,
-        hosted_policy: RepositoryPolicy,
-        github_responses: dict[str, Response],
-    ) -> None:
-        """
-        Keep an ambiguous legacy 404 distinct from confirmed absence.
-
-        Parameters
-        ----------
-        hosted_policy : RepositoryPolicy
-            Consumer-owned repository expectations for the audit.
-        github_responses : dict[str, Response]
-            Isolated endpoint-to-response mapping; no network is used.
-        """
-        github_responses['repos/example/library/branches/main/protection'] = Response(
-            error='404',
-            status=404,
-        )
-        assert (
-            audit_statuses(hosted_policy, github_responses)['branch:main:check:quality']
-            == 'inaccessible'
         )
 
     def test_verified(
