@@ -11,7 +11,7 @@ from unittest.mock import call, patch
 
 import pytest
 
-from popo.checks.python_policy import validate
+from popo.checks.python_policy import _workflow_observations, validate
 from popo.config import PythonPolicyConfig
 from tests.support.files import FileWriter, snapshot_files
 
@@ -194,6 +194,53 @@ class TestPythonPolicyInputBoundaries:
             f'{path}: unsupported Python version {unresolved_python_reference!r}',
         ]
         assert snapshot_files(python_policy.metadata.parent) == before
+
+    @pytest.mark.parametrize('parser', ('text', 'scoped'))
+    @pytest.mark.parametrize(
+        'content,error_type',
+        ((None, FileNotFoundError), (b'PRIVATE\xff', UnicodeDecodeError)),
+        ids=('missing', 'undecodable'),
+    )
+    def test_workflow_read_failures_preserve_reader_contracts(
+        self,
+        tmp_path: Path,
+        parser: Literal['text', 'scoped'],
+        content: bytes | None,
+        error_type: type[OSError | UnicodeError],
+    ) -> None:
+        """
+        Preserve legacy exceptions and scoped diagnostics without writes.
+
+        Parameters
+        ----------
+        tmp_path : pathlib.Path
+            Disposable directory holding only the selected workflow input.
+        parser : {'text', 'scoped'}
+            Reader whose documented error contract is being exercised.
+        content : bytes or None
+            Undecodable bytes, or None to leave the workflow missing.
+        error_type : type[OSError] or type[UnicodeError]
+            Native exception that must propagate from the legacy reader.
+
+        Notes
+        -----
+        Scoped observation converts read/decode failures to one sanitized
+        finding and no observations. Legacy text mode propagates the native
+        failure; neither mode rewrites input bytes or creates missing files.
+        """
+        path = tmp_path / 'ci.yml'
+        if content is not None:
+            path.write_bytes(content)
+        before = snapshot_files(tmp_path)
+        if parser == 'text':
+            with pytest.raises(error_type):
+                _workflow_observations(path, parser)
+        else:
+            assert _workflow_observations(path, parser) == (
+                (),
+                ['cannot read a valid workflow version declaration'],
+            )
+        assert snapshot_files(tmp_path) == before
 
 
 # !SECTION
