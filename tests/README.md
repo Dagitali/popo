@@ -67,10 +67,14 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   discovery remains in `checks/test_u_automation.py`; action contracts and shared-target snapshots,
   template metadata/boundaries, and reusable-workflow inputs have separate
   `checks/test_u_automation_actions.py`, `checks/test_u_automation_templates.py`, and
-  `checks/test_u_automation_workflows.py` suites.  Action and workflow input-name contracts share a
-  parameterized class in the action suite; workflow type/expression checks remain in the workflow
-  suite.  Both suites assert complete diagnostics and unchanged fixture bytes, including unknown
-  input precedence and sorted unknown names.  Self-reference syntax belongs in
+  `checks/test_u_automation_workflows.py` suites.  Discovery tests require complete owned
+  diagnostics in full and pins-only modes while allowing native YAML parser detail wording.
+  Conflicting categories retain the first category's pin findings.  Cyclic YAML cases use a valid
+  reference inside the cycle before a later independent failure, with generic-YAML and workflow
+  cases validated independently and all fixture bytes retained.  Action and workflow input-name
+  contracts share a parameterized class in the action suite; workflow type/expression checks remain
+  in the workflow suite.  Both suites assert complete diagnostics and unchanged fixture bytes,
+  including unknown input precedence and sorted unknown names.  Self-reference syntax belongs in
   `checks/test_u_actions.py`, where direct helper results and scanned quoted/unquoted references
   share expectations.  `checks/test_u_automation_self_references.py` covers full and pins-only
   target safety and input contracts with exact findings.  Escaping-link targets stay inside each
