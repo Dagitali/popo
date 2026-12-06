@@ -189,19 +189,25 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   resolution, and optional-row acceptance is separate from invalid cases.
 - Apple native contracts separate project selection boundaries
   (`checks/test_u_apple_project_inputs.py`), bounded byte/XML readers
-  (`checks/test_u_apple_inputs.py`), policy loading
-  (`config/test_u_apple_contracts.py`), project graphs/schemes/test plans
-  (`checks/test_u_apple_project.py`), source catalogs/SVGs
+  (`checks/test_u_apple_inputs.py`), policy loading (`config/test_u_apple_contracts.py`), project
+  graphs (`checks/test_u_apple_project.py`), conditional settings
+  (`checks/test_u_apple_project_settings.py`), scheme XML and arguments
+  (`checks/test_u_apple_project_schemes.py`), test plans and Swift ownership
+  (`checks/test_u_apple_project_plans.py`), source catalogs/SVGs
   (`checks/test_u_apple_resources.py`), isolated PNG decoding
   (`checks/test_u_apple_resources_png.py`), and packaged metadata/privacy
-  (`checks/test_u_apple_resources_apps.py`).  Resource cases assert exact diagnostics and
-  unchanged bytes.  App acceptance covers XML/binary plists and explicit/inferred local/cloud
-  variants; PNG header tests need no project or policy fixture.  Symlink cases use the shared
-  platform-aware creator so unexpected filesystem failures propagate rather than being skipped.
-  Missing, existing symlink, and dangling symlink inputs run independently.  Reader cases need
-  no project or policy; byte limits include the exact boundary, and forbidden XML declarations
-  never reach the parser. Configuration cases cover both policy sources, compare complete rules,
-  and defer native reads.
+  (`checks/test_u_apple_resources_apps.py`).  Resource cases assert exact diagnostics and unchanged
+  bytes.  App acceptance covers XML/binary plists and explicit/inferred local/cloud variants; PNG
+  header tests need no project or policy fixture.  Symlink cases use the shared platform-aware
+  creator so unexpected filesystem failures propagate rather than being skipped.  Missing, existing
+  symlink, and dangling symlink inputs run independently.  Reader cases need no project or policy;
+  byte limits include the exact boundary, and forbidden XML declarations never reach the parser.
+  Configuration cases cover both policy sources, compare complete rules, and defer native reads.
+  Project cases require exact owned diagnostics and unchanged fixture bytes; malformed scheme XML
+  stays distinct from well-formed wrong-root XML.  Accepted conditions cover string/array tokens and
+  reversed native configuration order.  Plan cases cover declared class/struct/actor suites,
+  extension order, escaped identifiers, and suite/method selectors without claiming compiler or
+  test-runner verification.
 - Python-policy checker suites separate local consistency/runtime contracts
   (`checks/test_u_python_policy.py`), shared-input boundaries
   (`checks/test_u_python_policy_inputs.py`), and legacy/scoped workflow declarations and
