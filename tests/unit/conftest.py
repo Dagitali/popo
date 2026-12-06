@@ -21,7 +21,6 @@ from popo.inventory import SourceFile
 from tests.support.documentation import DocumentationCase
 from tests.support.files import FileWriter
 from tests.support.make import MakeRunner
-from tests.support.workflows import WorkflowLoader
 
 # SECTION: FIXTURES
 
@@ -292,33 +291,6 @@ def unresolved_python_reference_fixture(
         Workflow expression selected for the unresolved-reference scenario.
     """
     return str(request.param)
-
-
-@pytest.fixture(name='workflow')
-def workflow_fixture(
-    repository_root: Path,
-) -> WorkflowLoader:
-    """
-    Provide a loader for workflow documents in the checkout.
-
-    Parameters
-    ----------
-    repository_root : pathlib.Path
-        Checkout containing .github/workflows.
-
-    Returns
-    -------
-    WorkflowLoader
-        Callable reading a named workflow with :class:`yaml.BaseLoader`,
-        preserving scalar values such as on and false as strings.
-
-    Notes
-    -----
-    The fixture itself does not read files. Loading happens when the returned
-    callable is invoked; read, decode, and YAML errors propagate from that
-    call. The loader performs no schema validation or workflow execution.
-    """
-    return WorkflowLoader(repository_root)
 
 
 # !SECTION
