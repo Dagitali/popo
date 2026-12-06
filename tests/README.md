@@ -575,31 +575,31 @@ includes emphasis, inline code, titled links, image labels, and document-local r
 form runs alone and after a plain heading to verify shared duplicate counters; parser reuse remains
 isolated between documents in either inspection order.
 
-Markdown destination tests live in `unit/checks/test_u_docs.py`; heading collisions,
-explicit anchors and per-run target caching live in `checks/test_u_docs_anchors.py`.
-Cache cases cross dot, encoded, and symlink aliases with single/multiple sources, then edit the
-target to require fresh anchors on the next validation run.  Markdown suffix casing is checked
-for both existing and missing fragments.  Non-Markdown fragment cases share existing/missing
-file setup and require exactly one source Markdown open; binary and UTF-8 targets remain unopened
-and retain their bytes.  Source discovery and
-exclusions are in `checks/test_u_docs_discovery.py`, and traversal/symlink boundaries are
-in `checks/test_u_docs_containment.py`. Containment cases share independent
+Markdown destination tests live in `unit/checks/test_u_docs.py`; heading collisions, explicit
+anchors and per-run target caching live in `checks/test_u_docs_anchors.py`.  Cache cases cross dot,
+encoded, and symlink aliases with single/multiple sources, then edit the target to require fresh
+anchors on the next validation run.  Markdown suffix casing is checked for both existing and missing
+fragments.  Non-Markdown fragment cases share existing/missing file setup and require exactly one
+source Markdown open; binary and UTF-8 targets remain unopened and retain their bytes.  Source
+discovery and exclusions are in `checks/test_u_docs_discovery.py`, and traversal/symlink boundaries
+are in `checks/test_u_docs_containment.py`.  Containment cases share independent
 link/image/reference templates and create only the selected symlink.  Explicit external Markdown
 destinations remain unopened when the source set is fixed, with consumer bytes and link identity
-preserved.  Separate discovery cases retain lexical source-symlink reads and propagate invalid
-UTF-8 errors, preserving the documented distinction between source selection and link-target
-confinement.  Reference/image cases live in `checks/test_u_docs_references.py`, where
-wrapped, titled and spaced destinations cross unused standalone definitions with explicit full
-link/image references.  Symlink cases verify unread existing and dangling external targets.
-Fence/comment/anchor syntax lives in `checks/test_u_docs_syntax.py`.  Shared anchor
-templates cross HTML attribute names and quote styles.  Fence cases carry their own IDs and
-independent expected physical line numbers; backtick/tilde variants cover mismatched, longer,
-and unclosed delimiters while preserving input bytes.  Discovery cases use an independent
-expected exclusion list and assert traversed directory scopes, so implementation edits cannot
-silently remove case coverage.  Lexical source discovery retains symlink matches; resolved
-confinement applies to explicit link destinations.  Containment cases preserve both consumer and
-external fixture bytes, and missing-root checks verify no directory is created.  The split
-preserves the original scenarios and detailed method documentation.
+preserved.  Separate discovery cases retain lexical source-symlink reads and propagate invalid UTF-8
+errors, preserving the documented distinction between source selection and link-target confinement.
+Reference/image cases live in `checks/test_u_docs_references.py`, where wrapped, titled and spaced
+destinations cross unused standalone definitions with explicit full link/image references.  Accepted
+and rejected reference/image syntax shares target setup, including full and collapsed image
+references with normalized or undefined labels.  Symlink cases require exactly one source-document
+open and verify unread existing and dangling external targets.  Fence/comment/anchor syntax lives in
+`checks/test_u_docs_syntax.py`.  Shared anchor templates cross HTML attribute names and quote
+styles.  Fence cases carry their own IDs and independent expected physical line numbers;
+backtick/tilde variants cover mismatched, longer, and unclosed delimiters while preserving input
+bytes.  Discovery cases use an independent expected exclusion list and assert traversed directory
+scopes, so implementation edits cannot silently remove case coverage.  Lexical source discovery
+retains symlink matches; resolved confinement applies to explicit link destinations.  Containment
+cases preserve both consumer and external fixture bytes, and missing-root checks verify no directory
+is created.  The split preserves the original scenarios and detailed method documentation.
 
 Safety regression suites separate workflow trust/approval policy (`checks/test_u_safety.py`), npm
 manifest/lockfile contracts (`checks/test_u_safety_npm.py`), and cyclic/shared aliases with failure
