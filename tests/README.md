@@ -252,7 +252,8 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   stays distinct from well-formed wrong-root XML.  Accepted conditions cover string/array tokens and
   reversed native configuration order.  Plan cases cover declared class/struct/actor suites,
   extension order, escaped identifiers, and suite/method selectors without claiming compiler or
-  test-runner verification.
+  test-runner verification. Accepted and rejected ownership cases share one source/plan setup;
+  selected/skipped selection defects run independently with exact diagnostics and preserved bytes.
 - Python-policy checker suites separate local consistency/runtime contracts
   (`checks/test_u_python_policy.py`), shared-input boundaries
   (`checks/test_u_python_policy_inputs.py`), and legacy/scoped workflow declarations and provenance
