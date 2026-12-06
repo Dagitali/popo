@@ -4,13 +4,25 @@
 Verify bounded byte reads and XML declaration rejection with minimal inputs.
 """
 
+from contextlib import nullcontext
+from io import BytesIO
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import patch
 from xml.etree import ElementTree as ET
 
 import pytest
 
 from popo.checks._apple_inputs import read_bytes, xml_input
+
+# SECTION: CONSTANTS
+
+
+BYTE_LIMIT = 8 * 1024 * 1024
+XML_DECLARATION_ERROR = 'XML declarations are not permitted'
+
+
+# !SECTION
+
 
 # SECTION: TESTS
 
@@ -18,43 +30,55 @@ from popo.checks._apple_inputs import read_bytes, xml_input
 class TestAppleByteInputs:
     """Keep the eight-MiB boundary inclusive and input bytes unchanged."""
 
-    @pytest.mark.parametrize('size', (0, 8 * 1024 * 1024 - 1, 8 * 1024 * 1024))
-    def test_bounded_reads_accept_boundary_sizes(
+    @pytest.mark.parametrize(
+        ('size', 'accepted'),
+        [
+            (0, True),
+            (BYTE_LIMIT - 1, True),
+            (BYTE_LIMIT, True),
+            (BYTE_LIMIT + 1, False),
+        ],
+    )
+    def test_bounded_reads_preserve_inputs_and_close_streams(
         self,
         tmp_path: Path,
         size: int,
+        accepted: bool,
     ) -> None:
         """
-        Return exact bytes for empty, below-limit, and limit-sized files.
+        Bound byte reads and close streams on both acceptance and rejection.
+
+        Return exact empty, below-limit, and limit-sized bytes. Reject larger
+        inputs before parsing, requesting only the inclusive limit plus one
+        byte needed to detect overflow. Preserve every input byte.
 
         Parameters
         ----------
         tmp_path : pathlib.Path
             Disposable ordinary input directory, without consumer policy.
         size : int
-            Selected byte count within the documented inclusive limit.
+            Byte count below, at, or immediately beyond the inspection limit.
+        accepted : bool
+            Independent expectation for the inclusive eight-MiB boundary.
         """
         path = tmp_path / 'input.bin'
         data = b'x' * size
         path.write_bytes(data)
-        assert read_bytes(tmp_path, path.name) == data
-        assert path.read_bytes() == data
-
-    def test_oversized_read_fails(self, tmp_path: Path) -> None:
-        """
-        Bound byte reads before parsing and preserve rejected input bytes.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Disposable ordinary input directory, without consumer policy.
-        """
-        path = tmp_path / 'input.bin'
-        data = b'x' * (8 * 1024 * 1024 + 1)
-        path.write_bytes(data)
-        with pytest.raises(ValueError) as raised:
-            read_bytes(tmp_path, path.name)
-        assert str(raised.value) == 'input exceeds eight MiB inspection limit'
+        stream = BytesIO(data)
+        result: bytes | None = None
+        with (
+            patch.object(stream, 'read', wraps=stream.read) as read,
+            patch.object(Path, 'open', autospec=True, return_value=stream) as opened,
+            nullcontext() if accepted else pytest.raises(ValueError) as error,
+        ):
+            result = read_bytes(tmp_path, path.name)
+        if error is None:
+            assert result == data
+        else:
+            assert str(error.value) == 'input exceeds eight MiB inspection limit'
+        opened.assert_called_once_with(path, 'rb')
+        read.assert_called_once_with(BYTE_LIMIT + 1)
+        assert stream.closed
         assert path.read_bytes() == data
 
 
@@ -63,69 +87,68 @@ class TestAppleXmlInputs:
     Reject declarations before XML parsing and retain encoding boundaries.
     """
 
-    @pytest.mark.parametrize('encoding', ('utf-8', 'utf-8-sig'))
+    @pytest.mark.parametrize(
+        ('encoding', 'error_type', 'message'),
+        [
+            ('utf-8', ValueError, XML_DECLARATION_ERROR),
+            ('utf-8-sig', ValueError, XML_DECLARATION_ERROR),
+            ('utf-16', UnicodeDecodeError, None),
+            ('utf-32', UnicodeDecodeError, None),
+        ],
+    )
     @pytest.mark.parametrize(
         'text',
         (
             '<!DOCTYPE x><x/>',
             '<!ENTITY y "value"><x/>',
             '<!DOCTYPE x [<!ENTITY y "value">]><x>&y;</x>',
+            '<!dOcTyPe x><x/>',
         ),
     )
     def test_declarations_fail_before_parsing(
         self,
         tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
         encoding: str,
+        error_type: type[ValueError],
+        message: str | None,
         text: str,
     ) -> None:
         """
-        Reject document-type and entity declarations before invoking XML.
+        Reject declarations and unsupported encodings before invoking XML.
+
+        Detect document-type/entity declarations case-insensitively in UTF-8
+        with or without its byte-order mark. UTF-16/32 declarations fail at
+        decoding, before XML parsing; rejected input bytes remain unchanged.
 
         Parameters
         ----------
         tmp_path : pathlib.Path
             Disposable ordinary input directory, without consumer policy.
-        monkeypatch : pytest.MonkeyPatch
-            Fixture replacing the XML parser to detect premature parsing.
         encoding : str
-            Supported UTF-8 encoding, with or without its byte-order mark.
+            UTF-8, optional UTF-8 BOM, or unsupported UTF-16/32 encoding.
+        error_type : type[ValueError]
+            Owned declaration rejection or native Unicode decoding exception.
+        message : str or None
+            Complete declaration diagnostic, or None for native decode errors.
         text : str
             Forbidden declaration text, independent of XML well-formedness.
         """
         path = tmp_path / 'input.xml'
         data = text.encode(encoding)
         path.write_bytes(data)
-        parser = Mock(side_effect=AssertionError('XML parser must not run'))
-        with monkeypatch.context() as patcher:
-            patcher.setattr(ET, 'fromstring', parser)
-            with pytest.raises(ValueError) as raised:
-                xml_input(tmp_path, path.name)
-        parser.assert_not_called()
-        assert str(raised.value) == 'XML declarations are not permitted'
-        assert path.read_bytes() == data
-
-    @pytest.mark.parametrize('encoding', ('utf-16', 'utf-32'))
-    def test_non_utf8_entities_fail_decoding(
-        self,
-        tmp_path: Path,
-        encoding: str,
-    ) -> None:
-        """
-        Reject encoded entity declarations before parsing unsupported text.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Disposable ordinary input directory, without consumer policy.
-        encoding : str
-            Unsupported Unicode encoding with a byte-order mark.
-        """
-        path = tmp_path / 'input.xml'
-        data = '<!DOCTYPE x [<!ENTITY y "value">]><x>&y;</x>'.encode(encoding)
-        path.write_bytes(data)
-        with pytest.raises(UnicodeDecodeError):
+        with (
+            patch.object(
+                ET,
+                'fromstring',
+                autospec=True,
+                side_effect=AssertionError('XML parser must not run'),
+            ) as parser,
+            pytest.raises(error_type) as raised,
+        ):
             xml_input(tmp_path, path.name)
+        parser.assert_not_called()
+        if message is not None:
+            assert str(raised.value) == message
         assert path.read_bytes() == data
 
     @pytest.mark.parametrize('encoding', ('utf-8', 'utf-8-sig'))
