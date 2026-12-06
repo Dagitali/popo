@@ -10,7 +10,7 @@ import pytest
 
 from popo.checks.automation import validate
 from popo.config.automation import AutomationConfig
-from tests.support.files import FileWriter
+from tests.support.files import FileWriter, snapshot_files
 
 # SECTION: TESTS
 
@@ -44,16 +44,24 @@ class TestWorkflowContracts:
         reference : str
             Invalid local repository alias reference.
         """
-        write_file('.github/workflows/ci.yml', f'uses: {reference}')
+        caller = write_file('.github/workflows/ci.yml', f'uses: {reference}')
         config = AutomationConfig(tmp_path, local_repositories=('example/library',))
-        assert 'invalid aliased reference' in validate(config)[0]
+        before = snapshot_files(tmp_path)
+        assert validate(config) == [f'{caller}: invalid aliased reference: {reference}']
+        assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        'source',
+        'source,message',
         [
-            'on: {push: null}',
-            'on: {workflow_call: []}',
-            'on: {workflow_call: {inputs: {x: {type: invalid}}}}',
+            ('on: {push: null}', 'target lacks workflow_call: ./target.yml'),
+            ('on: {workflow_call: []}', 'workflow_call must be a mapping'),
+            (
+                'on: {workflow_call: {inputs: {x: {type: invalid}}}}',
+                'invalid workflow input type: x',
+            ),
+            ('on: []', 'workflow on must be a mapping'),
+            ('on: {workflow_call: {inputs: []}}', 'inputs must be a mapping'),
+            ('on: {workflow_call: {inputs: {x: false}}}', 'input x must be a mapping'),
         ],
     )
     def test_invalid_workflow_target(
@@ -61,6 +69,7 @@ class TestWorkflowContracts:
         tmp_path: Path,
         write_file: FileWriter,
         source: str,
+        message: str,
     ) -> None:
         """
         Verify local workflow calls reject missing or invalid input contracts.
@@ -73,22 +82,27 @@ class TestWorkflowContracts:
             UTF-8 writer creating parent directories in ``tmp_path``.
         source : str
             YAML document text selected for the validation scenario.
+        message : str
+            Exact target-contract diagnostic assigned to the caller.
         """
         write_file('target.yml', source)
-        write_file('.github/workflows/ci.yml', 'jobs: {call: {uses: ./target.yml}}')
-        assert validate(AutomationConfig(tmp_path))
+        caller = write_file(
+            '.github/workflows/ci.yml',
+            'jobs: {call: {uses: ./target.yml}}',
+        )
+        before = snapshot_files(tmp_path)
+        assert validate(AutomationConfig(tmp_path)) == [f'{caller}: {message}']
+        assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
         ('values', 'message'),
         [
-            ('{}', 'missing required input'),
-            ('{extra: x}', 'unknown inputs'),
-            ('{text: false}', 'wrong type'),
-            ('{text: yes, count: true}', 'wrong type'),
-            ('{text: yes, enabled: yes}', 'wrong type'),
+            ('{text: false}', 'wrong type for input: text'),
+            ('{text: yes, count: true}', 'wrong type for input: count'),
+            ('{text: yes, enabled: yes}', 'wrong type for input: enabled'),
             ('[]', 'with must be a mapping'),
-            ('{text: yes, enabled: true, count: 2}', ''),
-            ('{text: "${{ inputs.text }}", count: "${{ inputs.count }}"}', ''),
+            ('{text: yes, enabled: true, count: 2}', None),
+            ('{text: "${{ inputs.text }}", count: "${{ inputs.count }}"}', None),
         ],
     )
     def test_workflow_inputs(
@@ -96,13 +110,14 @@ class TestWorkflowContracts:
         tmp_path: Path,
         write_file: FileWriter,
         values: str,
-        message: str,
+        message: str | None,
     ) -> None:
         """
         Verify workflow inputs.
 
         Verify reusable workflow input names, required values, and supplied
-        types.
+        types. Shared action/workflow name cases live in the input-contract
+        class suite; these cases retain workflow-specific type enforcement.
 
         Parameters
         ----------
@@ -113,9 +128,8 @@ class TestWorkflowContracts:
         values : str
             YAML with mapping supplied to the local action or reusable workflow
             call.
-        message : str
-            Expected diagnostic substring; an empty string selects a successful
-            case.
+        message : str or None
+            Complete diagnostic; None selects a successful case.
         """
         write_file(
             '.github/workflows/target.yml',
@@ -127,15 +141,16 @@ class TestWorkflowContracts:
       count: {type: number}
 """,
         )
-        write_file(
+        caller = write_file(
             '.github/workflows/caller.yml',
             'jobs:\n  call:\n    uses: ./.github/workflows/target.yml\n'
             f'    with: {values}\n',
         )
-        failures = validate(AutomationConfig(tmp_path))
-        assert bool(failures) == bool(message)
-        if message:
-            assert message in failures[0]
+        before = snapshot_files(tmp_path)
+        assert validate(AutomationConfig(tmp_path)) == (
+            [] if message is None else [f'{caller}: {message}']
+        )
+        assert snapshot_files(tmp_path) == before
 
 
 # !SECTION

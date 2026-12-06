@@ -2,6 +2,8 @@
 :mod:`tests.unit.checks.test_u_automation_actions` module.
 
 Exercise action contracts and shared target snapshots.
+
+Share input-name contracts with workflows while retaining native type rules.
 """
 
 from pathlib import Path
@@ -19,14 +21,14 @@ from tests.support.files import FileWriter, snapshot_files
 
 
 class TestActionContracts:
-    """Validate action metadata, structure, and local input contracts."""
+    """Validate action metadata, composite steps, and directory targets."""
 
     @pytest.mark.parametrize(
         ('source', 'message'),
         [
             ('name: ""\ndescription: Test\nruns: {}', 'action needs name'),
             ('name: Test\ndescription: false\nruns: {}', 'action needs description'),
-            ('name: Test\ndescription: Test\nruns: {using: node24}', ''),
+            ('name: Test\ndescription: Test\nruns: {using: node24}', None),
             ('name: Test\ndescription: Test\nruns: []', 'runs must be a mapping'),
             (
                 'name: Test\ndescription: Test\nruns: {using: composite, steps: []}',
@@ -44,7 +46,7 @@ class TestActionContracts:
         tmp_path: Path,
         write_file: FileWriter,
         source: str,
-        message: str,
+        message: str | None,
     ) -> None:
         """
         Validate action metadata while leaving other runtimes out of scope.
@@ -57,28 +59,32 @@ class TestActionContracts:
             UTF-8 fixture writer.
         source : str
             Action document selected for structural validation.
-        message : str
-            Expected diagnostic substring, or empty for a valid runtime.
+        message : str or None
+            Complete diagnostic, or None for a valid runtime.
         """
-        write_file('actions/test/action.yml', source)
+        target = write_file('actions/test/action.yml', source)
         config = AutomationConfig(
             tmp_path,
             workflow_globs=(),
             action_globs=('actions/*/action.yml',),
         )
-        failures = validate(config)
-        assert len(failures) == bool(message)
-        if message:
-            assert message in failures[0]
+        before = snapshot_files(tmp_path)
+        assert validate(config) == ([] if message is None else [f'{target}: {message}'])
+        assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        'step,ok',
+        'step,message',
         [
-            ('{run: echo ok, shell: bash}', True),
-            ('{run: echo ok}', False),
-            ('{run: echo ok, shell: ""}', False),
-            ('{run: echo ok, uses: ./local, shell: bash}', False),
-            ('{name: missing}', False),
+            ('{run: echo ok, shell: bash}', None),
+            ('{run: echo ok}', 'composite run step needs shell'),
+            ('{run: echo ok, shell: ""}', 'composite run step needs shell'),
+            ('{run: echo ok, shell: false}', 'composite run step needs shell'),
+            (
+                '{run: echo ok, uses: ./local, shell: bash}',
+                'composite step needs exactly one of run/uses',
+            ),
+            ('{name: missing}', 'composite step needs exactly one of run/uses'),
+            ('false', 'step must be a mapping'),
         ],
     )
     def test_composite_structure(
@@ -86,7 +92,7 @@ class TestActionContracts:
         tmp_path: Path,
         write_file: FileWriter,
         step: str,
-        ok: bool,
+        message: str | None,
     ) -> None:
         """
         Verify composite structure.
@@ -103,11 +109,10 @@ class TestActionContracts:
         step : str
             YAML composite step inserted into an otherwise valid action
             document.
-        ok : bool
-            Whether the parameterized scenario should return no validation
-            failures.
+        message : str or None
+            Complete structural diagnostic, or None for an accepted step.
         """
-        write_file(
+        target = write_file(
             'actions/test/action.yaml',
             f'name: Test\ndescription: Test\nruns:\n'
             f'  using: composite\n  steps: [{step}]',
@@ -117,7 +122,9 @@ class TestActionContracts:
             workflow_globs=(),
             action_globs=('actions/*/action.yaml',),
         )
-        assert (validate(config) == []) is ok
+        before = snapshot_files(tmp_path)
+        assert validate(config) == ([] if message is None else [f'{target}: {message}'])
+        assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
         'names',
@@ -145,25 +152,38 @@ class TestActionContracts:
         (tmp_path / 'action').mkdir()
         for name in names:
             write_file(f'action/{name}', 'name: Test')
-        write_file('.github/workflows/ci.yml', 'uses: ./action')
-        assert (
-            'expected one action.yml/action.yaml'
-            in validate(AutomationConfig(tmp_path))[0]
-        )
+        caller = write_file('.github/workflows/ci.yml', 'uses: ./action')
+        before = snapshot_files(tmp_path)
+        assert validate(AutomationConfig(tmp_path)) == [
+            f'{caller}: expected one action.yml/action.yaml: ./action',
+        ]
+        assert snapshot_files(tmp_path) == before
 
+
+class TestLocalInputContracts:
+    """Share name requirements without imposing workflow types on actions."""
+
+    @pytest.mark.parametrize('workflow', (False, True), ids=('action', 'workflow'))
     @pytest.mark.parametrize(
-        'values,ok',
-        [('{}', False), ('{path: src}', True), ('{path: src, extra: x}', False)],
+        'values,message',
+        (
+            ('{}', 'missing required input: path'),
+            ('{extra: x}', "unknown inputs: ['extra']"),
+            ('{path: src}', None),
+            ('{path: src, extra: x}', "unknown inputs: ['extra']"),
+            ('{path: src, z: x, a: x}', "unknown inputs: ['a', 'z']"),
+        ),
     )
-    def test_local_action_inputs(
+    def test_local_input_names(
         self,
         tmp_path: Path,
         write_file: FileWriter,
         values: str,
-        ok: bool,
+        workflow: bool,
+        message: str | None,
     ) -> None:
         """
-        Verify local action calls enforce required and declared input names.
+        Verify action and workflow calls enforce required and declared names.
 
         Parameters
         ----------
@@ -174,16 +194,29 @@ class TestActionContracts:
         values : str
             YAML with mapping supplied to the local action or reusable workflow
             call.
-        ok : bool
-            Whether the parameterized scenario should return no validation
-            failures.
+        workflow : bool
+            Whether the target declares a typed reusable workflow contract.
+        message : str or None
+            Complete name diagnostic, or None for an accepted call.
         """
-        write_file('actions/test/action.yml', 'inputs: {path: {required: true}}')
+        kind = ', type: string' if workflow else ''
+        inputs = f'inputs: {{path: {{required: true{kind}}}}}'
+        target = 'target.yml' if workflow else 'action.yml'
         write_file(
-            '.github/workflows/ci.yml',
-            f'steps: [{{uses: ./actions/test, with: {values}}}]',
+            target,
+            f'on: {{workflow_call: {{{inputs}}}}}' if workflow else inputs,
         )
-        assert (validate(AutomationConfig(tmp_path)) == []) is ok
+        caller = write_file(
+            '.github/workflows/ci.yml',
+            f'jobs: {{call: {{uses: ./{target}, with: {values}}}}}'
+            if workflow
+            else f'jobs: {{call: {{steps: [{{uses: ./{target}, with: {values}}}]}}}}',
+        )
+        before = snapshot_files(tmp_path)
+        assert validate(AutomationConfig(tmp_path)) == (
+            [] if message is None else [f'{caller}: {message}']
+        )
+        assert snapshot_files(tmp_path) == before
 
 
 class TestSharedTargetSnapshots:
