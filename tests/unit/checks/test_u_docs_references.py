@@ -19,7 +19,7 @@ from tests.support.files import FileWriter, snapshot_files
 
 class TestMarkdownReferencesAndImages:
     """
-    Cover markdown references and images.
+    Validate reference labels and image destinations without network access.
 
     Cover reference definitions, reference labels and inline images offline.
     """
@@ -79,9 +79,7 @@ class TestMarkdownReferencesAndImages:
             assert validate(source.parent) == [
                 f'{source}:{line}: link escapes repository: image.png',
             ]
-        assert {call.args[0].resolve() for call in opened.call_args_list} == {
-            source.resolve(),
-        }
+        assert [call.args[0] for call in opened.call_args_list] == [source]
         assert snapshot_files(tmp_path) == before
         assert link.is_symlink()
         assert link.resolve() == outside.resolve()
@@ -110,21 +108,42 @@ class TestMarkdownReferencesAndImages:
             ('![](missing.png)', 1, 'local target does not exist: missing.png'),
             ('![Image](../outside.png)', 1, 'link escapes repository: ../outside.png'),
             ('![Image](images/)', 1, 'local target does not exist: images/'),
+            *(
+                (content, None, None)
+                for content in [
+                    '[Text][Some Label]\n[some   LABEL]: image.png',
+                    '[Some Label][]\n[ SOME label ]: image.png',
+                    '![Text][Some Label]\n[some label]: image.png',
+                    '[same]: image.png\n[SAME]: <image.png> "Title"',
+                    '![Image](image.png)',
+                    '![](image.png "Image title")',
+                    '![Image](<my image.png>)',
+                    '![Image](https://example.invalid/image.png)',
+                    '`[Text][missing]` and ``![Image](missing.png)``',
+                    '<!-- [Text][missing]\n![Image](missing.png) -->',
+                    '~~~md\n[Text][missing]\n~~~',
+                ]
+            ),
+            ('![Image][]', 1, 'undefined reference: Image'),
+            ('![Some Label][]\n[ SOME label ]: image.png', None, None),
         ],
     )
-    def test_reference_and_image_failures(
+    def test_reference_and_image_contracts(
         self,
         tmp_path: Path,
         write_file: FileWriter,
         content: str,
-        line: int,
-        message: str,
+        line: int | None,
+        message: str | None,
     ) -> None:
         """
-        Reject missing labels, conflicting definitions and invalid images.
+        Validate normalized reference labels and image destinations offline.
 
+        Reject missing labels, conflicting definitions, and invalid images.
         Check even unused definitions and retain their source line numbers.
         Missing local files and anchors fail independently of reference usage.
+        Accept normalized labels and local images while ignoring code/comment
+        examples; no network requests are needed for external destinations.
 
         Parameters
         ----------
@@ -133,59 +152,22 @@ class TestMarkdownReferencesAndImages:
         write_file : FileWriter
             UTF-8 writer for the Markdown source and target files.
         content : str
-            Active Markdown whose observable failure is checked.
-        line : int
-            Exact one-based source line that must supply the sole finding.
-        message : str
-            Complete diagnostic suffix, independent of the temporary root.
+            Markdown syntax, including code/comment examples, whose bounded
+            validation result is checked.
+        line : int or None
+            One-based source line for a rejection, or None for accepted input.
+        message : str or None
+            Complete diagnostic suffix independent of the temporary root,
+            or None for normalized references, valid images, or examples.
         """
         source = write_file('README.md', content)
-        write_file('one.png', 'synthetic')
-        write_file('two.png', 'synthetic')
+        for filename in ('one.png', 'two.png', 'image.png', 'my image.png'):
+            write_file(filename, 'synthetic')
         (tmp_path / 'images').mkdir()
         before = snapshot_files(tmp_path)
-        assert validate(tmp_path) == [f'{source}:{line}: {message}']
-        assert snapshot_files(tmp_path) == before
-
-    @pytest.mark.parametrize(
-        'content',
-        [
-            '[Text][Some Label]\n[some   LABEL]: image.png',
-            '[Some Label][]\n[ SOME label ]: image.png',
-            '![Text][Some Label]\n[some label]: image.png',
-            '[same]: image.png\n[SAME]: <image.png> "Title"',
-            '![Image](image.png)',
-            '![](image.png "Image title")',
-            '![Image](<my image.png>)',
-            '![Image](https://example.invalid/image.png)',
-            '`[Text][missing]` and ``![Image](missing.png)``',
-            '<!-- [Text][missing]\n![Image](missing.png) -->',
-            '~~~md\n[Text][missing]\n~~~',
-        ],
-    )
-    def test_reference_and_image_successes(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-        content: str,
-    ) -> None:
-        """
-        Accept normalized labels and local images while ignoring examples.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Synthetic consumer root; no network is used.
-        write_file : FileWriter
-            UTF-8 writer for the source and synthetic image targets.
-        content : str
-            Markdown syntax expected to pass the bounded validator.
-        """
-        write_file('README.md', content)
-        write_file('image.png', 'synthetic')
-        write_file('my image.png', 'synthetic')
-        before = snapshot_files(tmp_path)
-        assert validate(tmp_path) == []
+        assert validate(tmp_path) == (
+            [] if message is None else [f'{source}:{line}: {message}']
+        )
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize('usage', ('unused', 'link', 'image'))
