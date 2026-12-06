@@ -21,24 +21,69 @@ from tests.support.files import snapshot_files
 class TestHeaderInputs:
     """Keep discovery and source inspection read-only under input failures."""
 
-    def test_binary_exception_is_not_decoded(
+    @pytest.mark.parametrize('ignored_directory', ('.build', '.venv', '.git'))
+    @pytest.mark.parametrize(
+        'unclassified,expected',
+        (
+            (False, ()),
+            (
+                True,
+                (
+                    '.hidden: unclassified header format; '
+                    'configure a rule or preservation exception',
+                ),
+            ),
+        ),
+    )
+    def test_binary_exceptions_and_ignored_inputs_are_not_read(
         self,
         headers: HeadersConfig,
+        ignored_directory: str,
+        unclassified: bool,
+        expected: tuple[str, ...],
     ) -> None:
         """
         Preserve exempt source bytes without opening their text contents.
 
+        Preserve binary exceptions while rejecting unknown maintained formats.
+
         Parameters
         ----------
         headers : HeadersConfig
-            Synthetic consumer root and header policy.
+            Synthetic consumer identity, formats, and source-discovery policy.
+        ignored_directory : str
+            Configured artifact directory whose binary cache stays uninspected.
+        unclassified : bool
+            Create an unclassified hidden input and select Python-only rules.
+        expected : tuple[str, ...]
+            Complete ordered diagnostics, empty when every input is exempt.
+
+        Notes
+        -----
+        Default hash rules and explicit Python rules both preserve binary
+        exemptions. Unknown formats produce findings without decoding their
+        contents; ignored caches remain outside header inspection entirely.
         """
         (headers.root / 'image.bin').write_bytes(b'\xff')
-        config = replace(headers, exceptions=(HeaderException(('*.bin',), 'Artwork'),))
-        error = AssertionError('must not decode')
+        cache = headers.root / ignored_directory / 'cache'
+        cache.parent.mkdir()
+        cache.write_bytes(b'\xff')
+        if unclassified:
+            (headers.root / '.hidden').write_bytes(b'\xff')
+        config = replace(
+            headers,
+            rules=(replace(headers.rules[0], patterns=('*.py',)),)
+            if unclassified
+            else headers.rules,
+            exceptions=(HeaderException(('*.bin',), 'Binary asset'),),
+        )
         before = snapshot_files(headers.root)
-        with patch.object(Path, 'read_text', side_effect=error) as read:
-            assert validate_headers(config) == []
+        with patch.object(
+            Path,
+            'read_text',
+            side_effect=AssertionError('must not read'),
+        ) as read:
+            assert validate_headers(config) == list(expected)
         read.assert_not_called()
         assert snapshot_files(headers.root) == before
 
@@ -88,57 +133,21 @@ class TestHeaderInputs:
         assert link.resolve() == outside
         assert outside.exists() is target_exists
 
-    def test_exception_unknown_format_and_ignored_artifacts(
-        self,
-        headers: HeadersConfig,
-    ) -> None:
-        """
-        Verify exception unknown format and ignored artifacts.
-
-        Preserve binary exceptions while rejecting unknown maintained formats.
-
-        Parameters
-        ----------
-        headers : HeadersConfig
-            Synthetic identity, formats and source-discovery policy.
-        """
-        (headers.root / '.hidden').write_bytes(b'\xff')
-        (headers.root / 'image.bin').write_bytes(b'\xff')
-        (headers.root / '.build').mkdir()
-        (headers.root / '.build/cache').write_bytes(b'\xff')
-        config = replace(
-            headers,
-            rules=(replace(headers.rules[0], patterns=('*.py',)),),
-            exceptions=(HeaderException(('*.bin',), 'Binary asset'),),
-        )
-        before = snapshot_files(headers.root)
-        with patch.object(
-            Path,
-            'read_text',
-            side_effect=AssertionError('must not read'),
-        ) as read:
-            assert validate_headers(config) == [
-                '.hidden: unclassified header format; '
-                'configure a rule or preservation exception',
-            ]
-        read.assert_not_called()
-        assert snapshot_files(headers.root) == before
-
     @pytest.mark.parametrize(
         ('content', 'message'),
         [
-            pytest.param(b'def invalid:', 'invalid Python', id='invalid-python'),
-            pytest.param(b'\xff\xfe', 'decode', id='undecodable-source'),
+            pytest.param(b'def invalid:', 'invalid Python source', id='invalid-python'),
+            pytest.param(b'\xff\xfe', None, id='undecodable-source'),
         ],
     )
     def test_invalid_python_and_binary_without_exception(
         self,
         headers: HeadersConfig,
         content: bytes,
-        message: str,
+        message: str | None,
     ) -> None:
         """
-        Verify invalid python and binary without exception.
+        Reject malformed Python and undecodable sources without exemptions.
 
         Fail malformed Python and undecodable source instead of skipping it.
 
@@ -148,16 +157,19 @@ class TestHeaderInputs:
             Synthetic identity, formats and source-discovery policy.
         content : bytes
             Malformed or undecodable source written independently per case.
-        message : str
-            Expected diagnostic for the rejected source.
+        message : str or None
+            Complete owned error, or None to compare the native codec error
+            obtained independently from the supplied bytes.
         """
         source = headers.root / 'sample'
         source.write_bytes(content)
         config = replace(headers, rules=(replace(headers.rules[0], format='python'),))
+        if message is None:
+            with pytest.raises(UnicodeDecodeError) as raised:
+                content.decode('utf-8')
+            message = str(raised.value)
         before = snapshot_files(headers.root)
-        failures = validate_headers(config)
-        assert len(failures) == 1
-        assert message in failures[0]
+        assert validate_headers(config) == [f'sample: {message}']
         assert source.read_bytes() == content
         assert snapshot_files(headers.root) == before
 
