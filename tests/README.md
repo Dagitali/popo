@@ -100,8 +100,10 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   commands and exact source reads, deduplicates reordered NUL-delimited paths, and leaves
   ignored/deleted inputs uninspected.  Broken repositories use either metadata directories or
   worktree-style files and must not fall back to walking.  Filename cases retain a real isolated
-  Python transport to exercise newline translation and filesystem encoding.  Python and Swift source
-  suites use `checks/test_u_python_source.py` and `checks/test_u_swift_source.py`; Python
+  Python transport to exercise filesystem encoding and assert the binary subprocess contract
+  explicitly.  Non-repository and missing-executable cases independently require local discovery
+  without depending on the installed Git tool.  Python and Swift source suites use
+  `checks/test_u_python_source.py` and `checks/test_u_swift_source.py`; Python
   callable-documentation and definition-time scope cases live in
   `checks/test_u_python_declarations.py`.  Required-file cases verify ordered inspection after
   failures, exact diagnostics, and unchanged bytes.  Internal file links pass without decoding their
