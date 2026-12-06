@@ -4,13 +4,15 @@
 Verify template discovery, companion boundaries, and independent findings.
 """
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from pathlib import Path
+from typing import Literal
 
 import pytest
 
 from popo.checks.automation import validate
 from popo.config.automation import AutomationConfig
+from tests.support.discovery import DiscoveryFault
 from tests.support.files import FileWriter, snapshot_files
 
 # SECTION: TESTS
@@ -48,10 +50,9 @@ class TestTemplateDiscovery:
         self,
         tmp_path: Path,
         write_file: FileWriter,
-        monkeypatch: pytest.MonkeyPatch,
-        operation: str,
+        operation: Literal['glob', 'is_file'],
         diagnostics: tuple[tuple[str, str], ...],
-        error: type[Exception],
+        error: type[OSError | ValueError],
         pins_only: bool,
     ) -> None:
         """
@@ -63,14 +64,12 @@ class TestTemplateDiscovery:
             Per-test temporary directory supplied by pytest.
         write_file : FileWriter
             Fixture writing UTF-8 files beneath the temporary consumer root.
-        monkeypatch : pytest.MonkeyPatch
-            Pytest fixture restoring patched attributes and environment values.
-        operation : str
+        operation : {'glob', 'is_file'}
             Filesystem or adapter operation selected for failure injection.
         diagnostics : tuple[tuple[str, str], ...]
             Ordered root-relative paths and exact owned rejection messages,
             independent of the selected fault injector.
-        error : type[Exception]
+        error : type[OSError] or type[ValueError]
             Error value or exception class injected by the scenario.
         pins_only : bool
             Whether only reference pins are checked.
@@ -89,66 +88,6 @@ class TestTemplateDiscovery:
             template_globs=('first/*.yml', 'second/*.yml'),
         )
         first = tmp_path / 'first'
-        original_glob = Path.glob
-        original_is_file = Path.is_file
-
-        def glob(
-            path: Path,
-            pattern: str,
-        ) -> Iterator[Path]:
-            """
-            Yield real matches and inject the selected discovery failure.
-
-            Parameters
-            ----------
-            path : Path
-                Input path inspected by the operation.
-            pattern : str
-                Glob or literal selection passed to the operation.
-
-            Yields
-            ------
-            Path
-                Real matching paths yielded before any injected discovery
-                error.
-
-            Raises
-            ------
-            OSError, ValueError
-                If the configured discovery operation fails; earlier matches
-                may already have been yielded.
-            """
-            yield from original_glob(path, pattern)
-            if operation == 'glob' and path == first and pattern == '*.properties.json':
-                raise error('PRIVATE DISCOVERY DETAILS')
-
-        def is_file(
-            path: Path,
-        ) -> bool:
-            """
-            Inject a selected inspection failure while retaining real status.
-
-            Inspect real file status and inject the selected inspection
-            failure.
-
-            Parameters
-            ----------
-            path : Path
-                Input path inspected by the operation.
-
-            Returns
-            -------
-            bool
-                Real file status for inputs not selected for failure injection.
-
-            Raises
-            ------
-            OSError, ValueError
-                If the selected inspection operation fails.
-            """
-            if operation == 'is_file' and path == first / 'orphan.yml':
-                raise error('PRIVATE INSPECTION DETAILS')
-            return original_is_file(path)
 
         expected = (
             []
@@ -156,9 +95,13 @@ class TestTemplateDiscovery:
             else [f'{tmp_path / path}: {message}' for path, message in diagnostics]
         )
         before = snapshot_files(tmp_path)
-        with monkeypatch.context() as patcher:
-            patcher.setattr(Path, 'glob', glob)
-            patcher.setattr(Path, 'is_file', is_file)
+        fault = DiscoveryFault(
+            operation,
+            first if operation == 'glob' else first / 'orphan.yml',
+            error,
+            '*.properties.json',
+        )
+        with fault.patched():
             assert validate(config, pins_only=pins_only) == expected
         assert snapshot_files(tmp_path) == before
 
