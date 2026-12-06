@@ -237,13 +237,16 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   (`checks/test_u_apple_resources.py`), isolated PNG decoding
   (`checks/test_u_apple_resources_png.py`), and packaged metadata/privacy
   (`checks/test_u_apple_resources_apps.py`).  Resource cases assert exact diagnostics and unchanged
-  bytes.  App acceptance covers XML/binary plists and explicit/inferred local/cloud variants; PNG
-  header tests need no project or policy fixture.  Symlink cases use the shared platform-aware
-  creator so unexpected filesystem failures propagate rather than being skipped.  Missing, existing
-  symlink, and dangling symlink inputs run independently.  Reader cases need no project or policy;
-  byte limits include the exact boundary, cap the requested read at limit plus one, and close
-  streams on acceptance or rejection.  Shared XML rejection cases cross UTF-8/BOM and unsupported
-  UTF-16/32 encodings with declarations, including mixed-case tokens; none may reach the parser.
+  bytes.  Catalog mutations carry complete catalog/input diagnostics instead of overloading success
+  markers.  SVG cases retain local fragment hrefs and plain/quoted resource URLs, including
+  namespaced hrefs, while rejecting external references and mixed-case event attributes.  App
+  acceptance covers XML/binary plists and explicit/inferred local/cloud variants; PNG header tests
+  need no project or policy fixture.  Symlink cases use the shared platform-aware creator so
+  unexpected filesystem failures propagate rather than being skipped.  Missing, existing symlink,
+  and dangling symlink inputs run independently.  Reader cases need no project or policy; byte
+  limits include the exact boundary, cap the requested read at limit plus one, and close streams on
+  acceptance or rejection.  Shared XML rejection cases cross UTF-8/BOM and unsupported UTF-16/32
+  encodings with declarations, including mixed-case tokens; none may reach the parser.
   Configuration cases cover both policy sources, compare complete rules, and defer native reads.
   Project cases require exact owned diagnostics and unchanged fixture bytes; malformed scheme XML
   stays distinct from well-formed wrong-root XML.  Accepted conditions cover string/array tokens and
