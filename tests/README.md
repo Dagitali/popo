@@ -288,8 +288,10 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   source paths while allowing upstream parser detail wording; rejected and undecodable inputs retain
   their bytes, and comparison cases use descriptive IDs.  Shared `DependencyWriter` instances write
   raw metadata and requirements without loading, parsing, or resolving declarations.  Exact
-  read-call assertions preserve metadata validation order, and missing-input cases prohibit reads of
-  an existing partner.  UTF-8 URL cases retain non-BMP characters instead of emitting invalid TOML
+  read-call assertions preserve metadata validation order: malformed TOML, project tables, and
+  dependency arrays stop before reading an undecodable requirements file; requirement-level errors
+  still collect ordered diagnostics from both files.  Missing-input cases prohibit reads of an
+  existing partner.  UTF-8 URL cases retain non-BMP characters instead of emitting invalid TOML
   surrogate escapes.
 - Simulator tests separate runtime/device selection (`test_u_simulators.py`) from JSON and inventory
   rejection (`test_u_simulators_inputs.py`).  Profile loading and standalone precedence live in
