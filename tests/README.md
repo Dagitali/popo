@@ -264,7 +264,11 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   `checks/test_u_swift_boundaries.py` uses a frozen `BoundaryProject` with named layer source paths
   and a shared read-only assertion covering consumer files and escaping-link targets.  Its targets
   stay inside each test's temporary directory; exact diagnostics distinguish local type ownership,
-  extensions, and explicit symbol bans across independent directory layouts.
+  extensions, and explicit symbol bans across independent directory layouts.  Native import/regex
+  and structural ownership cases share that fixture instead of repeating boundary configuration in
+  `checks/test_u_swift_syntax.py`.  Signature continuations and selective import classification live
+  with their owner in `checks/test_u_swift_declarations.py`; syntax suites retain parsing, masking,
+  offsets, recovery, and documentation-line selection.
 - Dependency checker suites separate normalized comparisons (`checks/test_u_dependencies.py`) from
   malformed/missing inputs and diagnostic ordering (`checks/test_u_dependencies_inputs.py`).
   Comparison modes use direct parameterization.  Tests assert complete Popo-owned diagnostics and
