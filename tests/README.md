@@ -215,126 +215,124 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   simulated checker interpreter without changing process-wide version data. Shared package/Ruff
   metadata is read once per run, refreshed after edits, and checked without changing consumer
   bytes.
-- Release contract tests separate configuration policy
-  (`config/test_u_release_contracts.py`) from fingerprints and shared input rejection
+- Release contract tests separate configuration policy (`config/test_u_release_contracts.py`) from
+  source fingerprinting (`checks/test_u_release_evidence_fingerprint.py`), shared input rejection
   (`checks/test_u_release_evidence_inputs.py`), evidence records and readiness
   (`checks/test_u_release_evidence.py`), and supplied artifact-report structure
-  (`checks/test_u_apple_artifact.py`).  Immutable input cases share domain-specific
-  validators and expected diagnostics; record options use a typed dictionary.  Legacy readiness,
-  standalone policy, and malformed report sections run independently, and rejected
-  configuration/report inputs retain their bytes.  Artifact tests validate supplied claims;
-  native signature verification remains a separate caller duty.  Report-structure suites use
-  fresh in-memory policy without Git or configuration discovery, assert exact diagnostics, and
-  preserve report and rule object graphs on acceptance and rejection.  Cloud array membership
-  acceptance runs independently of rejection.
-- Upstream-copy suites separate manifest integrity and schema checks
-  (`checks/test_u_upstream.py`) from customization review deadlines
-  (`checks/test_u_upstream_reviews.py`) and policy loading
-  (`config/test_u_upstream.py`).  Exact ordered diagnostics preserve coverage findings
-  after invalid manifests; review boundaries use a fixed date, including same-day acceptance.
-  Configuration cases reuse `PolicyWriter` for both policy sources, compare complete models
-  without copied files, and retain consumer bytes.  Symlink cases use the platform-aware shared
-  creator.
+  (`checks/test_u_apple_artifact.py`).  Immutable input cases share domain-specific validators and
+  expected diagnostics; record options use a typed dictionary.  Legacy readiness, standalone policy,
+  and malformed report sections run independently, and rejected configuration/report inputs retain
+  their bytes.  Artifact tests validate supplied claims; native signature verification remains a
+  separate caller duty.  Report-structure suites use fresh in-memory policy without Git or
+  configuration discovery, assert exact diagnostics, and preserve report and rule object graphs on
+  acceptance and rejection.  Cloud array membership acceptance runs independently of rejection.
+  Fingerprint tests use explicit v1 byte vectors rather than querying Git to derive expected
+  selections; clean-source requirements run independently.  Controlled listings cover
+  sorting/deduplication and exact read-only Git arguments.  Missing pathspecs fail before Git, and
+  existing/dangling symlink targets are never hashed.  Report inputs preserve peer policy
+  selections, cover JSON root shapes and all non-finite constants, and retain fixture bytes.  CLI
+  Git-error redaction belongs in the release-contract integration suite.
+- Upstream-copy suites separate manifest integrity and schema checks (`checks/test_u_upstream.py`)
+  from customization review deadlines (`checks/test_u_upstream_reviews.py`) and policy loading
+  (`config/test_u_upstream.py`).  Exact ordered diagnostics preserve coverage findings after invalid
+  manifests; review boundaries use a fixed date, including same-day acceptance.  Configuration cases
+  reuse `PolicyWriter` for both policy sources, compare complete models without copied files, and
+  retain consumer bytes.  Symlink cases use the platform-aware shared creator.
 - Boundary checker suites separate native diagnostic/read-reuse contracts
-  (`checks/test_u_source_boundaries_contracts.py`) from import matching and symbol
-  reporting (`checks/test_u_source_boundaries.py`). Immutable native cases parameterize
-  the class suites; overlapping layers assert one parse and reuse of the same parsed object for
-  ownership and per-layer findings, with exact redacted decoding diagnostics and unchanged
-  source bytes.
-- Dependency checker suites separate normalized comparisons
-  (`checks/test_u_dependencies.py`) from malformed/missing inputs and diagnostic ordering
-  (`checks/test_u_dependencies_inputs.py`). Comparison modes use direct parameterization.
-  Tests assert complete Popo-owned diagnostics and source paths while allowing upstream parser
-  detail wording; rejected and undecodable inputs retain their bytes, and comparison cases use
-  descriptive IDs.  Shared `DependencyWriter` instances write raw metadata and requirements
-  without loading, parsing, or resolving declarations.  Exact read-call assertions preserve
-  metadata validation order, and missing-input cases prohibit reads of an existing partner.
-  UTF-8 URL cases retain non-BMP characters instead of emitting invalid TOML surrogate escapes.
-- Simulator tests separate runtime/device selection (`test_u_simulators.py`) from JSON and
-  inventory rejection (`test_u_simulators_inputs.py`).  Profile loading and standalone
-  precedence live in `config/test_u_apple_simulators.py`: both policy sources compare
-  complete models, retain literal names, enforce exact redacted diagnostics, and preserve policy
-  bytes.  Invalid profile cases mutate exactly one uniquely marked setting.  Rejected inventory
-  cases assert exact diagnostics and unchanged inputs; configuration mutations verify their
-  source text.  Selection cases share fresh loaded profiles and verify unchanged policy models
-  and files at teardown.  Numeric cases compare complete whitelisted records.  Independent
-  large-profile expectations cover native and qualified runtimes for devices and supported
-  types; forward and reversed inventory orders run as separate cases.
-- Source inventory tests separate Git collection and fixture isolation
-  (`test_u_inventory.py`) from rendered evidence and CLI errors
-  (`test_u_inventory_documents.py`). A unit-only `expected_inventory_files` fixture shares
-  immutable committed-file expectations. Tests compare complete JSON/SPDX documents,
-  independently derived file identifiers, checksums and relationship targets, canonical UTC
-  timestamps and UUID namespaces, and executable/link modes. Both formats cover literal Unicode
-  names and reject invalid names before collection. Malformed Git responses carry explicit
-  expected diagnostics; symlink cases cover dangling and existing external targets without
-  changing their bytes.
+  (`checks/test_u_source_boundaries_contracts.py`) from import matching and symbol reporting
+  (`checks/test_u_source_boundaries.py`).  Immutable native cases parameterize the class suites;
+  overlapping layers assert one parse and reuse of the same parsed object for ownership and
+  per-layer findings, with exact redacted decoding diagnostics and unchanged source bytes.
+- Dependency checker suites separate normalized comparisons (`checks/test_u_dependencies.py`) from
+  malformed/missing inputs and diagnostic ordering (`checks/test_u_dependencies_inputs.py`).
+  Comparison modes use direct parameterization.  Tests assert complete Popo-owned diagnostics and
+  source paths while allowing upstream parser detail wording; rejected and undecodable inputs retain
+  their bytes, and comparison cases use descriptive IDs.  Shared `DependencyWriter` instances write
+  raw metadata and requirements without loading, parsing, or resolving declarations.  Exact
+  read-call assertions preserve metadata validation order, and missing-input cases prohibit reads of
+  an existing partner.  UTF-8 URL cases retain non-BMP characters instead of emitting invalid TOML
+  surrogate escapes.
+- Simulator tests separate runtime/device selection (`test_u_simulators.py`) from JSON and inventory
+  rejection (`test_u_simulators_inputs.py`).  Profile loading and standalone precedence live in
+  `config/test_u_apple_simulators.py`: both policy sources compare complete models, retain literal
+  names, enforce exact redacted diagnostics, and preserve policy bytes.  Invalid profile cases
+  mutate exactly one uniquely marked setting.  Rejected inventory cases assert exact diagnostics and
+  unchanged inputs; configuration mutations verify their source text.  Selection cases share fresh
+  loaded profiles and verify unchanged policy models and files at teardown.  Numeric cases compare
+  complete whitelisted records.  Independent large-profile expectations cover native and qualified
+  runtimes for devices and supported types; forward and reversed inventory orders run as separate
+  cases.
+- Source inventory tests separate Git collection and fixture isolation (`test_u_inventory.py`) from
+  rendered evidence and CLI errors (`test_u_inventory_documents.py`).  A unit-only
+  `expected_inventory_files` fixture shares immutable committed-file expectations.  Tests compare
+  complete JSON/SPDX documents, independently derived file identifiers, checksums and relationship
+  targets, canonical UTC timestamps and UUID namespaces, and executable/link modes.  Both formats
+  cover literal Unicode names and reject invalid names before collection.  Malformed Git responses
+  carry explicit expected diagnostics; symlink cases cover dangling and existing external targets
+  without changing their bytes.
 - Workflow tests separate document permissions/publication contracts
   (`tests/meta/repository/test_m_workflows.py`) from locally executed guards
   (`repository/test_u_workflow_guards.py`).  The cross-layer `workflow` fixture supplies a frozen
-  callable `WorkflowLoader` from `support/workflows.py`; each call reads fresh string-valued
-  YAML.  Tag fixtures reuse isolated Git setup without templates, then verify emitted tag
-  identity, detached checkout, and unchanged refs.  Python cases share a local frozen callable
-  `WorkflowGuard` that selects exactly one script, bounds execution, and checks fixture bytes on
-  success or failure.  Tag-script selection also requires one matching step.  Routing cases
-  distinguish malformed rules from optional same-repository restrictions; these tests never
-  dispatch hosted workflows or publish releases.
+  callable `WorkflowLoader` from `support/workflows.py`; each call reads fresh string-valued YAML.
+  Tag fixtures reuse isolated Git setup without templates, then verify emitted tag identity,
+  detached checkout, and unchanged refs.  Python cases share a local frozen callable `WorkflowGuard`
+  that selects exactly one script, bounds execution, and checks fixture bytes on success or failure.
+  Tag-script selection also requires one matching step.  Routing cases distinguish malformed rules
+  from optional same-repository restrictions; these tests never dispatch hosted workflows or publish
+  releases.
 - Coverage suites separate aggregation, selection, rendering, and native duplicate contracts
   (`test_u_coverage.py`) from malformed exports, reader failures, and invalid options
-  (`test_u_coverage_inputs.py`). Explicit adapter cases preserve LLVM additive metrics and
-  Xcode best-count selection. Complete public documents and tables retain no private paths;
-  accepted/rejected reports remain unchanged, and measured zero coverage runs independently of
-  zero executable totals. Invalid UTF-8 retains the reader's redacted JSON diagnostic.
-- `test_u_parser.py` covers construction-time root capture and isolated repeatable
-  argument defaults through the existing parser factory, without running checks.
+  (`test_u_coverage_inputs.py`).  Explicit adapter cases preserve LLVM additive metrics and Xcode
+  best-count selection.  Complete public documents and tables retain no private paths;
+  accepted/rejected reports remain unchanged, and measured zero coverage runs independently of zero
+  executable totals.  Invalid UTF-8 retains the reader's redacted JSON diagnostic.
+- `test_u_parser.py` covers construction-time root capture and isolated repeatable argument defaults
+  through the existing parser factory, without running checks.
 - `repository/test_u_makefile.py` covers target/command contracts;
   `repository/test_u_makefile_environment.py` covers interpreter selection and safe environment
   management.  Their unit-only `make` fixture supplies a frozen callable `MakeRunner` from
   `support/make.py`, with current-environment sanitization and bounded subprocess execution for
-  every call.  Interpreter stubs use independent fixture paths, and installation dry runs
-  compare complete managed-interpreter commands for explicit POSIX and Windows layouts.
-  Rejected environment reuse preserves existing directories, files, symlinks, and target bytes;
-  these cases never install tools or replace the checkout's environment.
-- Artifact composition tests (`test_u_artifact_report.py`) share a frozen callable
-  `CapturedReport` retaining fresh policy and typed request defaults.  Each call checks policy
-  and consumer bytes on success or failure.  Request, signing, and override rejection cases
-  require exact owned diagnostics; accepted overrides compare complete reports.  Both plist
-  formats preserve supplied claims with or without final detail-log newlines and unrelated
-  observations; native verification remains an explicit caller duty.
-- Release-draft tests (`test_u_release_draft.py`) share fresh explicit input arguments,
-  compare complete pending/waived records against independent variant expectations, and require
-  exact rejection diagnostics. Forward/reversed gate declarations retain sorted output. Mutating
-  a draft leaves the policy and a separately generated draft unchanged; drafts never establish
-  readiness.
-- Native Apple release identity tests (`test_u_apple_release.py`) retain exact
-  target/configuration selection, literal agreement before normalization, and explicit tag
-  matching. Malformed version and build values are tested in either selected configuration;
-  normalization runs in forward and reversed selection order. Complete returned identities and
-  unchanged native object graphs are checked after both successful validation and rejected
-  inputs.
-- Reporting and shared-support tests mirror their modules at the unit root. Make and executed
+  every call.  Interpreter stubs use independent fixture paths, and installation dry runs compare
+  complete managed-interpreter commands for explicit POSIX and Windows layouts.  Rejected
+  environment reuse preserves existing directories, files, symlinks, and target bytes; these cases
+  never install tools or replace the checkout's environment.
+- Artifact composition tests (`test_u_artifact_report.py`) share a frozen callable `CapturedReport`
+  retaining fresh policy and typed request defaults.  Each call checks policy and consumer bytes on
+  success or failure.  Request, signing, and override rejection cases require exact owned
+  diagnostics; accepted overrides compare complete reports.  Both plist formats preserve supplied
+  claims with or without final detail-log newlines and unrelated observations; native verification
+  remains an explicit caller duty.
+- Release-draft tests (`test_u_release_draft.py`) share fresh explicit input arguments, compare
+  complete pending/waived records against independent variant expectations, and require exact
+  rejection diagnostics.  Forward/reversed gate declarations retain sorted output.  Mutating a draft
+  leaves the policy and a separately generated draft unchanged; drafts never establish readiness.
+- Native Apple release identity tests (`test_u_apple_release.py`) retain exact target/configuration
+  selection, literal agreement before normalization, and explicit tag matching.  Malformed version
+  and build values are tested in either selected configuration; normalization runs in forward and
+  reversed selection order.  Complete returned identities and unchanged native object graphs are
+  checked after both successful validation and rejected inputs.
+- Reporting and shared-support tests mirror their modules at the unit root.  Make and executed
   workflow-guard suites live under `repository/`; static hook/workflow policy suites live under
-  `tests/meta/repository/`. `test_u_reporting.py` covers ordered
-  command results, text/JSON envelopes, and aggregate status using shared independent
-  expectations. `test_u_support_reporting.py` isolates single-pass text reporting: its
-  local iterable rejects truthiness, length queries, and repeated iteration requests. Iterator
-  and print failures propagate unchanged, preserving partial output where applicable and leaving
-  later diagnostics unconsumed after a print failure. `tests/meta/repository/test_m_pre_commit.py` selects
-  exactly one hook within its configured repository, preserving intentional remote/local ID
-  reuse. Hook YAML and package metadata are parsed once and verified unchanged at module
-  teardown. Ruff dependency selection uses the parsed package name and requires one canonical
-  requirement; hook contracts are inspected without installation or execution.
-  `test_u_support.py` separates discovery and release normalization class suites;
-  `test_u_init.py` owns installed-version lookup and source-import fallback cases.
-  Discovery expectations are independent of glob traversal and retain native path-case rules;
-  matching symlinks remain unopened, and empty-input cases preserve their bytes and existence.
-  Synthetic metadata cases preserve complete installed version strings and intentional exports,
-  retain the source-import fallback, and propagate unexpected lookup errors. They do not
-  establish a release tag or installed-artifact version.
+  `tests/meta/repository/`.  `test_u_reporting.py` covers ordered command results, text/JSON
+  envelopes, and aggregate status using shared independent expectations.
+  `test_u_support_reporting.py` isolates single-pass text reporting: its local iterable rejects
+  truthiness, length queries, and repeated iteration requests.  Iterator and print failures
+  propagate unchanged, preserving partial output where applicable and leaving later diagnostics
+  unconsumed after a print failure.  `tests/meta/repository/test_m_pre_commit.py` selects exactly
+  one hook within its configured repository, preserving intentional remote/local ID reuse.  Hook
+  YAML and package metadata are parsed once and verified unchanged at module teardown.  Ruff
+  dependency selection uses the parsed package name and requires one canonical requirement; hook
+  contracts are inspected without installation or execution.  `test_u_support.py` separates
+  discovery and release normalization class suites; `test_u_init.py` owns installed-version lookup
+  and source-import fallback cases.  Discovery expectations are independent of glob traversal and
+  retain native path-case rules; matching symlinks remain unopened, and empty-input cases preserve
+  their bytes and existence.  Synthetic metadata cases preserve complete installed version strings
+  and intentional exports, retain the source-import fallback, and propagate unexpected lookup
+  errors.  They do not establish a release tag or installed-artifact version.
 
-Source and repository-behavior suites inherit the `unit` marker. Repository structure and
-configuration suites inherit `meta`; shared fixtures remain available across layers. Checker tests may
-construct or load configuration to exercise a validator; configuration-only validation belongs
+Source and repository-behavior suites inherit the `unit` marker.  Repository structure and
+configuration suites inherit `meta`; shared fixtures remain available across layers.  Checker tests
+may construct or load configuration to exercise a validator; configuration-only validation belongs
 in `config/`.
 
 ## Discovery and Selection
