@@ -241,6 +241,10 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   manifests; review boundaries use a fixed date, including same-day acceptance.  Configuration cases
   reuse `PolicyWriter` for both policy sources, compare complete models without copied files, and
   retain consumer bytes.  Symlink cases use the platform-aware shared creator.
+  `checks/test_u_upstream_sources.py` reuses the isolated Git helper from `support/inventory.py`.
+  Native object cases assert complete diagnostics, preserve Git metadata and consumer bytes, and
+  distinguish committed blobs from changed worktree/index contents.  Mapping preconditions have
+  separate cases that prohibit Git execution, including when verification is not requested.
 - Boundary checker suites separate native diagnostic/read-reuse contracts
   (`checks/test_u_source_boundaries_contracts.py`) from import matching and symbol reporting
   (`checks/test_u_source_boundaries.py`).  Immutable native cases parameterize the class suites;
