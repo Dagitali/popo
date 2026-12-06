@@ -44,31 +44,7 @@ class TestLinkedHeadingAnchors:
         ]
         assert snapshot_files(tmp_path) == before
 
-    def test_linked_and_plain_duplicates_share_counter(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-    ) -> None:
-        """
-        Count rendered duplicate headings together.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Isolated repository directory.
-        write_file : FileWriter
-            UTF-8 writer creating trusted fixture paths beneath the root.
-        """
-        write_file(
-            'README.md',
-            '[One](#quick-start) [Two](#quick-start-1)\n\n'
-            '## Quick Start\n## [Quick Start](guide.md)\n',
-        )
-        write_file('guide.md', '# Guide\n')
-        before = snapshot_files(tmp_path)
-        assert validate(tmp_path) == []
-        assert snapshot_files(tmp_path) == before
-
+    @pytest.mark.parametrize('duplicate', (False, True), ids=('single', 'duplicate'))
     @pytest.mark.parametrize(
         'heading',
         [
@@ -90,9 +66,14 @@ class TestLinkedHeadingAnchors:
         tmp_path: Path,
         write_file: FileWriter,
         heading: str,
+        duplicate: bool,
     ) -> None:
         """
-        Accept a real anchor without counting a link's destination.
+        Share visible-text anchor counters across linked and plain headings.
+
+        A link's destination must not become part of its heading anchor.
+        Plain and rendered linked headings count together, including images,
+        references, emphasized labels, code spans, and titled destinations.
 
         Parameters
         ----------
@@ -102,11 +83,16 @@ class TestLinkedHeadingAnchors:
             UTF-8 writer creating trusted fixture paths beneath the root.
         heading : str
             Inline heading markup expected to render as Quick Start.
+        duplicate : bool
+            Prepend a plain heading and require the rendered duplicate's
+            numbered anchor as well as the original anchor.
         """
-        write_file(
-            'README.md',
-            '[Jump](#quick-start)\n\n## ' + heading + '\n\n[guide]: guide.md\n',
-        )
+        links = '[Jump](#quick-start)'
+        headings = f'## {heading}\n'
+        if duplicate:
+            links += ' [Duplicate](#quick-start-1)'
+            headings = '## Quick Start\n' + headings
+        write_file('README.md', f'{links}\n\n{headings}\n[guide]: guide.md\n')
         write_file('guide.md', '# Guide\n')
         write_file('logo.png', 'fixture')
         before = snapshot_files(tmp_path)

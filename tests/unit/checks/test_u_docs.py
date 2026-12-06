@@ -217,23 +217,40 @@ class TestMarkdownLinks:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        'filename',
-        ['manual.pdf', 'page.html', 'image.png'],
+        ('filename', 'fragment', 'data'),
+        [
+            *(
+                pytest.param(filename, 'section', data, id=f'{filename}-{label}')
+                for filename in ('manual.pdf', 'page.html', 'image.png')
+                for data, label in (
+                    (b'\xff\xfe\x00', 'binary'),
+                    (b'# section\n', 'text'),
+                )
+            ),
+            *(
+                pytest.param(filename, fragment, None, id=filename)
+                for filename, fragment in (
+                    ('missing.pdf', 'page=2'),
+                    ('missing.html', 'section'),
+                    ('missing.png', 'section'),
+                )
+            ),
+        ],
     )
-    @pytest.mark.parametrize(
-        'data',
-        (b'\xff\xfe\x00', b'# section\n'),
-        ids=('binary', 'text'),
-    )
-    def test_non_markdown_fragments_do_not_decode_targets(
+    def test_non_markdown_fragments_require_files_without_decoding(
         self,
         tmp_path: Path,
         write_file: FileWriter,
         filename: str,
-        data: bytes,
+        fragment: str,
+        data: bytes | None,
     ) -> None:
         """
-        Check existence without treating arbitrary file formats as Markdown.
+        Require non-Markdown targets without interpreting their fragments.
+
+        Check file existence without treating arbitrary formats as Markdown.
+        Binary bytes and valid UTF-8 resembling a heading both remain unopened;
+        missing files still produce a complete source-located diagnostic.
 
         Parameters
         ----------
@@ -242,12 +259,17 @@ class TestMarkdownLinks:
         write_file : FileWriter
             UTF-8 writer creating parent directories in ``tmp_path``.
         filename : str
-            Non-Markdown target filename populated with supplied bytes.
-        data : bytes
-            Binary data or valid UTF-8 resembling a Markdown heading.
+            Non-Markdown filename, present only when data is supplied.
+        fragment : str
+            Format-specific fragment whose existence is not inspected.
+        data : bytes or None
+            Binary data or UTF-8 resembling a Markdown heading, or None to
+            leave the local target missing.
         """
-        (tmp_path / filename).write_bytes(data)
-        readme = write_file('README.md', f'[Target]({filename}#section)\n')
+        if data is not None:
+            (tmp_path / filename).write_bytes(data)
+        target = f'{filename}#{fragment}'
+        readme = write_file('README.md', f'[Target]({target})\n')
         before = snapshot_files(tmp_path)
         with patch.object(
             Path,
@@ -255,48 +277,12 @@ class TestMarkdownLinks:
             autospec=True,
             side_effect=Path.open,
         ) as opened:
-            assert validate(tmp_path) == []
-        assert {call.args[0].resolve() for call in opened.call_args_list} == {
-            readme.resolve(),
-        }
-        assert snapshot_files(tmp_path) == before
-
-    @pytest.mark.parametrize(
-        'filename,fragment',
-        [
-            ('missing.pdf', 'page=2'),
-            ('missing.html', 'section'),
-            ('missing.png', 'section'),
-        ],
-    )
-    def test_non_markdown_fragments_still_require_existing_files(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-        filename: str,
-        fragment: str,
-    ) -> None:
-        """
-        Verify non markdown fragments still require existing files.
-
-        Verify non-Markdown fragment links still require the target file to
-        exist.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Temporary directory for isolated test inputs.
-        write_file : FileWriter
-            UTF-8 writer creating parent directories in ``tmp_path``.
-        filename, fragment : str
-            Missing local target and its format-specific fragment.
-        """
-        target = f'{filename}#{fragment}'
-        readme = write_file('README.md', f'[Manual]({target})\n')
-        before = snapshot_files(tmp_path)
-        assert validate(tmp_path) == [
-            f'{readme}:1: local target does not exist: {target}',
-        ]
+            assert validate(tmp_path) == (
+                []
+                if data is not None
+                else [f'{readme}:1: local target does not exist: {target}']
+            )
+        assert [call.args[0] for call in opened.call_args_list] == [readme]
         assert snapshot_files(tmp_path) == before
 
 
