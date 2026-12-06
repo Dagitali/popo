@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 import pytest
 
-from popo.checks import safety
+from popo.checks._yaml import mapping_nodes
 from popo.checks.safety import validate
 from popo.config.safety import SafetyConfig
 from tests.support.files import FileWriter
@@ -234,7 +234,7 @@ class TestWorkflowAliases:
             )
         if unsafe:
             expected.append('ci.yml: event data interpolated directly into run')
-        with patch.object(safety, 'mapping_nodes', wraps=safety.mapping_nodes) as walk:
+        with patch('popo.checks.safety.mapping_nodes', wraps=mapping_nodes) as walk:
             assert validate(SafetyConfig(tmp_path, workflows=('ci.yml',))) == expected
         walk.assert_called_once()
         assert path.read_text(encoding='utf-8') == source

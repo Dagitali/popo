@@ -20,6 +20,7 @@ import pytest
 import yaml
 
 from popo.checks import actionlint
+from popo.checks.automation import _target
 from popo.config.automation import AutomationConfig
 from tests.support.files import FileWriter, snapshot_files
 
@@ -58,7 +59,7 @@ class TestReferenceResolutionReuse:
         text = f'jobs: {{check: {{steps: [{{uses: "{reference}"}}]}}}}'
         selected = [write_file(name, text) for name in ('one.yml', 'two.yml')]
         config = AutomationConfig(tmp_path, local_repositories=('example/repo',))
-        resolve = Mock(wraps=actionlint._target)
+        resolve = Mock(wraps=_target)
         monkeypatch.setattr(actionlint, '_target', resolve)
         before = snapshot_files(tmp_path)
         sources = actionlint._collect_sources(config, selected)

@@ -12,6 +12,7 @@ from unittest.mock import Mock
 import pytest
 
 from popo.checks import _source_boundaries, python_boundaries, swift_boundaries
+from popo.checks._source_inputs import read_source
 from popo.config.source_boundaries import (
     BoundaryConfig,
     load_boundaries_config,
@@ -199,7 +200,7 @@ class TestOverlappingBoundaryLayers:
         expected : str or None
             Decoded contents, or None when the initial read must fail.
         """
-        read = Mock(wraps=_source_boundaries.read_source)
+        read = Mock(wraps=read_source)
         monkeypatch.setattr(_source_boundaries, 'read_source', read)
 
         domain = boundary_case.domain

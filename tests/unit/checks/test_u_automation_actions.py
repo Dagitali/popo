@@ -10,6 +10,7 @@ from unittest.mock import Mock
 import pytest
 
 from popo.checks import automation
+from popo.checks._yaml import read_mapping
 from popo.checks.automation import validate
 from popo.config.automation import AutomationConfig
 from tests.support.files import FileWriter, snapshot_files
@@ -237,7 +238,7 @@ class TestSharedTargetSnapshots:
             workflow_globs=paths,
             action_globs=() if workflow else (target_name,),
         )
-        read = Mock(wraps=automation.read_mapping)
+        read = Mock(wraps=read_mapping)
         monkeypatch.setattr(automation, 'read_mapping', read)
         before = snapshot_files(tmp_path)
         assert validate(config) == (

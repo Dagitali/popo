@@ -6,11 +6,10 @@ Verify sanitized GitHub CLI GET responses without network access.
 
 import subprocess
 from collections.abc import Callable
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 
-from popo.checks import hosted
 from popo.checks.hosted import Response, _github_get
 
 # SECTION: FIXTURES
@@ -202,7 +201,6 @@ class TestGitHubReadAdapter:
     @pytest.mark.parametrize('returncode', (0, 1))
     def test_parser_depth_failure_remains_sanitized(
         self,
-        monkeypatch: pytest.MonkeyPatch,
         returncode: int,
         runner: Mock,
     ) -> None:
@@ -211,12 +209,15 @@ class TestGitHubReadAdapter:
 
         Parameters
         ----------
-        monkeypatch : pytest.MonkeyPatch
-            Pytest fixture restoring patched attributes and environment values.
         returncode : int
             Exit status returned by the simulated process.
         runner : unittest.mock.Mock
             Fresh process runner preventing real subprocess execution.
+
+        Notes
+        -----
+        Restore the patched JSON reader before checking diagnostics so the
+        injected failure cannot affect later assertions or other tests.
         """
         runner.return_value = subprocess.CompletedProcess(
             [],
@@ -224,12 +225,12 @@ class TestGitHubReadAdapter:
             'sensitive-value',
             'sensitive-value (HTTP 503)',
         )
-        monkeypatch.setattr(
-            hosted.json,
-            'loads',
-            Mock(side_effect=RecursionError('sensitive-value')),
-        )
-        result = _github_get('repos/example/library')
+        with patch(
+            'popo.checks.hosted.json.loads',
+            side_effect=RecursionError('sensitive-value'),
+        ) as parse:
+            result = _github_get('repos/example/library')
+        parse.assert_called_once_with('sensitive-value')
         assert result.data is None
         assert result.error == (
             'GitHub GET failed (HTTP 503)' if returncode else 'invalid JSON response'

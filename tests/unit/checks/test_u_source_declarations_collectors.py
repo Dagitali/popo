@@ -18,6 +18,8 @@ from popo.checks import (
 from popo.checks._python_signatures import CallableSignature
 from popo.checks._source_declarations import (
     CallableRequirements,
+    DeclarationRecord,
+    SourceFacts,
 )
 from tests.support.source_checks import SourceCase
 
@@ -103,11 +105,41 @@ class TestSourceCollectors:
     Verify native documentation and callable observations without execution.
     """
 
-    @pytest.mark.parametrize('case', ['none', 'returns', 'raises'])
+    @pytest.mark.parametrize(
+        'python_source,swift_tail,expected',
+        (
+            pytest.param(
+                'def f() -> None: pass',
+                '',
+                CallableRequirements(),
+                id='none',
+            ),
+            pytest.param(
+                'def f() -> int: return 1',
+                ' -> Int',
+                CallableRequirements('Returns'),
+                id='returns',
+            ),
+            pytest.param(
+                'def f() -> None: raise ValueError()',
+                ' rethrows -> Void',
+                CallableRequirements('', True),
+                id='raises',
+            ),
+            pytest.param(
+                'def f() -> int: raise ValueError()',
+                ' throws -> Int',
+                CallableRequirements('Returns', True),
+                id='returns-and-raises',
+            ),
+        ),
+    )
     def test_callable_documentation_requirements(
         self,
         source_case: SourceCase,
-        case: str,
+        python_source: str,
+        swift_tail: str,
+        expected: CallableRequirements,
     ) -> None:
         """
         Share requirement vocabulary while retaining each analysis source.
@@ -116,32 +148,28 @@ class TestSourceCollectors:
         ----------
         source_case : SourceCase
             Language-specific source parser, policy and fixture helpers.
-        case : str
-            Selected parameterized scenario identifier.
+        python_source : str
+            Native declaration supplying return and exception observations.
+        swift_tail : str
+            Native signature suffix, preserving throws/rethrows semantics.
+        expected : CallableRequirements
+            Independent expected result section and exception requirement.
+
+        Notes
+        -----
+        Cover absent, result-only, exception-only, and combined requirements
+        without executing either language's source.
         """
         if source_case.domain == 'python-source':
-            annotation, body = {
-                'none': ('None', 'pass'),
-                'returns': ('int', 'return 1'),
-                'raises': ('None', 'raise ValueError()'),
-            }[case]
-            syntax = ast.parse(f'def f() -> {annotation}: {body}').body[0]
+            syntax = ast.parse(python_source).body[0]
             assert isinstance(syntax, ast.FunctionDef)
             requirements = _python_declarations._requirements(
                 syntax,
                 CallableSignature.from_node(syntax),
             )
         else:
-            tail = {
-                'none': '',
-                'returns': ' -> Int',
-                'raises': ' rethrows -> Void',
-            }[case]
-            requirements = _swift_declarations._requirements('func', tail)
-        assert requirements == CallableRequirements(
-            'Returns' if case == 'returns' else '',
-            case == 'raises',
-        )
+            requirements = _swift_declarations._requirements('func', swift_tail)
+        assert requirements == expected
 
     def test_collectors_extract_shared_facts_without_execution(
         self,
@@ -188,6 +216,7 @@ class TestSourceCollectors:
         source_case : SourceCase
             Language-specific source parser, policy and fixture helpers.
         """
+        parsed: SourceFacts[DeclarationRecord]
         if source_case.domain == 'python-source':
             parsed = _python_declarations.parse(
                 '"""Overview."""\n'
@@ -307,6 +336,7 @@ class TestSourceCollectors:
         source_case : SourceCase
             Language-specific source parser, policy and fixture helpers.
         """
+        parsed: SourceFacts[DeclarationRecord]
         if source_case.domain == 'python-source':
             parsed = _python_declarations.parse(
                 'def outer() -> None:\n'
@@ -346,6 +376,7 @@ class TestSourceCollectors:
         multiline : bool
             Whether the scenario uses multiline source syntax.
         """
+        signature: CallableSignature | _swift_declarations._Signature
         if source_case.domain == 'python-source':
             parameters = '\n    value: int,\n' if multiline else 'value: int'
             source = f'def f({parameters}) -> int: return value'
@@ -380,6 +411,7 @@ class TestSourceCollectors:
         kind : str
             Native syntax kind or policy variant under test.
         """
+        declaration: DeclarationRecord
         if source_case.domain == 'python-source':
             source = (
                 'class C:\n    """Details."""\n'
@@ -397,9 +429,9 @@ class TestSourceCollectors:
                 else 'func f(value: Int) -> Int { value }'
             )
             code, documentation = _swift_declarations.lexical_view(source)
-            syntax = next(_swift_declarations._declaration_syntax(code))
+            swift_syntax = next(_swift_declarations._declaration_syntax(code))
             declaration = _swift_declarations._declaration(
-                syntax,
+                swift_syntax,
                 source.splitlines(),
                 documentation,
             )

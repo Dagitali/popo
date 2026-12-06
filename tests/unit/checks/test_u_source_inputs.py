@@ -198,6 +198,7 @@ class TestSourceInputFailures:
                 message.format(filename=source_case.filename) for message in messages
             ]
         if operation is not None:
+            assert failed_operation is not None
             failed_operation.assert_called_once()
         assert snapshot_files(tmp_path) == before
 

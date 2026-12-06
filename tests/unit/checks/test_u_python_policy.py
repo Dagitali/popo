@@ -235,9 +235,25 @@ class TestPythonPolicy:
         field : str
             Configuration path field replaced with a missing input.
         """
-        config = replace(python_policy, **{field: tmp_path / 'missing'})
-        before = snapshot_files(tmp_path)
         missing = tmp_path / 'missing'
+        config = replace(
+            python_policy,
+            metadata=missing if field == 'metadata' else python_policy.metadata,
+            ruff_config=missing
+            if field == 'ruff_config'
+            else python_policy.ruff_config,
+            python_version_file=(
+                missing
+                if field == 'python_version_file'
+                else python_policy.python_version_file
+            ),
+            workflow_directory=(
+                missing
+                if field == 'workflow_directory'
+                else python_policy.workflow_directory
+            ),
+        )
+        before = snapshot_files(tmp_path)
         expected = [
             f'workflow directory does not exist: {missing}'
             if field == 'workflow_directory'
