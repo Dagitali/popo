@@ -7,7 +7,6 @@ Exercise cycle-safe traversal and independent discovery/pair failures.
 """
 
 import json
-from collections.abc import Iterator
 from pathlib import Path
 from unittest.mock import patch
 
@@ -16,7 +15,8 @@ import pytest
 from popo.checks._yaml import mapping_nodes
 from popo.checks.safety import validate
 from popo.config.safety import SafetyConfig
-from tests.support.files import FileWriter
+from tests.support.discovery import DiscoveryFault
+from tests.support.files import FileWriter, snapshot_files
 
 # SECTION: FIXTURES
 
@@ -57,12 +57,15 @@ class TestSafetyFailureIsolation:
     """Keep independent findings when discovery or one npm pair fails."""
 
     @pytest.mark.parametrize('error', [PermissionError, ValueError])
+    @pytest.mark.parametrize('partial', (False, True), ids=('empty', 'partial'))
+    @pytest.mark.parametrize('workflow', ('ci.yml', 'other/broken-input.yml'))
     def test_discovery_errors_do_not_skip_other_checks(
         self,
         tmp_path: Path,
         write_file: FileWriter,
-        monkeypatch: pytest.MonkeyPatch,
-        error: type[Exception],
+        error: type[OSError | ValueError],
+        partial: bool,
+        workflow: str,
     ) -> None:
         """
         Retain later findings after errors during glob iteration.
@@ -73,61 +76,44 @@ class TestSafetyFailureIsolation:
             Per-test temporary directory supplied by pytest.
         write_file : FileWriter
             Fixture writing UTF-8 files beneath the temporary consumer root.
-        monkeypatch : pytest.MonkeyPatch
-            Pytest fixture restoring patched attributes and environment values.
-        error : type[Exception]
+        error : type[OSError] or type[ValueError]
             Error value or exception class injected by the scenario.
+        partial : bool
+            Yield a real matching candidate before the discovery error.
+        workflow : str
+            Independent workflow, including a same-basename collision trap.
+
+        Notes
+        -----
+        Shared DiscoveryFault preserves native directory/pattern selection and
+        raises with private details before yielding any matches or after real
+        matches. Safety discards the failed pattern's partial inventory while
+        inspecting later workflows and npm pairs. Scoped patches restore
+        filesystem methods, and all fixture bytes remain unchanged.
         """
-        write_file('ci.yml', 'on: pull_request_target')
+        write_file(workflow, 'on: pull_request_target')
+        if partial:
+            write_file('broken-input.yml', 'on: workflow_run')
         write_file('package.json', '{"name":"consumer"}')
         write_file(
             'package-lock.json',
             '{"lockfileVersion":3,"packages":{"":{"name":"other"}}}',
         )
-        original = Path.glob
-
-        def glob(
-            path: Path,
-            pattern: str,
-        ) -> Iterator[Path]:
-            """
-            Yield real matches and inject the selected discovery failure.
-
-            Parameters
-            ----------
-            path : Path
-                Input path inspected by the operation.
-            pattern : str
-                Glob or literal selection passed to the operation.
-
-            Yields
-            ------
-            Path
-                Real matching paths yielded before any injected discovery
-                error.
-
-            Raises
-            ------
-            OSError, ValueError
-                If the configured discovery operation fails; earlier matches
-                may already have been yielded.
-            """
-            if pattern == 'broken*.yml':
-                raise error('PRIVATE DISCOVERY DETAILS')
-            yield from original(path, pattern)
-
-        monkeypatch.setattr(Path, 'glob', glob)
-        assert validate(
-            SafetyConfig(
-                tmp_path,
-                workflows=('broken*.yml', 'ci.yml'),
-                npm_pairs=(('package.json', 'package-lock.json'),),
-            ),
-        ) == [
+        config = SafetyConfig(
+            tmp_path,
+            workflows=('broken*.yml', workflow),
+            npm_pairs=(('package.json', 'package-lock.json'),),
+        )
+        fault = DiscoveryFault('glob', tmp_path, error, 'broken*.yml')
+        before = snapshot_files(tmp_path)
+        with fault.patched():
+            findings = validate(config)
+        assert findings == [
             'cannot discover safety workflows: broken*.yml',
-            'ci.yml: privileged trigger pull_request_target needs exception',
+            f'{workflow}: privileged trigger pull_request_target needs exception',
             'package.json -> package-lock.json: root name differs',
         ]
+        assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
         'dependencies,message',
@@ -165,6 +151,7 @@ class TestSafetyFailureIsolation:
             'later-lock.json',
             '{"lockfileVersion":3,"packages":{"":{"name":"other"}}}',
         )
+        before = snapshot_files(tmp_path)
         assert validate(
             SafetyConfig(
                 tmp_path,
@@ -178,6 +165,7 @@ class TestSafetyFailureIsolation:
             f'package.json -> package-lock.json: {message}',
             'later.json -> later-lock.json: root name differs',
         ]
+        assert snapshot_files(tmp_path) == before
 
 
 class TestWorkflowAliases:
@@ -223,7 +211,7 @@ class TestWorkflowAliases:
             '        with: {ref: "${{ github.event.pull_request.head.sha }}"}\n'
             f'      - run: "{script}"\n'
         )
-        path = write_file('ci.yml', source)
+        write_file('ci.yml', source)
         expected = []
         if event == 'pull_request_target':
             expected.extend(
@@ -234,10 +222,11 @@ class TestWorkflowAliases:
             )
         if unsafe:
             expected.append('ci.yml: event data interpolated directly into run')
+        before = snapshot_files(tmp_path)
         with patch('popo.checks.safety.mapping_nodes', wraps=mapping_nodes) as walk:
             assert validate(SafetyConfig(tmp_path, workflows=('ci.yml',))) == expected
         walk.assert_called_once()
-        assert path.read_text(encoding='utf-8') == source
+        assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize('shared', (False, True))
     def test_repeated_alias_is_inspected_once(
@@ -261,9 +250,11 @@ class TestWorkflowAliases:
         step = '{run: "echo ${{ github.event.issue.title }}"}'
         steps = f'&step {step}, *step' if shared else f'{step}, {step}'
         write_file('ci.yml', f'on: push\njobs: {{check: {{steps: [{steps}]}}}}')
+        before = snapshot_files(tmp_path)
         assert validate(SafetyConfig(tmp_path, workflows=('ci.yml',))) == [
             'ci.yml: event data interpolated directly into run',
         ] * (1 if shared else 2)
+        assert snapshot_files(tmp_path) == before
 
 
 # !SECTION
