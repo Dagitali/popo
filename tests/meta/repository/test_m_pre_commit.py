@@ -185,7 +185,7 @@ class TestLocalHooks:
         )
 
     @pytest.mark.parametrize(
-        ('filename', 'selected'),
+        'filename,selected',
         (
             ('tests/unit/test_u_example.py', True),
             ('tests/integration/test_i_example.py', True),
@@ -233,7 +233,7 @@ class TestLocalHooks:
         assert matches is selected
 
     @pytest.mark.parametrize(
-        ('hook_id', 'entry'),
+        'hook_id,entry',
         [
             ('ruff-check', 'python -m ruff check'),
             ('ruff-format', 'python -m ruff format --check'),
@@ -276,7 +276,7 @@ class TestLocalHooks:
         assert hook['types_or'] == ['python', 'pyi']
 
     @pytest.mark.parametrize(
-        ('hook_id', 'entry', 'stage'),
+        'hook_id,entry,stage',
         [
             ('make-check-pre-commit', 'make check-pre-commit', 'pre-commit'),
             ('make-check-pre-push', 'make check-pre-push', 'pre-push'),
