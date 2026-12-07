@@ -135,7 +135,9 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   `checks/test_u_source_documentation.py` covers callable contracts and exact-case parameter
   coverage; `checks/test_u_source_documentation_markup.py` covers comparable NumPy/DocC evidence and
   intentional markup differences; `checks/test_u_source_documentation_presence.py` covers native
-  presence switches, optional-documentation spacing, and diagnostic precedence;
+  presence switches, optional-documentation spacing, and diagnostic precedence.  Swift spacing
+  crosses explicit presence expectations with blank-line and spacing-policy states, including tabs,
+  spaces, and newlines, while preserving configuration/declaration object graphs;
   `checks/test_u_source_documentation_evaluation.py` covers evaluation, dialect mapping, and reader
   contracts.  The runner matrix crosses callable/nominal inputs with enabled/disabled overview and
   declaration policies while retaining Swift's independent member switch.
