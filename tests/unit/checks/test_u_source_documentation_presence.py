@@ -4,6 +4,7 @@
 Compare native presence switches, whitespace rules, and diagnostic order.
 """
 
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -152,19 +153,19 @@ class TestDeclarationDocumentationOrder:
 class TestSwiftDocumentationSpacing:
     """Keep optional docs, whitespace, and spacing switches independent."""
 
+    @pytest.mark.parametrize('separated', (False, True))
+    @pytest.mark.parametrize('enabled', (False, True))
     @pytest.mark.parametrize(
-        'doc,required,separated,enabled,spacing_line',
+        ('doc', 'required', 'present', 'candidate_line'),
         (
-            ('', False, False, True, None),
-            ('', True, False, True, None),
-            ('   ', True, False, True, None),
-            ('   ', False, False, True, 6),
-            ('Details.', True, False, True, 6),
-            ('Details.', False, False, True, 6),
-            ('Details.', True, True, True, None),
-            ('   ', False, True, True, None),
-            ('Details.', True, False, False, None),
-            ('   ', False, False, False, None),
+            ('', False, False, None),
+            ('', True, False, None),
+            ('   ', True, False, None),
+            ('   ', False, False, 6),
+            ('Details.', True, True, 6),
+            ('Details.', False, True, 6),
+            ('\t\n', True, False, None),
+            ('\t\n', False, False, 6),
         ),
     )
     def test_native_spacing_observations(
@@ -174,10 +175,14 @@ class TestSwiftDocumentationSpacing:
         required: bool,
         separated: bool,
         enabled: bool,
-        spacing_line: int | None,
+        present: bool,
+        candidate_line: int | None,
     ) -> None:
         """
         Report spacing only for eligible unseparated documentation.
+
+        Cross both blank-line and spacing-policy states with independent
+        presence expectations; preserve configuration and declaration graphs.
 
         Parameters
         ----------
@@ -191,14 +196,18 @@ class TestSwiftDocumentationSpacing:
             Whether a blank line precedes the attached text.
         enabled : bool
             Whether the declaration-spacing policy is enabled.
-        spacing_line : int or None
-            Expected physical location, absent when spacing is inapplicable.
+        present : bool
+            Independent native presence expectation for the attached text.
+        candidate_line : int or None
+            Expected physical location for enabled, unseparated documentation,
+            absent when presence rules make spacing inapplicable.
 
         Notes
         -----
         Required whitespace-only docs are missing and suppress spacing.
         Optional whitespace-only docs may still require a preceding blank
-        line. Empty text never produces a spacing observation.
+        line. Empty text never produces a spacing observation. Spaces, tabs,
+        and newlines remain absent documentation under Swift's native rules.
         """
         config = SourceCheckConfig(
             tmp_path,
@@ -213,9 +222,12 @@ class TestSwiftDocumentationSpacing:
             6,
             separated,
         )
+        before = deepcopy((config, declaration))
+        expected_line = None if separated or not enabled else candidate_line
         assert _swift_documentation._presence(declaration, config) == (
-            DocumentationPresence(required, doc == 'Details.', spacing_line)
+            DocumentationPresence(required, present, expected_line)
         )
+        assert (config, declaration) == before
 
 
 # !SECTION
