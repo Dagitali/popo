@@ -7,6 +7,7 @@ Verify template discovery, companion boundaries, and independent findings.
 from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
+from unittest.mock import patch
 
 import pytest
 
@@ -106,20 +107,18 @@ class TestTemplateDiscovery:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        ('files', 'location', 'message', 'owned'),
+        'files,location,message',
         [
             pytest.param(
                 {},
                 None,
                 'no automation files match: templates/*.yml',
-                True,
                 id='unmatched-glob',
             ),
             pytest.param(
                 {'templates/ci.yml': 'name: CI'},
                 'templates/ci.yml',
-                'ci.properties.json',
-                False,
+                None,
                 id='missing-companion',
             ),
             pytest.param(
@@ -130,7 +129,6 @@ class TestTemplateDiscovery:
                 },
                 'templates/other.properties.json',
                 'orphan template metadata',
-                True,
                 id='orphan-companion',
             ),
         ],
@@ -141,11 +139,10 @@ class TestTemplateDiscovery:
         write_file: FileWriter,
         files: dict[str, str],
         location: str | None,
-        message: str,
-        owned: bool,
+        message: str | None,
     ) -> None:
         """
-        Verify template discovery.
+        Distinguish unmatched templates and missing/orphan companions.
 
         Diagnose unmatched templates and missing or orphan companions
         separately.
@@ -161,11 +158,9 @@ class TestTemplateDiscovery:
             scenario.
         location : str or None
             Root-relative diagnostic owner, or None for a global glob failure.
-        message : str
-            Expected discovery diagnostic.
-        owned : bool
-            Whether to require the entire owned diagnostic; missing-file OS
-            messages retain platform-specific wording and the companion name.
+        message : str or None
+            Complete owned diagnostic, or None to compare the full native
+            missing-companion error with an independent UTF-8 read oracle.
         """
         for path, content in files.items():
             write_file(path, content)
@@ -175,42 +170,75 @@ class TestTemplateDiscovery:
             template_globs=('templates/*.yml',),
         )
         before = snapshot_files(tmp_path)
-        failures = validate(config)
+        if message is None:
+            assert location is not None
+            companion = (tmp_path / location).with_suffix('.properties.json')
+            with pytest.raises(FileNotFoundError) as raised:
+                companion.read_text(encoding='utf-8')
+            message = str(raised.value)
         prefix = f'{tmp_path / location}: ' if location else ''
-        if owned:
-            assert failures == [prefix + message]
-        else:
-            assert len(failures) == 1
-            assert failures[0].startswith(prefix)
-            assert message in failures[0]
+        assert validate(config) == [prefix + message]
         assert snapshot_files(tmp_path) == before
 
-    def test_template_symlink_escape(
+    @pytest.mark.parametrize('pins_only', (False, True), ids=('full', 'pins'))
+    @pytest.mark.parametrize(
+        'target_exists,diagnostic',
+        (
+            (True, '{link}: path escapes repository: {link}'),
+            (False, 'no automation files match: *.yml'),
+        ),
+    )
+    def test_template_symlink_boundaries(
         self,
         tmp_path: Path,
         write_file: FileWriter,
         symlink: Callable[[Path, Path], None],
+        target_exists: bool,
+        diagnostic: str,
+        pins_only: bool,
     ) -> None:
         """
-        Reject templates resolving outside the consumer root.
+        Reject templates resolving outside the consumer root before reading.
+
+        Existing escaping targets fail containment; dangling links are excluded
+        by file-only discovery and retain the unmatched-glob finding. Full and
+        pins-only validation leave both kinds of target unopened.
 
         Parameters
         ----------
         tmp_path : pathlib.Path
             Temporary directory for isolated test inputs.
-        symlink : collections.abc.Callable
-            Platform-aware creator for temporary symbolic links.
         write_file : FileWriter
             UTF-8 writer creating parent directories in ``tmp_path``.
+        symlink : collections.abc.Callable
+            Platform-aware creator for temporary symbolic links.
+        target_exists : bool
+            Create the external target, or retain a dangling file symlink.
+        diagnostic : str
+            Complete expected finding with an optional link-path placeholder.
+        pins_only : bool
+            Check reference pins while retaining discovery and containment.
         """
-        outside = write_file('outside/ci.yml', 'name: CI')
+        outside = tmp_path / 'outside/ci.yml'
+        if target_exists:
+            write_file('outside/ci.yml', 'name: CI')
         root = tmp_path / 'templates'
         root.mkdir()
         symlink(root / 'link.yml', outside)
         config = AutomationConfig(root, workflow_globs=(), template_globs=('*.yml',))
         link = root / 'link.yml'
         before = snapshot_files(tmp_path)
-        assert validate(config) == [f'{link}: path escapes repository: {link}']
+        with patch.object(
+            Path,
+            'open',
+            side_effect=AssertionError('escaping template must remain unread'),
+        ) as opened:
+            assert validate(config, pins_only=pins_only) == [
+                diagnostic.format(link=link),
+            ]
+        opened.assert_not_called()
+        assert link.is_symlink() and link.readlink() == outside
+        assert outside.exists() is target_exists
         assert snapshot_files(tmp_path) == before
 
 
