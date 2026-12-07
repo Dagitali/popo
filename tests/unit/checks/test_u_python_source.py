@@ -19,36 +19,9 @@ from tests.support.files import FileWriter, snapshot_files
 
 
 class TestPythonSource:
-    """Use fresh synthetic policies; never inspect host financial inputs."""
-
-    def test_annotated_multiline_signatures_and_self_exception(
-        self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Verify annotated multiline signatures and self exception.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        """
-        (tmp_path / 'popo.toml').write_text(
-            '[python-source]\ninclude = ["*.py"]\nannotations = true\n'
-            'parameter-lines = true\nalphabetical-methods = true',
-            encoding='utf-8',
-        )
-        (tmp_path / 'sample.py').write_text(
-            'from typing import Self\nclass C:\n'
-            ' def a(self: Self) -> None: pass\n'
-            ' async def b(\n  self: Self,\n  x: int = 1,\n'
-            '  /,\n  *args: int,\n  y: int = 2,\n  **kwargs: int,\n'
-            ' ) -> None: pass\n',
-            encoding='utf-8',
-        )
-        assert (
-            python_source.validate(load_source_check(tmp_path, 'python-source')) == []
-        )
+    """
+    Check isolated synthetic source files and policies without execution.
+    """
 
     @pytest.mark.parametrize('kind', ('missing', 'escaped', 'excluded', 'undecodable'))
     def test_inputs_fail_closed(
@@ -188,70 +161,95 @@ class TestPythonSource:
         assert ast.dump(syntax, include_attributes=True) == before
 
     @pytest.mark.parametrize(
-        'source,option,diagnostic',
-        [
-            pytest.param(source, option, diagnostic, id=f'{source}-{option}-{label}')
-            for source, option, label, diagnostic in (
-                (
-                    'def f(x): pass',
-                    'annotations = true',
-                    'missing signature',
-                    'sample.py:1: missing signature annotations',
-                ),
-                (
-                    'def f(x: int) -> None: pass',
-                    'parameter-lines = true',
-                    'separate lines',
-                    'sample.py:1: parameters require separate lines',
-                ),
-                (
-                    'class C:\n def z(self): pass\n def a(self): pass',
-                    'alphabetical-methods = true',
-                    'not alphabetical',
-                    'sample.py:1: instance methods not alphabetical',
-                ),
-                (
-                    '"""Long documentation"""',
-                    'documentation-width = 10',
-                    'documentation line',
-                    'sample.py:1: documentation line too long',
-                ),
-                (
-                    'x = 1\ny = 2',
-                    'max-file-lines = 1',
-                    'file exceeds',
-                    'sample.py: file exceeds configured line limit',
-                ),
-                (
-                    'def broken(',
-                    '',
-                    'invalid Python',
-                    'sample.py:1: invalid Python source',
-                ),
-                (
-                    'async def f(x): pass',
-                    'annotations = true',
-                    'missing signature',
-                    'sample.py:1: missing signature annotations',
-                ),
-                (
-                    'def f(\n x: int = (\n  1\n ),\n) -> None: pass',
-                    'parameter-lines = true',
-                    'separate lines',
-                    'sample.py:1: parameters require separate lines',
-                ),
-            )
-        ],
+        'source,option,messages',
+        (
+            pytest.param(
+                'def f(x): pass',
+                'annotations = true',
+                ('sample.py:1: missing signature annotations',),
+                id='missing-annotations',
+            ),
+            pytest.param(
+                'def f(x: int) -> None: pass',
+                'parameter-lines = true',
+                ('sample.py:1: parameters require separate lines',),
+                id='inline-parameter',
+            ),
+            pytest.param(
+                'class C:\n def z(self): pass\n def a(self): pass',
+                'alphabetical-methods = true',
+                ('sample.py:1: instance methods not alphabetical',),
+                id='method-order',
+            ),
+            pytest.param(
+                '"""Long documentation"""',
+                'documentation-width = 10',
+                ('sample.py:1: documentation line too long',),
+                id='docstring-width',
+            ),
+            pytest.param(
+                'x = 1\ny = 2',
+                'max-file-lines = 1',
+                ('sample.py: file exceeds configured line limit',),
+                id='file-length',
+            ),
+            pytest.param(
+                'def broken(',
+                '',
+                ('sample.py:1: invalid Python source',),
+                id='invalid-syntax',
+            ),
+            pytest.param(
+                'async def f(x): pass',
+                'annotations = true',
+                ('sample.py:1: missing signature annotations',),
+                id='async-annotations',
+            ),
+            pytest.param(
+                'def f(\n x: int = (\n  1\n ),\n) -> None: pass',
+                'parameter-lines = true',
+                ('sample.py:1: parameters require separate lines',),
+                id='multiline-default',
+            ),
+            pytest.param(
+                'from typing import Self\nclass C:\n'
+                ' def a(self: Self) -> None: pass\n'
+                ' async def b(\n  self: Self,\n  x: int = 1,\n'
+                '  /,\n  *args: int,\n  y: int = 2,\n  **kwargs: int,\n'
+                ' ) -> None: pass\n',
+                'annotations = true\n'
+                'parameter-lines = true\n'
+                'alphabetical-methods = true',
+                (),
+                id='multiline-signatures-self',
+            ),
+            pytest.param(
+                'def identity[T = int](value: T) -> T: return value',
+                'annotations = true',
+                (),
+                id='generic-default',
+            ),
+            pytest.param(
+                'async def identity[T = int](value: T) -> T: return value',
+                'annotations = true',
+                (),
+                id='async-generic-default',
+            ),
+        ),
     )
     def test_python_rules(
         self,
         tmp_path: Path,
         source: str,
         option: str,
-        diagnostic: str,
+        messages: tuple[str, ...],
     ) -> None:
         """
-        Verify python rules.
+        Compare accepted signatures and exact source-policy findings.
+
+        Verify annotated multiline signatures and the self exception together
+        with rejected policy inputs. Generic defaults cover synchronous and
+        asynchronous Python 3.13 declarations without executing consumer code.
 
         Parameters
         ----------
@@ -261,8 +259,9 @@ class TestPythonSource:
             Decoded input text to inspect without executing it.
         option : str
             Configuration option selected for the scenario.
-        diagnostic : str
-            Complete expected diagnostic text and relative source location.
+        messages : tuple[str, ...]
+            Complete ordered diagnostics and relative source locations, empty
+            when the selected source satisfies every enabled rule.
         """
         (tmp_path / 'popo.toml').write_text(
             '[python-source]\ninclude = ["*.py"]\n' + option,
@@ -271,7 +270,7 @@ class TestPythonSource:
         (tmp_path / 'sample.py').write_text(source, encoding='utf-8')
         before = snapshot_files(tmp_path)
         findings = python_source.validate(load_source_check(tmp_path, 'python-source'))
-        assert findings == [diagnostic]
+        assert findings == list(messages)
         assert snapshot_files(tmp_path) == before
         assert all(source not in finding for finding in findings)
 
