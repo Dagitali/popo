@@ -660,7 +660,9 @@ unread existing and dangling external targets.  Fence/comment/anchor syntax live
 styles.  Fence cases carry their own IDs and independent expected physical line numbers;
 backtick/tilde variants cover mismatched, longer, and unclosed delimiters while preserving input
 bytes.  Discovery cases use an independent expected exclusion list and assert traversed directory
-scopes, so implementation edits cannot silently remove case coverage.  Lexical source discovery
+scopes, so implementation edits cannot silently remove case coverage.  Maintained GitHub/lookalike
+paths share a source-selection matrix beside generated/vendor inputs; only the maintained source is
+read once as UTF-8, and complete diagnostics and fixture bytes are preserved.  Lexical discovery
 retains symlink matches; resolved confinement applies to explicit link destinations.  Containment
 cases preserve both consumer and external fixture bytes, and missing-root checks verify no directory
 is created.  The split preserves the original scenarios and detailed method documentation.
