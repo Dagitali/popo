@@ -240,13 +240,17 @@ class TestMappingTraversal:
 class TestYamlSnapshots:
     """Keep text and file parsing under the same safe mapping contract."""
 
+    @pytest.mark.parametrize('label', ('document', 'workflow'))
     @pytest.mark.parametrize(
         'source,error,message',
         [
-            ('', ValueError, 'document must be a mapping'),
-            ('[]', ValueError, 'document must be a mapping'),
+            ('', ValueError, '{label} must be a mapping'),
+            ('[]', ValueError, '{label} must be a mapping'),
+            ('null', ValueError, '{label} must be a mapping'),
             ('a: 1\na: 2', ValueError, 'duplicate YAML key: a'),
             ('1: value', ValueError, 'YAML mapping keys must be strings'),
+            ('child: {a: 1, a: 2}', ValueError, 'duplicate YAML key: a'),
+            ('child: {1: value}', ValueError, 'YAML mapping keys must be strings'),
             ('[', yaml.YAMLError, None),
             ('!!python/object:builtins.object {}', yaml.YAMLError, None),
         ],
@@ -255,11 +259,15 @@ class TestYamlSnapshots:
         self,
         parse_yaml: YamlParser,
         source: str,
+        label: str,
         error: type[ValueError | yaml.YAMLError],
         message: str | None,
     ) -> None:
         """
-        Reject unsafe or malformed inputs with both parsing interfaces.
+        Reject unsafe, malformed or non-mapping inputs with either interface.
+
+        Label shape errors consistently through both parsing interfaces; key
+        validation and native parser details remain independent of the label.
 
         Parameters
         ----------
@@ -267,15 +275,23 @@ class TestYamlSnapshots:
             Independent text or file parser retaining the same safe contract.
         source : str
             Decoded input text to inspect without executing it.
+        label : str
+            Mapping name retained in shape errors by either parser interface.
         error : type[ValueError] or type[yaml.YAMLError]
             Expected owned validation or native parser exception class.
         message : str or None
-            Complete owned error text, or None for native parser details.
+            Owned error template with an optional label placeholder, or None
+            to compare complete native details with the safe-loader oracle.
         """
+        if message is None:
+            with pytest.raises(error) as native:
+                yaml.safe_load(source)
+            expected = str(native.value)
+        else:
+            expected = message.format(label=label)
         with pytest.raises(error) as raised:
-            parse_yaml(source)
-        if message is not None:
-            assert str(raised.value) == message
+            parse_yaml(source, label=label)
+        assert str(raised.value) == expected
 
     @pytest.mark.parametrize(
         'source,expected',
@@ -329,22 +345,6 @@ class TestYamlSnapshots:
         assert isinstance(child, dict)
         assert set(child) == {'loop'}
         assert child['loop'] is child
-
-    def test_mapping_label_is_preserved(
-        self,
-        parse_yaml: YamlParser,
-    ) -> None:
-        """
-        Label shape errors consistently through both parsing interfaces.
-
-        Parameters
-        ----------
-        parse_yaml : YamlParser
-            Independent text or file parser retaining the same safe contract.
-        """
-        with pytest.raises(ValueError) as raised:
-            parse_yaml('null', label='workflow')
-        assert str(raised.value) == 'workflow must be a mapping'
 
 
 # !SECTION
