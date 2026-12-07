@@ -678,8 +678,10 @@ diagnostics and unchanged source bytes; use parameterized fixtures for mapping a
 Traversal depth tests construct Python containers directly so parser limits do not mask walker bugs.
 Parser cases share a frozen `YamlParser` fixture selecting text or file input.  File cases verify
 byte preservation even when parsing raises, and both interfaces check exact owned errors and mapping
-labels.  Scalar-type expectations and cyclic-alias identity have separate cases, including
-mixed-case booleans and YAML words that must remain strings.
+labels.  One rejection matrix checks default/custom labels for top-level and nested key errors;
+native parser details are compared with an independent safe-loader result.  Scalar-type expectations
+and cyclic-alias identity have separate cases, including mixed-case booleans and YAML words that
+must remain strings.
 
 ## Common Commands
 
