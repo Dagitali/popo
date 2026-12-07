@@ -5,12 +5,12 @@ Test release headings, calendar dates, and missing changelog errors.
 """
 
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import pytest
 
 from popo.checks.changelog import validate
-from tests.support.files import FileWriter
+from tests.support.files import FileWriter, snapshot_files
 
 # SECTION: TESTS
 
@@ -28,6 +28,11 @@ class TestChangelog:
     @pytest.mark.parametrize(
         ('content', 'expected'),
         [
+            pytest.param(
+                None,
+                ('changelog does not exist: {path}',),
+                id='missing-file',
+            ),
             pytest.param('## [1.2.3] - 2026-09-20\n', (), id='dated-release'),
             pytest.param(
                 '# Changelog\n',
@@ -69,32 +74,52 @@ class TestChangelog:
         ],
     )
     @pytest.mark.parametrize('release', ['1.2.3', 'v1.2.3'])
-    def test_dated_release(
+    def test_release_entries_and_missing_changelog(
         self,
         write_file: FileWriter,
-        content: str,
+        tmp_path: Path,
+        content: str | None,
         expected: tuple[str, ...],
         release: str,
     ) -> None:
         """
-        Verify release headings, dates, and optional version prefixes.
+        Verify release headings, dates, missing files and version prefixes.
+
+        Missing changelogs produce the complete file diagnostic without being
+        read; existing inputs are read exactly once and remain unchanged.
 
         Parameters
         ----------
         write_file : FileWriter
             UTF-8 writer creating parent directories in ``tmp_path``.
-        content : str
-            File contents selected for the parameterized success or failure
-            scenario.
+        tmp_path : pathlib.Path
+            Temporary directory for isolated test inputs.
+        content : str or None
+            File contents selected for the success/failure scenario, or None
+            to leave the changelog missing.
         expected : tuple[str, ...]
-            Immutable expected diagnostics; an empty tuple means success.
+            Immutable diagnostics with an optional path placeholder; an empty
+            tuple means success.
         release : str
             Release-version string supplied to changelog validation.
         """
-        path = write_file('CHANGELOG.md', content)
-        before = path.read_bytes()
-        assert validate(path, release) == list(expected)
-        assert path.read_bytes() == before
+        path = tmp_path / 'CHANGELOG.md'
+        if content is not None:
+            write_file('CHANGELOG.md', content)
+        before = snapshot_files(tmp_path)
+        with patch.object(
+            Path,
+            'read_text',
+            autospec=True,
+            side_effect=Path.read_text,
+        ) as read:
+            assert validate(path, release) == [
+                message.format(path=path) for message in expected
+            ]
+        assert read.call_args_list == (
+            [] if content is None else [call(path, encoding='utf-8')]
+        )
+        assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
         'release',
@@ -125,21 +150,6 @@ class TestChangelog:
             ]
         is_file.assert_not_called()
         read.assert_not_called()
-
-    def test_missing_file(
-        self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Verify a missing changelog produces the expected file diagnostic.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Temporary directory for isolated test inputs.
-        """
-        path = tmp_path / 'CHANGELOG.md'
-        assert validate(path, '1.2.3') == [f'changelog does not exist: {path}']
 
 
 # !SECTION
