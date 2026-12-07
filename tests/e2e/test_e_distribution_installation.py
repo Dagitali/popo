@@ -79,7 +79,7 @@ class TestInstalledCLI:
     """
 
     @pytest.mark.parametrize(
-        ('reference', 'status'),
+        'reference,status',
         [('upstream/action@main', 1), ('upstream/action@' + 'a' * 40, 0)],
         ids=['mutable', 'pinned'],
     )
@@ -138,7 +138,7 @@ class TestInstalledCLI:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        ('content', 'status', 'message'),
+        'content,status,message',
         [
             ('# Consumer\n', 0, None),
             (
