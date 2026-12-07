@@ -4,6 +4,7 @@
 Test Python-policy input boundaries, snapshots, and diagnostic order.
 """
 
+import tomllib
 from dataclasses import replace
 from pathlib import Path
 from typing import Literal
@@ -71,87 +72,93 @@ class TestPythonPolicyInputBoundaries:
         ]
         assert snapshot_files(python_policy.metadata.parent) == before
 
-    @pytest.mark.parametrize('missing', [False, True], ids=['malformed', 'missing'])
-    def test_shared_metadata_failure_is_reported_once(
+    @pytest.mark.parametrize('parser', ('text', 'scoped'))
+    @pytest.mark.parametrize('initial', ('valid', 'malformed', 'missing'))
+    def test_shared_metadata_is_read_once_and_refreshed(
         self,
         python_policy: PythonPolicyConfig,
-        missing: bool,
+        parser: Literal['text', 'scoped'],
+        initial: Literal['valid', 'malformed', 'missing'],
     ) -> None:
         """
-        Avoid duplicate diagnostics for one package/Ruff metadata input.
+        Share package/mypy/Ruff metadata within a run and refresh later reads.
+
+        Missing or malformed shared metadata produces one complete diagnostic.
+        Later validations observe edited or repaired metadata instead of
+        retaining process-wide successes or failures. Each run uses a fresh
+        read spy, preserves inspected bytes, and continues independent version
+        and workflow checks after a metadata failure. Scoped parsing retains
+        its finding for the fixture's legacy root-level version declaration.
 
         Parameters
         ----------
         python_policy : PythonPolicyConfig
-            Consumer-owned expectations used by the operation.
-        missing : bool
-            Whether the selected input or policy field is absent.
+            Consumer-owned expectations with shared package/Ruff metadata.
+        parser : {'text', 'scoped'}
+            Workflow reader whose metadata/read-order contract is checked.
+        initial : {'valid', 'malformed', 'missing'}
+            Initial metadata state, followed by drift for a valid document or
+            repair for a malformed/missing document.
         """
-        if missing:
-            python_policy.metadata.unlink()
+        config = replace(python_policy, workflow_parser=parser)
+        contents = config.metadata.read_text(encoding='utf-8')
+        marker = f'target-version = "{config.ruff_target_version}"'
+        assert contents.count(marker) == 1
+        paths = (
+            config.metadata,
+            config.python_version_file,
+            config.workflow_directory / 'ci.yml',
+        )
+        workflow_findings = (
+            [f'{paths[-1]}: no explicit python-version declarations']
+            if parser == 'scoped'
+            else []
+        )
+        data: str | None
+        if initial == 'missing':
+            data = None
+            expected = [f'Python-policy file does not exist: {config.metadata}']
+        elif initial == 'malformed':
+            data = '['
+            with pytest.raises(tomllib.TOMLDecodeError) as error:
+                tomllib.loads(data)
+            expected = [f'{config.metadata}: invalid TOML: {error.value}']
         else:
-            python_policy.metadata.write_text('[', encoding='utf-8')
-        before = snapshot_files(python_policy.metadata.parent)
-        failures = validate(python_policy, running_version='3.13')
-        if missing:
-            assert failures == [
-                f'Python-policy file does not exist: {python_policy.metadata}',
+            data, expected = contents, []
+        for text, findings in (
+            (data, expected),
+            (
+                contents.replace(marker, 'target-version = "py314"')
+                if initial == 'valid'
+                else contents,
+                [
+                    f'{config.metadata}: Ruff target-version must equal '
+                    f'{config.ruff_target_version!r}',
+                ]
+                if initial == 'valid'
+                else [],
+            ),
+        ):
+            if text is None:
+                config.metadata.unlink()
+            else:
+                config.metadata.write_text(text, encoding='utf-8')
+            before = snapshot_files(config.metadata.parent)
+            with patch.object(
+                Path,
+                'read_text',
+                autospec=True,
+                side_effect=Path.read_text,
+            ) as reads:
+                assert validate(config, running_version='3.13') == [
+                    *findings,
+                    *workflow_findings,
+                ]
+            assert reads.call_args_list == [
+                call(path, encoding='utf-8')
+                for path in (paths if text is not None else paths[1:])
             ]
-        else:
-            assert len(failures) == 1
-            assert failures[0].startswith(f'{python_policy.metadata}: invalid TOML: ')
-        assert snapshot_files(python_policy.metadata.parent) == before
-
-    def test_shared_metadata_is_read_once(
-        self,
-        python_policy: PythonPolicyConfig,
-    ) -> None:
-        """
-        Use one observation for package, mypy and embedded Ruff settings.
-
-        Parameters
-        ----------
-        python_policy : PythonPolicyConfig
-            Consumer-owned expectations used by the operation.
-
-        Notes
-        -----
-        Later validations observe edited metadata instead of retaining a
-        process-wide parse cache. Each run preserves the inspected bytes.
-        """
-        contents = python_policy.metadata.read_text(encoding='utf-8')
-        marker = f'target-version = "{python_policy.ruff_target_version}"'
-        assert marker in contents
-        expected_reads = [
-            call(path, encoding='utf-8')
-            for path in (
-                python_policy.metadata,
-                python_policy.python_version_file,
-                python_policy.workflow_directory / 'ci.yml',
-            )
-        ]
-        before = snapshot_files(python_policy.metadata.parent)
-        with patch.object(
-            Path,
-            'read_text',
-            autospec=True,
-            side_effect=Path.read_text,
-        ) as reads:
-            assert validate(python_policy, running_version='3.13') == []
-            assert reads.call_args_list == expected_reads
-            assert snapshot_files(python_policy.metadata.parent) == before
-            python_policy.metadata.write_text(
-                contents.replace(marker, 'target-version = "py314"'),
-                encoding='utf-8',
-            )
-            before = snapshot_files(python_policy.metadata.parent)
-            reads.reset_mock()
-            assert validate(python_policy, running_version='3.13') == [
-                f'{python_policy.metadata}: Ruff target-version must equal '
-                f'{python_policy.ruff_target_version!r}',
-            ]
-            assert reads.call_args_list == expected_reads
-        assert snapshot_files(python_policy.metadata.parent) == before
+            assert snapshot_files(config.metadata.parent) == before
 
     @pytest.mark.parametrize(
         'unresolved_first',
