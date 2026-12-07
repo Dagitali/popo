@@ -218,14 +218,15 @@ class TestUpstream:
         elif scenario == 'missing-manifest':
             manifest.unlink()
         elif scenario == 'uncovered':
-            (target.parent / 'extra.txt').write_text('extra')
-        elif scenario == 'no-match':
+            (target.parent / 'extra.txt').write_text('extra', encoding='utf-8')
+        elif scenario in ('no-match', 'directory-only'):
+            pattern = 'copies/*.absent' if scenario == 'no-match' else 'only-directory'
+            if scenario == 'directory-only':
+                (upstream_consumer / pattern).mkdir()
             policy = upstream_consumer / 'popo.toml'
             policy.write_text(
-                policy.read_text(encoding='utf-8').replace(
-                    'copies/*.txt',
-                    'copies/*.absent',
-                ),
+                policy.read_text(encoding='utf-8').replace('copies/*.txt', pattern),
+                encoding='utf-8',
             )
         elif scenario in ('duplicate', 'case-collision'):
             entry = record['files'][0].copy()
@@ -239,16 +240,7 @@ class TestUpstream:
         elif scenario == 'non-utf8':
             manifest.write_bytes(b'\xff')
         elif scenario == 'oversized':
-            manifest.write_text(' ' * (2 * 1024 * 1024 + 1))
-        elif scenario == 'directory-only':
-            (upstream_consumer / 'only-directory').mkdir()
-            policy = upstream_consumer / 'popo.toml'
-            policy.write_text(
-                policy.read_text(encoding='utf-8').replace(
-                    'copies/*.txt',
-                    'only-directory',
-                ),
-            )
+            manifest.write_bytes(b' ' * (2 * 1024 * 1024 + 1))
         elif scenario == 'directory':
             target.unlink()
             target.mkdir()
@@ -284,6 +276,7 @@ class TestUpstream:
         policy = upstream_consumer / 'popo.toml'
         policy.write_text(
             policy.read_text(encoding='utf-8').replace('require-pinned=false', ''),
+            encoding='utf-8',
         )
         before = snapshot_files(upstream_consumer)
         assert validate(load_upstream_config(upstream_consumer), today=TODAY) == [

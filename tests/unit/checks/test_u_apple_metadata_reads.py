@@ -170,10 +170,12 @@ class TestAppleMetadataReads:
         assert read.call_args_list == [call(path), call(path)]
         assert snapshot_files(tmp_path) == before
 
+    @pytest.mark.parametrize('failure_first', (True, False))
     def test_policy_failure_does_not_poison_the_document_cache(
         self,
         tmp_path: Path,
         rule: AppleRule,
+        failure_first: bool,
     ) -> None:
         """
         Preserve later successful rules after a mismatch in shared metadata.
@@ -184,6 +186,14 @@ class TestAppleMetadataReads:
             Isolated consumer root containing valid native metadata.
         rule : AppleRule
             Rule with an absent-key requirement that the document satisfies.
+        failure_first : bool
+            Whether the rejected policy runs before the successful rule.
+
+        Notes
+        -----
+        A rejected policy must not poison later successful rules, and cached
+        document success must not bypass later policy checks. Both orders
+        share exactly one native read and preserve the input bytes.
         """
         path = tmp_path / rule.path
         path.write_bytes(
@@ -193,6 +203,8 @@ class TestAppleMetadataReads:
             replace(rule, expected={'MissingSetting': True}),
             replace(rule, identity='second'),
         )
+        if not failure_first:
+            rules = rules[::-1]
         before = snapshot_files(tmp_path)
         with patch.object(
             Path,
@@ -203,7 +215,7 @@ class TestAppleMetadataReads:
             assert validate(tmp_path, rules) == [
                 f'first: {METADATA_FAILURE}',
             ]
-        assert read.call_args_list == [call(path)]
+        read.assert_called_once_with(path)
         assert snapshot_files(tmp_path) == before
 
 
