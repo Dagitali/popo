@@ -87,12 +87,14 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   preserves real filesystem results, injects exact-path inspection errors or errors after partial
   glob results, and restores both Path methods on scope exit.  Same-named independent inputs retain
   their own findings.  Metadata and placeholder cases run full and pins-only validation
-  independently, retain all consumer bytes, and require exact checker-owned diagnostics.  JSON/regex
-  parser errors and missing-companion OS errors retain portable diagnostic matching.  Placeholder
-  aliases must match their complete namespace, and full validation requires callable target
-  workflows.  File-policy coverage separates required files and inspection failures
-  (`checks/test_u_files.py`), header syntax/rules (`checks/test_u_files_headers.py`), source
-  inspection/containment (`checks/test_u_files_inputs.py`), and Git/filesystem discovery
+  independently and retain all consumer bytes.  Metadata success/failure cases share an
+  ASCII-default UTF-8 harness, assert exact reads, and prohibit companion reads in pins-only mode.
+  Owned diagnostics and native JSON/regex errors are compared completely using independent parser
+  oracles; missing-companion OS errors retain portable diagnostic matching.  Placeholder aliases
+  must match their complete namespace, and full validation requires callable target workflows.
+  File-policy coverage separates required files and inspection failures (`checks/test_u_files.py`),
+  header syntax/rules (`checks/test_u_files_headers.py`), source inspection/containment
+  (`checks/test_u_files_inputs.py`), and Git/filesystem discovery
   (`checks/test_u_files_discovery.py`).  Header input cases preserve consumer bytes and reject
   escaping links before reading or applying exceptions.  Existing and dangling targets stay within
   their own pytest fixture directory; malformed headers require complete owned diagnostics.  Header
