@@ -5,6 +5,7 @@ Exercise strict report schema and configurable summary acceptance.
 """
 
 from copy import deepcopy
+from typing import cast
 
 import pytest
 
@@ -94,99 +95,93 @@ class TestResultAdapter:
         assert xcode_summary(report, relaxed_thresholds) == []
         assert (report, THRESHOLDS, relaxed_thresholds) == before
 
+    @pytest.mark.parametrize('relaxed', (False, True), ids=('default', 'relaxed'))
     @pytest.mark.parametrize(
-        'field',
-        ('totalTestCount', 'passedTests', 'failedTests', 'skippedTests'),
+        ('field', 'value', 'message'),
+        (
+            *(
+                (field, value, 'malformed native test counts')
+                for field in (
+                    'totalTestCount',
+                    'passedTests',
+                    'failedTests',
+                    'skippedTests',
+                )
+                for value in (True, False, -1, '1', 1.0, None, ...)
+            ),
+            *(
+                pytest.param(
+                    'totalTestCount',
+                    total,
+                    'native test counts disagree with total',
+                    id=f'inconsistent-total-{total}',
+                )
+                for total in (0, 2)
+            ),
+            *(
+                pytest.param(
+                    None,
+                    value,
+                    'malformed native test counts',
+                    id=f'root-{type(value).__name__}',
+                )
+                for value in (None, cast(object, []), 'PRIVATE', 1, False)
+            ),
+            *(
+                pytest.param(
+                    'runtimeWarnings',
+                    value,
+                    'malformed native runtime warnings',
+                    id=f'warnings-{type(value).__name__}',
+                )
+                for value in (False, 0, cast(object, {}), '', None)
+            ),
+        ),
     )
-    @pytest.mark.parametrize('value', (True, False, -1, '1', 1.0, None, ...))
-    def test_counts_are_required_nonnegative_integers(
-        self,
-        passing_result_summary: dict[str, object],
-        field: str,
-        value: object,
-    ) -> None:
-        """
-        Reject malformed or missing counts before arithmetic acceptance.
-
-        Parameters
-        ----------
-        passing_result_summary : dict[str, object]
-            Fresh accepted native-summary mapping, isolated per scenario.
-        field : str
-            Required native count field selected for mutation.
-        value : object
-            Malformed value or the sentinel selecting field removal.
-        """
-        if value is ...:
-            del passing_result_summary[field]
-        else:
-            passing_result_summary[field] = value
-        assert xcode_summary(passing_result_summary, THRESHOLDS) == [
-            'malformed native test counts',
-        ]
-
-    @pytest.mark.parametrize('total', (0, 2))
-    def test_inconsistent_totals_are_not_threshold_overrides(
+    def test_schema_and_arithmetic_cannot_be_relaxed(
         self,
         passing_result_summary: dict[str, object],
         relaxed_thresholds: dict[str, int],
-        total: int,
+        relaxed: bool,
+        field: str | None,
+        value: object,
+        message: str,
     ) -> None:
         """
-        Always require internally consistent counts even with relaxed limits.
+        Reject invalid native shapes and arithmetic under either policy.
+
+        Counts must be present, nonnegative integers; booleans are invalid.
+        Totals must equal the component sum, even with relaxed limits. Require
+        a mapping root without disclosing its contents, and reject malformed
+        false-like warning collections instead of treating them as clean
+        evidence. Validation must preserve reports and both threshold policies.
 
         Parameters
         ----------
         passing_result_summary : dict[str, object]
             Fresh accepted native-summary mapping, isolated per scenario.
         relaxed_thresholds : dict[str, int]
-            Explicit relaxed policy that cannot bypass count arithmetic.
-        total : int
-            Total below or above the sum of the component counts.
+            Explicit relaxed limits that cannot bypass schema or arithmetic.
+        relaxed : bool
+            Select relaxed limits instead of the default acceptance policy.
+        field : str or None
+            Native field to replace or remove; None supplies an invalid root.
+        value : object
+            Replacement field/root, or Ellipsis to remove a required count.
+        message : str
+            Complete redacted diagnostic, independent of native report values.
         """
-        passing_result_summary['totalTestCount'] = total
-        assert xcode_summary(passing_result_summary, relaxed_thresholds) == [
-            'native test counts disagree with total',
-        ]
-
-    @pytest.mark.parametrize('root', (None, [], 'PRIVATE', 1, False))
-    def test_invalid_root_is_redacted(
-        self,
-        root: object,
-    ) -> None:
-        """
-        Require a mapping and avoid including invalid root contents.
-
-        Parameters
-        ----------
-        root : object
-            Invalid JSON root supplied directly to the named adapter.
-        """
-        assert xcode_summary(root, THRESHOLDS) == ['malformed native test counts']
-
-    @pytest.mark.parametrize('warnings', (False, 0, {}, '', None))
-    def test_warning_collections_must_be_lists(
-        self,
-        passing_result_summary: dict[str, object],
-        warnings: object,
-    ) -> None:
-        """
-        Do not treat malformed false-like warning fields as clean evidence.
-
-        Parameters
-        ----------
-        passing_result_summary : dict[str, object]
-            Fresh accepted native-summary mapping, isolated per scenario.
-        warnings : object
-            Malformed false-like warning value that must not count as clean
-            evidence.
-        """
-        assert xcode_summary(
-            passing_result_summary | {'runtimeWarnings': warnings},
-            THRESHOLDS,
-        ) == [
-            'malformed native runtime warnings',
-        ]
+        report: object = value
+        if field is not None:
+            summary = passing_result_summary | {field: value}
+            if value is ...:
+                del summary[field]
+            report = summary
+        inputs = (report, passing_result_summary, THRESHOLDS, relaxed_thresholds)
+        before = deepcopy(inputs)
+        policy = relaxed_thresholds if relaxed else THRESHOLDS
+        assert xcode_summary(report, policy) == [message]
+        assert inputs == before
 
 
 # !SECTION
