@@ -293,8 +293,10 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   vectors rather than querying Git to derive expected selections; clean-source requirements run
   independently.  Controlled listings cover sorting/deduplication and exact read-only Git arguments.
   Missing pathspecs fail before Git, and existing/dangling symlink targets are never hashed.  Report
-  inputs preserve peer policy selections, cover JSON root shapes and all non-finite constants, and
-  retain fixture bytes.  CLI Git-error redaction belongs in the release-contract integration suite.
+  inputs preserve peer policy selections.  A shared invalid-input matrix covers JSON root shapes,
+  undecodable/BOM-prefixed bytes, nested duplicate keys, and all non-finite constants, including
+  unused metadata.  Each selected report is read once and all fixture bytes remain unchanged.  CLI
+  Git-error redaction belongs in the release-contract integration suite.
 - Upstream-copy suites separate manifest integrity and schema checks (`checks/test_u_upstream.py`)
   from customization review deadlines (`checks/test_u_upstream_reviews.py`) and policy loading
   (`config/test_u_upstream.py`).  Exact ordered diagnostics preserve coverage findings after invalid
