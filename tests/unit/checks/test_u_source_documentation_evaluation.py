@@ -31,46 +31,6 @@ from tests.support.documentation import DocumentationCase
 class TestDisabledCallableContracts:
     """Keep shared dispatch independent of a consumer's selected rules."""
 
-    @pytest.mark.parametrize('language', ('python', 'swift'))
-    def test_disabled_rules_do_not_require_sections(
-        self,
-        tmp_path: Path,
-        language: str,
-    ) -> None:
-        """
-        Leave absent callable markup valid when all relevant rules are off.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        language : str
-            Native source language selected by the scenario.
-        """
-        domain = f'{language}-source'
-        settings = dict(DOMAINS[domain]) | {
-            'file-overviews': False,
-            'declaration-docs': False,
-        }
-        config = SourceCheckConfig(tmp_path, domain, ('*',), (), settings)
-        parser = _python_declarations if language == 'python' else _swift_declarations
-        interpreter = (
-            _python_documentation if language == 'python' else _swift_documentation
-        )
-        source = (
-            'def f(value: int) -> int:\n    raise ValueError()'
-            if language == 'python'
-            else 'func f(value: Int) throws -> Int { throw Failure() }'
-        )
-        assert (
-            interpreter.documentation_findings(
-                parser.parse(source),
-                config,
-                'source',
-            )
-            == []
-        )
-
     @pytest.mark.parametrize(
         'kind,names,enabled',
         [('class', (), True), ('function', None, True), ('function', (), False)],
@@ -102,7 +62,7 @@ class TestDisabledCallableContracts:
             'python-source',
             (),
             (),
-            dict(DOMAINS['python-source'])
+            DOMAINS['python-source']
             | dict.fromkeys(('parameter-docs', 'return-docs', 'raises-docs'), enabled),
         )
         assert (
@@ -184,14 +144,50 @@ class TestDocumentationReaderContract:
 class TestDocumentationRunner:
     """Keep overview diagnostics before declarations across both languages."""
 
-    @pytest.mark.parametrize('language', ('python', 'swift'))
+    @pytest.mark.parametrize('enabled', (False, True), ids=('disabled', 'enabled'))
+    @pytest.mark.parametrize(
+        ('language', 'source', 'lines'),
+        (
+            pytest.param(
+                'python',
+                'def f(value: int) -> int:\n    raise ValueError()',
+                (1,),
+                id='python-callable',
+            ),
+            pytest.param(
+                'swift',
+                'func f(value: Int) throws -> Int { throw Failure() }',
+                (),
+                id='swift-callable',
+            ),
+            pytest.param(
+                'python',
+                'class PrivateFirst: pass\nclass PrivateSecond: pass',
+                (1, 2),
+                id='python-nominals',
+            ),
+            pytest.param(
+                'swift',
+                'struct PrivateFirst {}\nstruct PrivateSecond {}',
+                (1, 2),
+                id='swift-nominals',
+            ),
+        ),
+    )
     def test_overview_precedes_declarations(
         self,
         tmp_path: Path,
         language: str,
+        source: str,
+        lines: tuple[int, ...],
+        enabled: bool,
     ) -> None:
         """
         Preserve source order and redact names and bodies in diagnostics.
+
+        Leave absent callable markup valid when all relevant rules are off.
+        Enabled overview findings precede declaration findings. Swift's member
+        documentation switch stays independent of the nominal-type switch.
 
         Parameters
         ----------
@@ -199,6 +195,14 @@ class TestDocumentationRunner:
             Per-test temporary directory supplied by pytest.
         language : str
             Native source language selected by the scenario.
+        source : str
+            Exact undocumented callable or ordered nominal declarations.
+        lines : tuple[int, ...]
+            Independent declaration locations affected by the enabled policy.
+            Swift functions remain exempt while member-docs is disabled.
+        enabled : bool
+            Enable overview and nominal declaration policies; callable contract
+            rules retain their disabled defaults.
         """
         domain = f'{language}-source'
         config = SourceCheckConfig(
@@ -206,31 +210,28 @@ class TestDocumentationRunner:
             domain,
             ('*',),
             (),
-            dict(DOMAINS[domain])
-            | {
-                'file-overviews': True,
-                'declaration-docs': True,
-            },
+            DOMAINS[domain] | {'file-overviews': enabled, 'declaration-docs': enabled},
         )
         parser = _python_declarations if language == 'python' else _swift_declarations
         interpreter = (
             _python_documentation if language == 'python' else _swift_documentation
         )
-        text = (
-            'class PrivateFirst: pass\nclass PrivateSecond: pass'
-            if language == 'python'
-            else 'struct PrivateFirst {}\nstruct PrivateSecond {}'
-        )
         findings = interpreter.documentation_findings(
-            parser.parse(text),
+            parser.parse(source),
             config,
             'source',
         )
-        assert findings == [
-            'source: missing file overview',
-            'source:1: missing declaration documentation',
-            'source:2: missing declaration documentation',
-        ]
+        assert findings == (
+            [
+                'source: missing file overview',
+                *(
+                    f'source:{line}: missing declaration documentation'
+                    for line in lines
+                ),
+            ]
+            if enabled
+            else []
+        )
         assert 'Private' not in '\n'.join(findings)
 
 
