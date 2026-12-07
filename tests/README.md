@@ -95,46 +95,47 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   File-policy coverage separates required files and inspection failures (`checks/test_u_files.py`),
   header syntax/rules (`checks/test_u_files_headers.py`), source inspection/containment
   (`checks/test_u_files_inputs.py`), and Git/filesystem discovery
-  (`checks/test_u_files_discovery.py`).  Header input cases preserve consumer bytes and reject
-  escaping links before reading or applying exceptions.  Existing and dangling targets stay within
-  their own pytest fixture directory; malformed headers require complete owned diagnostics.  Header
-  preservation cases share parameterized setup across `.build`, `.venv`, and `.git`, with and
-  without an unclassified sibling.  Decode-error assertions compare complete native codec wording
-  obtained independently from the fixture bytes.  Header discovery compares complete binary Git
-  commands and exact source reads, deduplicates reordered NUL-delimited paths, and leaves
-  ignored/deleted inputs uninspected.  Broken repositories use either metadata directories or
-  worktree-style files and must not fall back to walking.  Filename cases retain a real isolated
-  Python transport to exercise filesystem encoding and assert the binary subprocess contract
-  explicitly.  Non-repository and missing-executable cases independently require local discovery
-  without depending on the installed Git tool.  Python and Swift source suites use
-  `checks/test_u_python_source.py` and `checks/test_u_swift_source.py`; Python
-  callable-documentation and definition-time scope cases live in
-  `checks/test_u_python_declarations.py`.  Required-file cases verify ordered inspection after
-  failures, exact diagnostics, and unchanged bytes.  Internal file links pass without decoding their
-  targets; directory, dangling, and escaping links retain their distinct outcomes and stay within
-  their owning pytest fixture directories.  Python rule tests assert complete relative diagnostics,
-  and native-parameter tests retain all node identities and AST locations without mutation;
-  `checks/test_u_python_signatures.py` checks native receiver/argument groups without AST mutation;
-  `checks/test_u_source_validation_parity.py` covers shared limits, guide checks, option names,
-  diagnostics, and evaluation order; `checks/test_u_source_declarations_collectors.py` isolates
-  native collector conventions and syntax differences; `checks/test_u_source_declarations.py` covers
-  callable requirements and physical parameter spans; `checks/test_u_source_inputs.py` covers shared
-  discovery/reads, lazy inspector consumption, and unchanged exception propagation before or after
-  partial output.  Its overlapping-pattern cases use real literal/stem/suffix globs and the shared
-  `DiscoveryFault`, retain partial matches after a traversal failure, and still discover independent
-  files.  Lazy-consumption cases include zero requested findings and requests beyond iterator
-  exhaustion; `checks/test_u_source_documentation_guides.py` shares readable/failed guide setup,
-  preserves exact Unicode/space/regex-like paths and diagnostic order, and requires one guide read
-  without opening selected sources.  Their language cases share the fixture in
-  `tests/support/source_checks.py`.  Its frozen `SourceCase` class names the domain, filename,
-  validator, and native collector instead of relying on positional tuple unpacking.  Shared
-  collection tests use its typed `SourceFacts[DeclarationRecord]` return contract; native-only
-  observations stay in concrete collector tests.  Shared policy cases assert complete diagnostics
-  and unchanged consumer bytes.  `checks/test_u_source_documentation.py` covers callable contracts
-  and exact-case parameter coverage; `checks/test_u_source_documentation_markup.py` covers
-  comparable NumPy/DocC evidence and intentional markup differences;
-  `checks/test_u_source_documentation_presence.py` covers native presence switches,
-  optional-documentation spacing, and diagnostic precedence;
+  (`checks/test_u_files_discovery.py`).  Header format, identity/purpose, and delimiter cases share
+  one read-only harness with exact diagnostics and one source read for successes and failures.
+  Header input cases preserve consumer bytes and reject escaping links before reading or applying
+  exceptions.  Existing and dangling targets stay within their own pytest fixture directory;
+  malformed headers require complete owned diagnostics.  Header preservation cases share
+  parameterized setup across `.build`, `.venv`, and `.git`, with and without an unclassified
+  sibling.  Decode-error assertions compare complete native codec wording obtained independently
+  from the fixture bytes.  Header discovery compares complete binary Git commands and exact source
+  reads, deduplicates reordered NUL-delimited paths, and leaves ignored/deleted inputs uninspected.
+  Broken repositories use either metadata directories or worktree-style files and must not fall back
+  to walking.  Filename cases retain a real isolated Python transport to exercise filesystem
+  encoding and assert the binary subprocess contract explicitly.  Non-repository and
+  missing-executable cases independently require local discovery without depending on the installed
+  Git tool.  Python and Swift source suites use `checks/test_u_python_source.py` and
+  `checks/test_u_swift_source.py`; Python callable-documentation and definition-time scope cases
+  live in `checks/test_u_python_declarations.py`.  Required-file cases verify ordered inspection
+  after failures, exact diagnostics, and unchanged bytes.  Internal file links pass without decoding
+  their targets; directory, dangling, and escaping links retain their distinct outcomes and stay
+  within their owning pytest fixture directories.  Python rule tests assert complete relative
+  diagnostics, and native-parameter tests retain all node identities and AST locations without
+  mutation; `checks/test_u_python_signatures.py` checks native receiver/argument groups without AST
+  mutation; `checks/test_u_source_validation_parity.py` covers shared limits, guide checks, option
+  names, diagnostics, and evaluation order; `checks/test_u_source_declarations_collectors.py`
+  isolates native collector conventions and syntax differences;
+  `checks/test_u_source_declarations.py` covers callable requirements and physical parameter spans;
+  `checks/test_u_source_inputs.py` covers shared discovery/reads, lazy inspector consumption, and
+  unchanged exception propagation before or after partial output.  Its overlapping-pattern cases use
+  real literal/stem/suffix globs and the shared `DiscoveryFault`, retain partial matches after a
+  traversal failure, and still discover independent files.  Lazy-consumption cases include zero
+  requested findings and requests beyond iterator exhaustion;
+  `checks/test_u_source_documentation_guides.py` shares readable/failed guide setup, preserves exact
+  Unicode/space/regex-like paths and diagnostic order, and requires one guide read without opening
+  selected sources.  Their language cases share the fixture in `tests/support/source_checks.py`.
+  Its frozen `SourceCase` class names the domain, filename, validator, and native collector instead
+  of relying on positional tuple unpacking.  Shared collection tests use its typed
+  `SourceFacts[DeclarationRecord]` return contract; native-only observations stay in concrete
+  collector tests.  Shared policy cases assert complete diagnostics and unchanged consumer bytes.
+  `checks/test_u_source_documentation.py` covers callable contracts and exact-case parameter
+  coverage; `checks/test_u_source_documentation_markup.py` covers comparable NumPy/DocC evidence and
+  intentional markup differences; `checks/test_u_source_documentation_presence.py` covers native
+  presence switches, optional-documentation spacing, and diagnostic precedence;
   `checks/test_u_source_documentation_evaluation.py` covers evaluation, dialect mapping, and reader
   contracts.  The runner matrix crosses callable/nominal inputs with enabled/disabled overview and
   declaration policies while retaining Swift's independent member switch.
