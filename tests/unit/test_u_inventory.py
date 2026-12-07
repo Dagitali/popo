@@ -178,7 +178,7 @@ class TestSourceInventory:
             inventory.collect(tmp_path, 'HEAD')
 
     @pytest.mark.parametrize(
-        ('blob', 'message'),
+        'blob,message',
         [
             pytest.param(
                 blob,

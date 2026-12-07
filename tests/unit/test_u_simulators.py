@@ -85,7 +85,7 @@ class TestSimulatorSelection:
     @pytest.mark.parametrize('reverse_runtimes', (False, True))
     @pytest.mark.parametrize('profile', ['large', 'compat'])
     @pytest.mark.parametrize(
-        ('suffixes', 'expected_suffix'),
+        'suffixes,expected_suffix',
         [
             (('', '-0'), ''),
             (('', '-iPhone19-4'), ''),
@@ -293,7 +293,7 @@ class TestSimulatorSelection:
             )
 
     @pytest.mark.parametrize(
-        ('profile', 'version', 'identity', 'name', 'os_version'),
+        'profile,version,identity,name,os_version',
         [
             ('compact', None, 3, 'Phone Zeta', '26.10.1'),
             ('compact', '26.2', 1, 'Phone Alpha', '26.2'),

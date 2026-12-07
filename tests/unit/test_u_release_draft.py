@@ -72,7 +72,7 @@ class TestReleaseDraft:
 
     @pytest.mark.parametrize('reverse_gates', (False, True))
     @pytest.mark.parametrize(
-        ('variant', 'exempt_gates'),
+        'variant,exempt_gates',
         (('local', ('sync',)), ('cloud', ()), ('custom', ('build', 'sync'))),
     )
     def test_draft_applicability(
@@ -145,7 +145,7 @@ class TestReleaseDraft:
         assert snapshot_files(config.root) == files_before
 
     @pytest.mark.parametrize(
-        ('field', 'value', 'message'),
+        'field,value,message',
         (
             *(
                 ('version', value, 'invalid release version')

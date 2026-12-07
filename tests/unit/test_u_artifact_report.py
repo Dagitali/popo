@@ -241,7 +241,7 @@ class TestArtifactReport:
             report()
 
     @pytest.mark.parametrize(
-        ('values', 'message'),
+        'values,message',
         (
             *(
                 (
@@ -291,7 +291,7 @@ class TestArtifactReport:
         assert str(raised.value) == message
 
     @pytest.mark.parametrize(
-        ('details', 'message'),
+        'details,message',
         (
             ('', 'signature details require one signing team'),
             ('TeamIdentifier=PRIVATE\n', 'report requires a valid signing team'),
@@ -415,7 +415,7 @@ class TestArtifactReport:
         }
 
     @pytest.mark.parametrize(
-        ('fault', 'bundle_id', 'cloud_container', 'message'),
+        'fault,bundle_id,cloud_container,message',
         (
             (
                 'undeclared-bundle',
