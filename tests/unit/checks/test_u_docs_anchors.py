@@ -6,9 +6,10 @@ Test heading allocation, explicit HTML anchors, and per-run fragment caches.
 
 from collections.abc import Callable
 from pathlib import Path
-from unittest.mock import call, patch
+from unittest.mock import patch
 
 import pytest
+from markdown_it import MarkdownIt
 
 from popo.checks import docs
 from popo.checks.docs import validate
@@ -126,6 +127,10 @@ class TestMarkdownAnchors:
         """
         Reuse resolved targets during a run, then reread them after edits.
 
+        Use a fresh spy for each check: scan the canonical target once per
+        invocation, including an unchanged second run and a later edit. Alias
+        and source counts do not change that contract.
+
         Parameters
         ----------
         tmp_path : pathlib.Path
@@ -157,23 +162,29 @@ class TestMarkdownAnchors:
         guide = write_file('guide.md', '# Intro\n')
         if symlink_name is not None:
             symlink(tmp_path / symlink_name, guide)
-        before = snapshot_files(tmp_path)
-        with patch.object(docs, '_anchors', wraps=docs._anchors) as anchors:
-            assert validate(tmp_path) == []
-            anchors.assert_called_once_with(guide.resolve())
-            assert snapshot_files(tmp_path) == before
-            write_file('guide.md', '# Renamed\n')
+        missing = tuple(
+            f'{source}:{line}: anchor does not exist: {target}#intro'
+            for source, aliases in sorted(documents)
+            for line, target in enumerate(aliases, start=1)
+        )
+        # Unchanged content must not reuse anchors across validation calls.
+        for replacement, expected in ((None, ()), (None, ()), ('# Renamed\n', missing)):
+            if replacement is not None:
+                write_file('guide.md', replacement)
             before = snapshot_files(tmp_path)
-            assert validate(tmp_path) == [
-                f'{source}:{line}: anchor does not exist: {target}#intro'
-                for source, aliases in sorted(documents)
-                for line, target in enumerate(aliases, start=1)
-            ]
-            assert anchors.call_args_list == [
-                call(guide.resolve()),
-                call(guide.resolve()),
-            ]
-        assert snapshot_files(tmp_path) == before
+            with (
+                patch.object(docs, '_anchors', wraps=docs._anchors) as anchors,
+                patch.object(
+                    MarkdownIt,
+                    'parse',
+                    autospec=True,
+                    side_effect=MarkdownIt.parse,
+                ) as parse,
+            ):
+                assert validate(tmp_path) == list(expected)
+            anchors.assert_called_once_with(guide.resolve())
+            parse.assert_called_once()
+            assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize('extension', ('md', 'MD', 'Md', 'mD'))
     @pytest.mark.parametrize(
