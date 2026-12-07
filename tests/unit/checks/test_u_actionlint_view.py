@@ -14,9 +14,9 @@ Unit coverage for the temporary actionlint source view.
 """
 
 import subprocess
-from collections import Counter
+from contextlib import nullcontext
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, call, patch
 
 import pytest
 
@@ -73,16 +73,24 @@ def linter_repository_fixture(
 class TestActionlintSourceView:
     """Verify source selection and implicit config handling without a tool."""
 
-    @pytest.mark.parametrize('status', [0, 17], ids=['success', 'tool-failure'])
-    def test_implicit_configuration_and_duplicate_paths(
+    @pytest.mark.parametrize(
+        'status',
+        (0, 17, -9, None),
+        ids=('success', 'tool-failure', 'signal-status', 'launch-failure'),
+    )
+    def test_implicit_configuration_and_cleanup(
         self,
         linter_repository: Path,
         tmp_path: Path,
         monkeypatch: pytest.MonkeyPatch,
-        status: int,
+        status: int | None,
     ) -> None:
         """
-        Copy implicit configuration once and clean the temporary view.
+        Copy implicit configuration once and clean every temporary view.
+
+        Preserve tool return codes and clean up on success, tool failure, or
+        process startup failure. Inspect the live view before returning or
+        raising; duplicate workflow arguments must not duplicate copied files.
 
         Parameters
         ----------
@@ -92,12 +100,15 @@ class TestActionlintSourceView:
             Per-test temporary directory supplied by pytest.
         monkeypatch : pytest.MonkeyPatch
             Pytest fixture restoring patched attributes and environment values.
-        status : int
-            Expected CLI exit status or hosted response state.
+        status : int or None
+            Exact simulated tool return code, or None for a fresh launch error.
         """
         before = snapshot_files(tmp_path)
-        # Unrelated consumer files must never enter the compatibility view.
-        (tmp_path / 'private.txt').write_text('consumer data', encoding='utf-8')
+        if status is not None:
+            # Unrelated consumer files must never enter the compatibility view.
+            (tmp_path / 'private.txt').write_text('consumer data', encoding='utf-8')
+        error = OSError('fixture launch failure') if status is None else None
+        paths = ['ci.yml'] if error is not None else ['ci.yml', 'ci.yml']
 
         def inspect_view(
             arguments: list[str],
@@ -116,53 +127,47 @@ class TestActionlintSourceView:
             Returns
             -------
             subprocess.CompletedProcess[str]
-                Simulated successful actionlint process after inspecting its
-                source view.
+                Simulated actionlint process with the selected tool status.
+
+            Raises
+            ------
+            OSError
+                The selected launch failure propagates after inspecting the
+                temporary source view.
             """
             mirror = Path(str(options['cwd']))
             assert mirror != tmp_path
             assert snapshot_files(mirror) == before
             assert (mirror / linter_repository.relative_to(tmp_path)).is_file()
-            assert arguments == ['actionlint', 'ci.yml', 'ci.yml']
+            assert arguments == ['actionlint', *paths]
+            if error is not None:
+                raise error
+            assert status is not None
             return subprocess.CompletedProcess(arguments, status, '', '')
 
         original = snapshot_files(tmp_path)
         runner = Mock(side_effect=inspect_view)
         monkeypatch.setattr(subprocess, 'run', runner)
-        assert run(tmp_path, ['ci.yml', 'ci.yml'], 'actionlint') == status
-        runner.assert_called_once()
-        assert not Path(runner.call_args.kwargs['cwd']).exists()
-        assert snapshot_files(tmp_path) == original
-
-    @pytest.mark.usefixtures('linter_repository')
-    def test_launch_failure_cleans_view(
-        self,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        """
-        Clean the temporary view when process startup raises an error.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        monkeypatch : pytest.MonkeyPatch
-            Pytest fixture restoring patched attributes and environment values.
-        """
-        before = snapshot_files(tmp_path)
-        error = OSError('fixture launch failure')
-        runner = Mock(side_effect=error)
-        monkeypatch.setattr(subprocess, 'run', runner)
-        with pytest.raises(
-            OSError,
-            match='fixture launch failure',
-            check=lambda raised: raised is error,
+        with (
+            pytest.raises(
+                OSError,
+                match='^fixture launch failure$',
+                check=lambda raised: raised is error,
+            )
+            if error is not None
+            else nullcontext(),
         ):
-            run(tmp_path, ['ci.yml'], 'actionlint')
-        runner.assert_called_once()
-        assert not Path(runner.call_args.kwargs['cwd']).exists()
-        assert snapshot_files(tmp_path) == before
+            assert run(tmp_path, paths, 'actionlint') == status
+        mirror = runner.call_args.kwargs['cwd']
+        runner.assert_called_once_with(
+            ['actionlint', *paths],
+            cwd=mirror,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert not Path(mirror).exists()
+        assert snapshot_files(tmp_path) == original
 
     def test_validation_and_normalization_share_single_source_reads(
         self,
@@ -172,6 +177,11 @@ class TestActionlintSourceView:
     ) -> None:
         """
         Read shared and cyclic targets once from the same snapshot.
+
+        A scoped spy preserves native text decoding and its encoding/error
+        arguments. Exact UTF-8 calls count each
+        selected source once and reject repeated or unexpected snapshot reads;
+        original decoded contents remain available to normalization.
 
         Parameters
         ----------
@@ -197,18 +207,14 @@ class TestActionlintSourceView:
             path: content.replace(b'$/actions/check', b'./actions/check')
             for path, content in before.items()
         }
-        reads: Counter[Path] = Counter()
-        original = Path.read_text
 
         def inspect_view(
             arguments: list[str],
             **options: object,
         ) -> subprocess.CompletedProcess[str]:
             """
-            Inspect normalized temporary sources and simulate successful.
-
-            Inspect normalized temporary sources and simulate successful
-            actionlint.
+            Inspect normalized temporary sources and simulate actionlint
+            success.
 
             Parameters
             ----------
@@ -227,46 +233,21 @@ class TestActionlintSourceView:
             assert snapshot_files(mirror) == expected
             return subprocess.CompletedProcess(arguments, 0, '', '')
 
-        def read_once(
-            path: Path,
-            encoding: str | None = None,
-            errors: str | None = None,
-        ) -> str:
-            """
-            Count selected source reads and reject repeated snapshot reads.
-
-            Parameters
-            ----------
-            path : Path
-                Input path inspected by the operation.
-            encoding : str | None
-                Explicit text encoding, or None to use the reader default.
-            errors : str | None
-                Text decoding error policy, or None for the reader default.
-
-            Returns
-            -------
-            str
-                Original decoded file contents after recording the source read.
-
-            Raises
-            ------
-            AssertionError
-                If a selected source is read more than once.
-            """
-            if path in (workflow, action):
-                reads[path] += 1
-                assert reads[path] == 1, 'Source must not be reread after validation'
-            return original(path, encoding=encoding, errors=errors)
-
         runner = Mock(side_effect=inspect_view)
         monkeypatch.setattr(subprocess, 'run', runner)
-        with monkeypatch.context() as context:
-            context.setattr(Path, 'read_text', read_once)
+        with patch.object(
+            Path,
+            'read_text',
+            autospec=True,
+            side_effect=Path.read_text,
+        ) as reads:
             assert run(tmp_path, ['ci.yml', 'ci.yml']) == 0
         runner.assert_called_once()
         assert not Path(runner.call_args.kwargs['cwd']).exists()
-        assert reads == {workflow: 1, action: 1}
+        assert reads.call_args_list == [
+            call(workflow, encoding='utf-8'),
+            call(action, encoding='utf-8'),
+        ]
         assert snapshot_files(tmp_path) == before
 
 
