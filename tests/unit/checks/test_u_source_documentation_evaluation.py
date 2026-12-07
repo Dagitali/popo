@@ -33,7 +33,7 @@ class TestDisabledCallableContracts:
 
     @pytest.mark.parametrize(
         'kind,names,enabled',
-        [('class', (), True), ('function', None, True), ('function', (), False)],
+        (('class', (), True), ('function', None, True), ('function', (), False)),
     )
     def test_inapplicable_contracts_skip_markup(
         self,
@@ -148,7 +148,7 @@ class TestDocumentationRunner:
 
     @pytest.mark.parametrize('enabled', (False, True), ids=('disabled', 'enabled'))
     @pytest.mark.parametrize(
-        ('language', 'source', 'lines'),
+        'language,source,lines',
         (
             pytest.param(
                 'python',

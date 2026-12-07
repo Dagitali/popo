@@ -31,13 +31,13 @@ class TestAppleByteInputs:
     """Keep the eight-MiB boundary inclusive and input bytes unchanged."""
 
     @pytest.mark.parametrize(
-        ('size', 'accepted'),
-        [
+        'size,accepted',
+        (
             (0, True),
             (BYTE_LIMIT - 1, True),
             (BYTE_LIMIT, True),
             (BYTE_LIMIT + 1, False),
-        ],
+        ),
     )
     def test_bounded_reads_preserve_inputs_and_close_streams(
         self,
@@ -88,13 +88,13 @@ class TestAppleXmlInputs:
     """
 
     @pytest.mark.parametrize(
-        ('encoding', 'error_type', 'message'),
-        [
+        'encoding,error_type,message',
+        (
             ('utf-8', ValueError, XML_DECLARATION_ERROR),
             ('utf-8-sig', ValueError, XML_DECLARATION_ERROR),
             ('utf-16', UnicodeDecodeError, None),
             ('utf-32', UnicodeDecodeError, None),
-        ],
+        ),
     )
     @pytest.mark.parametrize(
         'text',

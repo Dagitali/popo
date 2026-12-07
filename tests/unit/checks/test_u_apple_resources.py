@@ -65,8 +65,8 @@ class TestAppleResources:
         assert snapshot_files(apple_consumer) == before
 
     @pytest.mark.parametrize(
-        ('field', 'value', 'message'),
-        [
+        'field,value,message',
+        (
             *(
                 (field, value, CATALOG_ERROR_PREFIX + message)
                 for field, value, message in (
@@ -83,7 +83,7 @@ class TestAppleResources:
                 'apple-resources: an input is missing, unsafe, malformed, '
                 'or unreadable',
             ),
-        ],
+        ),
     )
     def test_catalog_drift_fails(
         self,
@@ -118,8 +118,8 @@ class TestAppleResources:
         assert snapshot_files(apple_consumer) == before
 
     @pytest.mark.parametrize(
-        ('replacement', 'message'),
-        [
+        'replacement,message',
+        (
             ('<script/>', 'forbidden SVG element'),
             ('<image/>', 'forbidden SVG element'),
             ('<text>label</text>', 'forbidden SVG element'),
@@ -147,7 +147,7 @@ class TestAppleResources:
                 '<path fill="url(https://example.org/art.svg)"/>',
                 'external SVG resource URL',
             ),
-        ],
+        ),
     )
     def test_svg_reference_and_element_contracts(
         self,

@@ -20,8 +20,8 @@ from tests.support.hosted import audit_statuses
 class TestHostedCheckEvidence:
     """Check effective-rule availability and nonstring legacy contexts."""
 
-    @pytest.mark.parametrize('context', ['quality', 'other'])
-    @pytest.mark.parametrize('legacy_known', [False, True])
+    @pytest.mark.parametrize('context', ('quality', 'other'))
+    @pytest.mark.parametrize('legacy_known', (False, True))
     def test_absence_requires_complete_evidence(
         self,
         hosted_policy: RepositoryPolicy,
@@ -71,8 +71,8 @@ class TestHostedCheckEvidence:
         assert status == expected
 
     @pytest.mark.parametrize(
-        ('rules', 'legacy', 'expected'),
-        [
+        'rules,legacy,expected',
+        (
             (None, {}, 'inaccessible'),
             ([], None, 'missing'),
             ([], {}, 'missing'),
@@ -112,7 +112,7 @@ class TestHostedCheckEvidence:
                 {'checks': [{'context': 'quality'}]},
                 'verified',
             ),
-        ],
+        ),
     )
     def test_context_evidence(
         self,
@@ -165,11 +165,11 @@ class TestHostedEvidenceBoundaries:
     )
     @pytest.mark.parametrize(
         'kind,malformed,status',
-        [
+        (
             ('blob', False, 'verified'),
             ('tree', False, 'missing'),
             ('blob', True, 'inaccessible'),
-        ],
+        ),
     )
     def test_codeowners_search_validates_the_complete_tree(
         self,
@@ -211,14 +211,14 @@ class TestHostedEvidenceBoundaries:
 
     @pytest.mark.parametrize(
         'data',
-        [
+        (
             None,
             {},
             {
                 'type': 'required_status_checks',
                 'parameters': {'required_status_checks': 'bad'},
             },
-        ],
+        ),
     )
     def test_malformed_rules(
         self,
@@ -261,7 +261,7 @@ class TestHostedEvidenceBoundaries:
 
     @pytest.mark.parametrize(
         'data',
-        [None, {}, {'protected': 'true'}],
+        (None, {}, {'protected': 'true'}),
     )
     def test_unavailable_branch(
         self,

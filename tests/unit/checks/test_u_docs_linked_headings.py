@@ -47,7 +47,7 @@ class TestLinkedHeadingAnchors:
     @pytest.mark.parametrize('duplicate', (False, True), ids=('single', 'duplicate'))
     @pytest.mark.parametrize(
         'heading',
-        [
+        (
             '[Quick Start](guide.md)',
             '[Quick Start][guide]',
             '![Quick Start](logo.png)',
@@ -59,7 +59,7 @@ class TestLinkedHeadingAnchors:
             '![Quick Start](<logo.png>)',
             '[Quick Start](https://example.invalid/a_(b))',
             'Quick Start',
-        ],
+        ),
     )
     def test_linked_heading_uses_visible_text(
         self,

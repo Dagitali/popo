@@ -72,8 +72,8 @@ class TestSwiftPolicy:
     """
 
     @pytest.mark.parametrize(
-        ('observed', 'message'),
-        [
+        'observed,message',
+        (
             *(
                 pytest.param(version, None, id=f'accepted-{version}')
                 for version in (None, '6.1.2', '6.2.0')
@@ -83,7 +83,7 @@ class TestSwiftPolicy:
                 (version, 'invalid stable Swift version')
                 for version in ('6.1-SNAPSHOT', '', '6', '6.01.2')
             ),
-        ],
+        ),
     )
     def test_observed_compiler(
         self,
@@ -118,17 +118,17 @@ class TestSwiftPolicy:
         assert not (swift_policy_consumer / 'pyproject.toml').exists()
 
     @pytest.mark.parametrize(
-        ('ci_version', 'require_preferred', 'messages'),
-        [
+        'ci_version,require_preferred,messages',
+        (
             ('6.1.2', False, ()),
             ('6.1.2', True, ()),
             ('6.2.0', False, ()),
             ('6.2.0', True, (CI_MISSING_PREFERRED,)),
             ('6.3.0', False, (CI_UNSUPPORTED,)),
             ('6.3.0', True, (CI_UNSUPPORTED, CI_MISSING_PREFERRED)),
-        ],
+        ),
     )
-    @pytest.mark.parametrize('observed', [None, '6.1.2'])
+    @pytest.mark.parametrize('observed', (None, '6.1.2'))
     def test_ci_policy_is_independent_of_caller_observations(
         self,
         swift_policy_consumer: Path,
@@ -176,7 +176,7 @@ class TestSwiftPolicy:
 
     @pytest.mark.parametrize(
         'filename,content,message',
-        [
+        (
             (
                 '.swift-version',
                 '6.2.0',
@@ -208,7 +208,7 @@ class TestSwiftPolicy:
                 '[',
                 'cannot read a valid workflow version declaration',
             ),
-        ],
+        ),
     )
     def test_drift(
         self,
@@ -240,11 +240,11 @@ class TestSwiftPolicy:
 
     @pytest.mark.parametrize(
         'path,message',
-        [
+        (
             ('.swift-version', 'Swift policy input escapes repository root'),
             ('Package.swift', 'Swift policy input escapes repository root'),
             ('.github/workflows/ci.yml', 'workflow escapes repository root'),
-        ],
+        ),
     )
     def test_escaping_links(
         self,
@@ -293,9 +293,9 @@ class TestSwiftPolicy:
 
     @pytest.mark.parametrize(
         'path',
-        ['.swift-version', 'Package.swift', '.github/workflows/ci.yml'],
+        ('.swift-version', 'Package.swift', '.github/workflows/ci.yml'),
     )
-    @pytest.mark.parametrize('state', ['missing', 'decode', 'permission'])
+    @pytest.mark.parametrize('state', ('missing', 'decode', 'permission'))
     def test_missing_and_unreadable_inputs(
         self,
         swift_policy_consumer: Path,
@@ -367,8 +367,8 @@ class TestSwiftPolicy:
                 ]
         assert snapshot_files(root) == before
 
-    @pytest.mark.parametrize('operation', ['resolve', 'glob'])
-    @pytest.mark.parametrize('error', [OSError, ValueError])
+    @pytest.mark.parametrize('operation', ('resolve', 'glob'))
+    @pytest.mark.parametrize('error', (OSError, ValueError))
     def test_root_and_workflow_inspection_errors_are_redacted(
         self,
         swift_policy_consumer: Path,

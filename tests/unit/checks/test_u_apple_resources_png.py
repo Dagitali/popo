@@ -22,7 +22,7 @@ class TestAppleResourcePng:
     """Inspect PNG headers independently of projects and consumer policy."""
 
     @pytest.mark.parametrize(
-        ('dimensions', 'change', 'message'),
+        'dimensions,change,message',
         (
             *((dimensions, None, None) for dimensions in ((1, 1), (2, 3), (5, 2))),
             *(

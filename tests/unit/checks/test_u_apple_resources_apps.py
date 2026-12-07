@@ -73,7 +73,7 @@ class TestAppleResourceApps:
 
     @pytest.mark.parametrize(
         'key,value,message',
-        [
+        (
             (
                 'CFBundleIdentifier',
                 'private-input-must-not-appear',
@@ -82,7 +82,7 @@ class TestAppleResourceApps:
             ('ITSAppUsesNonExemptEncryption', 0, 'packaged app metadata differs'),
             ('MinimumOSVersion', '26.0', 'packaged deployment minimum differs'),
             ('StorageMode', 'unknown', 'packaged app variant differs'),
-        ],
+        ),
     )
     def test_packaged_metadata_drift_fails(
         self,

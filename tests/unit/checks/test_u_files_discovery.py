@@ -39,7 +39,7 @@ class TestGitSourceFilenames:
 
     @pytest.mark.parametrize(
         'filename',
-        [
+        (
             'carriage\rreturn',
             'pair\r\nname',
             'unicode-ü',
@@ -48,7 +48,7 @@ class TestGitSourceFilenames:
             'two words',
             '--option-like',
             'unicode-🚀',
-        ],
+        ),
     )
     def test_filename_is_not_translated(
         self,
@@ -349,7 +349,7 @@ class TestHeaderSourceDiscovery:
 
     @pytest.mark.parametrize(
         'error',
-        [None, FileNotFoundError('Git executable unavailable')],
+        (None, FileNotFoundError('Git executable unavailable')),
         ids=('not-a-repository', 'git-unavailable'),
     )
     def test_unavailable_git_inventory_uses_local_discovery(

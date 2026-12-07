@@ -32,7 +32,7 @@ class TestSelfReferences:
     @pytest.mark.parametrize('pins_only', (False, True), ids=('full', 'pins'))
     @pytest.mark.parametrize(
         'reference,inputs,message,contract_only',
-        [
+        (
             ('$/actions/test', 'required: value', None, False),
             ('$/actions/test/action.yml', 'required: value', None, False),
             (
@@ -62,7 +62,7 @@ class TestSelfReferences:
                 False,
             ),
             ('$/', '', 'invalid self-repository reference: $/', False),
-        ],
+        ),
     )
     def test_native_self_contracts(
         self,

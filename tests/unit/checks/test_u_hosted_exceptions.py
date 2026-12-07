@@ -24,21 +24,21 @@ class TestHostedExceptionScopes:
     """Cover approval expiry, evidence status, and repository/check scopes."""
 
     @pytest.mark.parametrize(
-        ('enabled', 'error', 'status'),
-        [
+        'enabled,error,status',
+        (
             (False, '', 'missing'),
             (True, '', 'verified'),
             (False, 'denied', 'inaccessible'),
             (True, 'denied', 'inaccessible'),
-        ],
+        ),
     )
     @pytest.mark.parametrize(
-        ('expires', 'expired'),
-        [
+        'expires,expired',
+        (
             (date(2026, 10, 4), True),
             (date(2026, 10, 5), False),
             (date(2026, 10, 6), False),
-        ],
+        ),
         ids=('expired', 'expires-today', 'future'),
     )
     def test_approval_preserves_evidence_status(
@@ -98,8 +98,8 @@ class TestHostedExceptionScopes:
         assert audit_statuses(hosted_policy, github_responses, (exception,)) == expected
         assert (hosted_policy, github_responses, exception) == before
 
-    @pytest.mark.parametrize('repository', ['owner/one', 'owner/two'])
-    @pytest.mark.parametrize('expired', [False, True])
+    @pytest.mark.parametrize('repository', ('owner/one', 'owner/two'))
+    @pytest.mark.parametrize('expired', (False, True))
     def test_independent_repositories_and_expiry_order(
         self,
         repository: str,

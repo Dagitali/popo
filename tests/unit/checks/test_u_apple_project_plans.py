@@ -124,8 +124,8 @@ class TestAppleProjectPlans:
         assert snapshot_files(apple_consumer) == before
 
     @pytest.mark.parametrize(
-        ('field', 'value', 'message'),
-        [
+        'field,value,message',
+        (
             *(
                 (field, value, message)
                 for field in ('selectedTests', 'skippedTests')
@@ -153,7 +153,7 @@ class TestAppleProjectPlans:
                 },
                 'test plan references another project',
             ),
-        ],
+        ),
     )
     def test_plan_drift_fails(
         self,

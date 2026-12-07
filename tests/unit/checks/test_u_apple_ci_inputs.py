@@ -34,8 +34,8 @@ class TestAppleCIInputs:
     """Preserve malformed, absent, oversized and linked declaration inputs."""
 
     @pytest.mark.parametrize(
-        ('file', 'contents', 'message'),
-        [
+        'file,contents,message',
+        (
             pytest.param(
                 'ci.toml',
                 b'PRIVATE',
@@ -76,7 +76,7 @@ class TestAppleCIInputs:
                     ('missing', None, 'invalid or unreadable CI declarations'),
                 )
             ),
-        ],
+        ),
     )
     def test_rejected_declaration_files(
         self,
@@ -118,7 +118,7 @@ class TestAppleCIInputs:
     @pytest.mark.parametrize('file', ('ci.toml', '.swift-version'))
     @pytest.mark.parametrize(
         'contents',
-        [None, b'\xffPRIVATE'],
+        (None, b'\xffPRIVATE'),
         ids=('original', 'undecodable'),
     )
     def test_symlink_input(
@@ -173,8 +173,8 @@ class TestAppleCIInputs:
         assert snapshot_files(apple_ci_consumer) == before
 
     @pytest.mark.parametrize(
-        ('before', 'after', 'message'),
-        [
+        'before,after,message',
+        (
             *(
                 (before, after, INVALID_VERSIONS)
                 for before, after in (
@@ -249,7 +249,7 @@ class TestAppleCIInputs:
                 '"compact:current", "compact:current"',
                 'apple-ci-policy: duplicate resolved coverage row',
             ),
-        ],
+        ),
     )
     def test_invalid_declarations(
         self,

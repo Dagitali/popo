@@ -56,7 +56,7 @@ def cyclic_workflow(
 class TestSafetyFailureIsolation:
     """Keep independent findings when discovery or one npm pair fails."""
 
-    @pytest.mark.parametrize('error', [PermissionError, ValueError])
+    @pytest.mark.parametrize('error', (PermissionError, ValueError))
     @pytest.mark.parametrize('partial', (False, True), ids=('empty', 'partial'))
     @pytest.mark.parametrize('workflow', ('ci.yml', 'other/broken-input.yml'))
     def test_discovery_errors_do_not_skip_other_checks(
@@ -117,11 +117,11 @@ class TestSafetyFailureIsolation:
 
     @pytest.mark.parametrize(
         'dependencies,message',
-        [
+        (
             ([], 'dependencies must be an object'),
             ({'lib': 1}, 'dependencies specifications must be strings'),
             ({'lib': ''}, 'dependencies specifications must be strings'),
-        ],
+        ),
     )
     def test_npm_errors_retain_partial_and_later_pair_findings(
         self,
@@ -171,11 +171,11 @@ class TestSafetyFailureIsolation:
 class TestWorkflowAliases:
     """Inspect cyclic and shared YAML safely without losing policy findings."""
 
-    @pytest.mark.parametrize('event', ['push', 'pull_request_target'])
+    @pytest.mark.parametrize('event', ('push', 'pull_request_target'))
     @pytest.mark.parametrize(
         'unsafe',
-        [False, True],
-        ids=['safe-script', 'unsafe-script'],
+        (False, True),
+        ids=('safe-script', 'unsafe-script'),
     )
     def test_recursive_aliases(
         self,

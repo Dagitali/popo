@@ -30,9 +30,9 @@ class TestDeclarationDocumentation:
     Preserve language-specific presence switches at the declaration boundary.
     """
 
-    @pytest.mark.parametrize('nominal', [False, True])
-    @pytest.mark.parametrize('required', [False, True])
-    @pytest.mark.parametrize('documented', [False, True])
+    @pytest.mark.parametrize('nominal', (False, True))
+    @pytest.mark.parametrize('required', (False, True))
+    @pytest.mark.parametrize('documented', (False, True))
     def test_presence_policy_uses_the_correct_switch(
         self,
         documentation_case: DocumentationCase,
@@ -156,7 +156,7 @@ class TestSwiftDocumentationSpacing:
     @pytest.mark.parametrize('separated', (False, True))
     @pytest.mark.parametrize('enabled', (False, True))
     @pytest.mark.parametrize(
-        ('doc', 'required', 'present', 'candidate_line'),
+        'doc,required,present,candidate_line',
         (
             ('', False, False, None),
             ('', True, False, None),

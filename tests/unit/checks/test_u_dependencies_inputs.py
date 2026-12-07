@@ -18,7 +18,7 @@ from tests.support.files import FileWriter, snapshot_files
 # SECTION: TESTS
 
 
-@pytest.mark.parametrize('mode', ['exact', 'minimum-constraints'])
+@pytest.mark.parametrize('mode', ('exact', 'minimum-constraints'))
 class TestDependencyInputs:
     """
     Verify input boundaries independently under each comparison policy.
@@ -57,8 +57,8 @@ class TestDependencyInputs:
         assert snapshot_files(config.metadata.parent) == before
 
     @pytest.mark.parametrize(
-        ('content', 'message'),
-        [
+        'content,message',
+        (
             pytest.param('[', None, id='invalid-toml'),
             *(
                 pytest.param(
@@ -86,7 +86,7 @@ class TestDependencyInputs:
                     ('boolean', 'false'),
                 )
             ),
-        ],
+        ),
     )
     def test_malformed_metadata(
         self,
@@ -188,11 +188,11 @@ class TestDependencyInputs:
 
     @pytest.mark.parametrize(
         'missing',
-        [
+        (
             ('pyproject.toml',),
             ('requirements.txt',),
             ('pyproject.toml', 'requirements.txt'),
-        ],
+        ),
         ids=('metadata', 'requirements', 'both'),
     )
     def test_missing_files(
@@ -237,7 +237,7 @@ class TestDependencyInputs:
         read.assert_not_called()
         assert snapshot_files(tmp_path) == before
 
-    @pytest.mark.parametrize('filename', ['pyproject.toml', 'requirements.txt'])
+    @pytest.mark.parametrize('filename', ('pyproject.toml', 'requirements.txt'))
     def test_undecodable_inputs(
         self,
         write_file: FileWriter,

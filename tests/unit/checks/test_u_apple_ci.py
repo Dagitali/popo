@@ -58,7 +58,7 @@ class TestAppleCI:
     """Verify offline Apple CI policy contracts with isolated fixtures."""
 
     @pytest.mark.parametrize(
-        ('update', 'expanded', 'profiles'),
+        'update,expanded,profiles',
         (
             pytest.param('none', False, None, id='ordinary'),
             pytest.param(
@@ -136,7 +136,8 @@ class TestAppleCI:
             original = '"compact:minimum", '
             assert content.count(original) == 1
             source.write_text(content.replace(original, '', 1), encoding='utf-8')
-            # Removing one valid row is intentionally valid, independent of group size.
+            # Removing one valid row is intentionally valid, independent of
+            # group size.
         if profiles is not None:
             expected_ci_document['matrices']['verify'] = [
                 {'platform': 'iOS', 'profile': profile, 'os': os_version}

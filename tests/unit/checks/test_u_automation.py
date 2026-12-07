@@ -22,8 +22,8 @@ class TestAutomationDiscovery:
 
     @pytest.mark.parametrize('pins_only', (False, True), ids=('full', 'pins'))
     @pytest.mark.parametrize(
-        ('source', 'message'),
-        [
+        'source,message',
+        (
             ('name: one\nname: two', 'duplicate YAML key: name'),
             ('[', None),
             ('[]', 'document must be a mapping'),
@@ -35,7 +35,7 @@ class TestAutomationDiscovery:
             ),
             ('uses: ./missing', 'missing local automation target: ./missing'),
             ('uses: ./../outside.yml', 'path escapes repository: {outside}'),
-        ],
+        ),
     )
     def test_bad_documents(
         self,
@@ -77,9 +77,9 @@ class TestAutomationDiscovery:
             ]
         assert snapshot_files(tmp_path) == before
 
-    @pytest.mark.parametrize('operation', ['glob', 'is_file'])
-    @pytest.mark.parametrize('error', [PermissionError, ValueError])
-    @pytest.mark.parametrize('pins_only', [False, True])
+    @pytest.mark.parametrize('operation', ('glob', 'is_file'))
+    @pytest.mark.parametrize('error', (PermissionError, ValueError))
+    @pytest.mark.parametrize('pins_only', (False, True))
     @pytest.mark.parametrize('later_name', ('later.yml', 'independent/broken.yml'))
     def test_discovery_failure_keeps_independent_findings(
         self,

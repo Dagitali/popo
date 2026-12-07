@@ -63,7 +63,7 @@ class TestGitHubReadAdapter:
     )
 
     @pytest.mark.parametrize(
-        ('stdout', 'returncode', 'stderr', 'paginate', 'expected'),
+        'stdout,returncode,stderr,paginate,expected',
         (
             ('{}', 0, '', False, Response(data={})),
             (
@@ -205,7 +205,7 @@ class TestGitHubReadAdapter:
 
     @pytest.mark.parametrize(
         'error_factory',
-        [
+        (
             pytest.param(lambda: FileNotFoundError('sensitive-value'), id='missing-gh'),
             pytest.param(
                 lambda: subprocess.TimeoutExpired(
@@ -220,7 +220,7 @@ class TestGitHubReadAdapter:
                 lambda: UnicodeDecodeError('utf-8', b'\xff', 0, 1, 'sensitive-value'),
                 id='decode',
             ),
-        ],
+        ),
     )
     @pytest.mark.parametrize('paginate', (False, True))
     def test_adapter_launch_error(

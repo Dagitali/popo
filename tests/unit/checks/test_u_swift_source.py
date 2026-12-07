@@ -121,10 +121,10 @@ class TestSwiftSource:
 
     @pytest.mark.parametrize(
         'parameter_docs',
-        [
+        (
             '/// - Parameter values: Inputs.\n/// - Parameter transform: Callback.',
             '/// - Parameters:\n///   - values: Inputs.\n///   - transform: Callback.',
-        ],
+        ),
     )
     def test_complete_multiline_contract(
         self,
@@ -162,7 +162,7 @@ class TestSwiftSource:
 
     @pytest.mark.parametrize(
         'source,options,message',
-        [
+        (
             *(
                 (source, f'file-overviews=false\n{option}=true', message)
                 for option, message, sources in (
@@ -228,7 +228,7 @@ class TestSwiftSource:
                 'file-overviews=false\nreturn-docs=true',
                 'return documentation missing',
             ),
-        ],
+        ),
     )
     def test_callable_contracts(
         self,

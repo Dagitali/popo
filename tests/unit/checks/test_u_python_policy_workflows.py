@@ -32,7 +32,7 @@ class TestLegacyPythonWorkflows:
 
     @pytest.mark.parametrize(
         'dimension',
-        ['python-version', 'python'],
+        ('python-version', 'python'),
     )
     @pytest.mark.parametrize(
         'version,message',
@@ -187,7 +187,7 @@ class TestScopedPythonPolicy:
     """Opt into scoped observations without changing legacy text defaults."""
 
     @pytest.mark.parametrize(
-        ('source', 'messages'),
+        'source,messages',
         (
             pytest.param(
                 'jobs:\n  build:\n    strategy:\n      matrix:\n'
@@ -248,7 +248,7 @@ class TestWorkflowObservationProvenance:
 
     @pytest.mark.parametrize(
         'source,parser,location,value',
-        [
+        (
             *(
                 (
                     'jobs:\n  build:\n    steps:\n      - with:\n'
@@ -269,7 +269,7 @@ class TestWorkflowObservationProvenance:
                 'python-version',
                 '${{ env.MISSING }}',
             ),
-        ],
+        ),
     )
     def test_reader_observation_provenance(
         self,

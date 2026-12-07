@@ -29,8 +29,8 @@ class TestDependencyPolicy:
     """
 
     @pytest.mark.parametrize(
-        ('dependencies', 'constraints', 'mode', 'message'),
-        [
+        'dependencies,constraints,mode,message',
+        (
             pytest.param(
                 '"demo>=2,<4"',
                 '# pins\n\ndemo==2',
@@ -153,7 +153,7 @@ class TestDependencyPolicy:
                     ('   # note # more', 'multiple-comment-markers'),
                 )
             ),
-        ],
+        ),
     )
     def test_comparison(
         self,
@@ -203,15 +203,15 @@ class TestDependencyPolicy:
         assert snapshot_files(config.metadata.parent) == before
 
     @pytest.mark.parametrize(
-        ('declared_name', 'constraint_name', 'canonical_name'),
-        [
+        'declared_name,constraint_name,canonical_name',
+        (
             pytest.param('Demo_Pkg', 'demo-pkg', 'demo-pkg', id='underscore-hyphen'),
             pytest.param('demo.pkg', 'Demo__Pkg', 'demo-pkg', id='dot-underscores'),
             pytest.param('DEMO', 'demo', 'demo', id='case'),
-        ],
+        ),
     )
     @pytest.mark.parametrize(
-        ('declaration_suffix', 'constraint_suffix', 'matches'),
+        'declaration_suffix,constraint_suffix,matches',
         (
             *(
                 pytest.param(suffix, suffix, True, id=label)

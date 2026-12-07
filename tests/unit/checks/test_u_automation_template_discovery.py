@@ -45,8 +45,8 @@ class TestTemplateDiscovery:
             ),
         ),
     )
-    @pytest.mark.parametrize('error', [PermissionError, ValueError])
-    @pytest.mark.parametrize('pins_only', [False, True])
+    @pytest.mark.parametrize('error', (PermissionError, ValueError))
+    @pytest.mark.parametrize('pins_only', (False, True))
     def test_orphan_metadata_failures_keep_later_findings(
         self,
         tmp_path: Path,
@@ -108,7 +108,7 @@ class TestTemplateDiscovery:
 
     @pytest.mark.parametrize(
         'files,location,message',
-        [
+        (
             pytest.param(
                 {},
                 None,
@@ -131,7 +131,7 @@ class TestTemplateDiscovery:
                 'orphan template metadata',
                 id='orphan-companion',
             ),
-        ],
+        ),
     )
     def test_template_discovery(
         self,

@@ -231,10 +231,10 @@ class TestReleaseRecords:
 
     @pytest.mark.parametrize(
         'options',
-        [
+        (
             pytest.param({'require_ready': True}, id='readiness'),
             pytest.param({'source_digest': 'a' * 64}, id='source-binding'),
-        ],
+        ),
     )
     def test_legacy_records_cannot_claim_current_readiness(
         self,

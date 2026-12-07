@@ -75,7 +75,7 @@ class TestPythonSource:
 
     @pytest.mark.parametrize(
         'names,ordered',
-        [
+        (
             ((), True),
             (('a',), True),
             (('a', 'b'), True),
@@ -86,7 +86,7 @@ class TestPythonSource:
             (('_private', 'public'), True),
             (('public', '_private'), False),
             (('é', 'z'), False),
-        ],
+        ),
     )
     def test_instance_method_order_uses_native_name_order(
         self,
@@ -276,14 +276,14 @@ class TestPythonSource:
 
     @pytest.mark.parametrize(
         'parameters,names,instance',
-        [
+        (
             ('self, value', ('value',), True),
             ('self, /, value', ('value',), True),
             ('cls, /, value', ('value',), False),
             ('value, /, self', ('value', 'self'), False),
             ('*, self', ('self',), False),
             ('', (), False),
-        ],
+        ),
     )
     def test_receiver_placement(
         self,

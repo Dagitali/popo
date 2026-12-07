@@ -25,8 +25,8 @@ class TestActionContracts:
 
     @pytest.mark.parametrize('extension', ('yml', 'yaml'))
     @pytest.mark.parametrize(
-        ('source', 'message'),
-        [
+        'source,message',
+        (
             ('name: ""\ndescription: Test\nruns: {}', 'action needs name'),
             ('name: Test\ndescription: false\nruns: {}', 'action needs description'),
             ('name: Test\ndescription: Test\nruns: {using: node24}', None),
@@ -59,7 +59,7 @@ class TestActionContracts:
                     ('false', 'step must be a mapping'),
                 ]
             ),
-        ],
+        ),
     )
     def test_action_and_composite_contracts(
         self,
@@ -105,8 +105,8 @@ class TestActionContracts:
 
     @pytest.mark.parametrize(
         'names',
-        [(), ('action.yml', 'action.yaml')],
-        ids=['missing', 'ambiguous'],
+        ((), ('action.yml', 'action.yaml')),
+        ids=('missing', 'ambiguous'),
     )
     def test_local_action_directory_requires_one_file(
         self,

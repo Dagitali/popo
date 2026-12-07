@@ -26,8 +26,8 @@ class TestChangelog:
     """
 
     @pytest.mark.parametrize(
-        ('content', 'expected'),
-        [
+        'content,expected',
+        (
             pytest.param(
                 None,
                 ('changelog does not exist: {path}',),
@@ -71,9 +71,9 @@ class TestChangelog:
                 ('CHANGELOG.md has no dated section for 1.2.3',),
                 id='brackets-required',
             ),
-        ],
+        ),
     )
-    @pytest.mark.parametrize('release', ['1.2.3', 'v1.2.3'])
+    @pytest.mark.parametrize('release', ('1.2.3', 'v1.2.3'))
     def test_release_entries_and_missing_changelog(
         self,
         write_file: FileWriter,
@@ -123,7 +123,7 @@ class TestChangelog:
 
     @pytest.mark.parametrize(
         'release',
-        ['latest', 'v1.2', '1.2.3rc1', '01.2.3', '1١.2.3', 'v1.2.3１'],
+        ('latest', 'v1.2', '1.2.3rc1', '01.2.3', '1١.2.3', 'v1.2.3１'),
     )
     def test_invalid_release(
         self,

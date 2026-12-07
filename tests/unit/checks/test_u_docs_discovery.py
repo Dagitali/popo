@@ -209,7 +209,7 @@ class TestMarkdownSourceSelection:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        ('data', 'undecodable'),
+        'data,undecodable',
         (
             pytest.param(b'# External source\n', False, id='readable-source'),
             pytest.param(b'\xffPRIVATE', True, id='undecodable-source'),
@@ -263,7 +263,7 @@ class TestMarkdownSourceSelection:
         assert source.resolve() == target
         assert snapshot_files(tmp_path) == before
 
-    @pytest.mark.parametrize('fragment,valid', [('missing', False), ('package', True)])
+    @pytest.mark.parametrize('fragment,valid', (('missing', False), ('package', True)))
     def test_linked_targets_in_excluded_directories(
         self,
         tmp_path: Path,

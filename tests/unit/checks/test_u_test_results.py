@@ -97,7 +97,7 @@ class TestResultAdapter:
 
     @pytest.mark.parametrize('relaxed', (False, True), ids=('default', 'relaxed'))
     @pytest.mark.parametrize(
-        ('field', 'value', 'message'),
+        'field,value,message',
         (
             *(
                 (field, value, 'malformed native test counts')

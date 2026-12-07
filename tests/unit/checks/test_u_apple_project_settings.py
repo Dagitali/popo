@@ -33,7 +33,7 @@ class TestAppleProjectSettings:
 
     @pytest.mark.parametrize('reverse', (False, True), ids=('forward', 'reversed'))
     @pytest.mark.parametrize(
-        ('pointer', 'value', 'message'),
+        'pointer,value,message',
         (
             (('objects', 'CONFIGS', 'isa'), 'PBXGroup', 'invalid configuration list'),
             (

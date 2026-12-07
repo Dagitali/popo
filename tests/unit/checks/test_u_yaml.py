@@ -116,7 +116,7 @@ class TestMappingTraversal:
     Preserve deterministic traversal without recursion or alias duplication.
     """
 
-    @pytest.mark.parametrize('container', ['mapping', 'sequence'])
+    @pytest.mark.parametrize('container', ('mapping', 'sequence'))
     def test_deep_containers(
         self,
         container: str,
@@ -243,7 +243,7 @@ class TestYamlSnapshots:
     @pytest.mark.parametrize('label', ('document', 'workflow'))
     @pytest.mark.parametrize(
         'source,error,message',
-        [
+        (
             ('', ValueError, '{label} must be a mapping'),
             ('[]', ValueError, '{label} must be a mapping'),
             ('null', ValueError, '{label} must be a mapping'),
@@ -253,7 +253,7 @@ class TestYamlSnapshots:
             ('child: {1: value}', ValueError, 'YAML mapping keys must be strings'),
             ('[', yaml.YAMLError, None),
             ('!!python/object:builtins.object {}', yaml.YAMLError, None),
-        ],
+        ),
     )
     def test_invalid_inputs(
         self,

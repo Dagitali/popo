@@ -26,14 +26,14 @@ class TestMarkdownReferencesAndImages:
 
     @pytest.mark.parametrize(
         'content,line',
-        [
+        (
             pytest.param('![Image](image.png)', 1, id='inline'),
             pytest.param(
                 '![Image][target]\n[target]: image.png',
                 2,
                 id='reference',
             ),
-        ],
+        ),
     )
     @pytest.mark.parametrize('target_exists', (False, True))
     def test_images_cannot_escape_through_symlinks(
@@ -86,8 +86,8 @@ class TestMarkdownReferencesAndImages:
         assert outside.exists() is target_exists
 
     @pytest.mark.parametrize(
-        ('content', 'line', 'message'),
-        [
+        'content,line,message',
+        (
             pytest.param(
                 '# Project\n\n[unused]: missing.md\n',
                 3,
@@ -126,7 +126,7 @@ class TestMarkdownReferencesAndImages:
             ),
             ('![Image][]', 1, 'undefined reference: Image'),
             ('![Some Label][]\n[ SOME label ]: image.png', None, None),
-        ],
+        ),
     )
     def test_reference_and_image_contracts(
         self,
@@ -172,8 +172,8 @@ class TestMarkdownReferencesAndImages:
 
     @pytest.mark.parametrize('usage', ('unused', 'link', 'image'))
     @pytest.mark.parametrize(
-        ('destination', 'filename'),
-        [
+        'destination,filename',
+        (
             pytest.param('guide.md#intro', 'guide.md', id='plain'),
             pytest.param('<guide.md#intro>', 'guide.md', id='wrapped'),
             pytest.param(
@@ -186,7 +186,7 @@ class TestMarkdownReferencesAndImages:
                 'my guide.md',
                 id='spaces-fragment-title',
             ),
-        ],
+        ),
     )
     def test_reference_destinations(
         self,

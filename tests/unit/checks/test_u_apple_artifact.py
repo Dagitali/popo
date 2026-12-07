@@ -192,8 +192,8 @@ class TestReleaseReports:
         assert str(raised.value) == message
 
     @pytest.mark.parametrize(
-        ('services', 'accepted'),
-        [
+        'services,accepted',
+        (
             (None, False),
             ([], False),
             (1, False),
@@ -205,7 +205,7 @@ class TestReleaseReports:
             (['CloudKit'], True),
             (['Other', 'CloudKit'], True),
             (['CloudKit', 'CloudKit'], True),
-        ],
+        ),
     )
     def test_cloud_membership(
         self,
@@ -243,14 +243,14 @@ class TestReleaseReports:
     @pytest.mark.parametrize('value', (None, [], True, 2))
     @pytest.mark.parametrize(
         'field,message',
-        [
+        (
             (None, 'artifact report must be an object'),
             ('info', 'artifact report sections must be objects'),
             ('entitlements', 'artifact report sections must be objects'),
             ('signature', 'artifact report sections must be objects'),
             ('schemaVersion', 'unsupported artifact report schema'),
             ('variant', 'artifact variant differs'),
-        ],
+        ),
     )
     def test_malformed_report_sections(
         self,

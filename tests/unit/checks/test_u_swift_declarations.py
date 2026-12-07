@@ -58,12 +58,12 @@ class TestSwiftLexicalBoundaries:
 
     @pytest.mark.parametrize(
         'source',
-        [
+        (
             'let s = "escaped \\" quote" // ordinary comment',
             'let s = #"escaped \\#" quote"#',
             'let s = "unterminated',
             'let x = 1 /// trailing documentation is not an overview',
-        ],
+        ),
     )
     def test_masked_strings_and_trailing_comments(
         self,
@@ -113,12 +113,12 @@ class TestSwiftLexicalBoundaries:
 
     @pytest.mark.parametrize(
         'source',
-        [
+        (
             '/// Overview.\nfunc f(\n _ _: Int,\n) {}',
             '/// Overview.\nfunc f() ->\n Void\n{}',
             '/// Overview.\nfunc f()\nfunc g() {}',
             '/// Overview.\nfunc f(\n values: Dictionary<String, (Int) -> Int>,\n) {}',
-        ],
+        ),
     )
     def test_parameter_layout_subset(
         self,
@@ -147,7 +147,7 @@ class TestSwiftLexicalBoundaries:
 
     @pytest.mark.parametrize(
         'text,fragments',
-        [
+        (
             (
                 'value: (Int, Int), other: Int',
                 ('value: (Int, Int)', ' other: Int'),
@@ -164,7 +164,7 @@ class TestSwiftLexicalBoundaries:
                 '\n value: Int,\n other: Int,\n',
                 ('\n value: Int', '\n other: Int'),
             ),
-        ],
+        ),
     )
     def test_parameter_syntax_retains_offsets_and_delimiters(
         self,
@@ -196,14 +196,14 @@ class TestSwiftSignatureContinuations:
     @pytest.mark.parametrize('indent', ('  ', '\t', '\u00a0'))
     @pytest.mark.parametrize(
         'suffix,continues',
-        [
+        (
             ('async', True),
             ('throws', True),
             ('rethrows', True),
             ('-> Int', True),
             ('where T: P', True),
             ('struct Next', False),
-        ],
+        ),
     )
     def test_multiline_signature_continuation_boundaries(
         self,

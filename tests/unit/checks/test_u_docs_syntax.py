@@ -38,8 +38,8 @@ class TestMarkdownSyntax:
 
     @pytest.mark.parametrize('anchor', EXPLICIT_ANCHOR_TEMPLATES)
     @pytest.mark.parametrize(
-        ('template', 'name', 'line'),
-        [
+        'template,name,line',
+        (
             pytest.param(
                 '{anchor}\n[Old](#legacy)\n[old]: #legacy\n',
                 'legacy',
@@ -70,7 +70,7 @@ class TestMarkdownSyntax:
                 2,
                 id='inline-comment',
             ),
-        ],
+        ),
     )
     def test_explicit_anchor_visibility(
         self,
@@ -162,8 +162,8 @@ class TestMarkdownSyntax:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        ('content', 'line', 'message'),
-        [
+        'content,line,message',
+        (
             *(
                 pytest.param(content, line, 'undefined reference: missing', id=label)
                 for content, line, label in (
@@ -215,7 +215,7 @@ class TestMarkdownSyntax:
                     ),
                 )
             ),
-        ],
+        ),
     )
     def test_masked_examples_preserve_diagnostic_line_numbers(
         self,
@@ -255,7 +255,7 @@ class TestMarkdownSyntax:
 
     @pytest.mark.parametrize(
         'fence',
-        ['```', '~~~', '```markdown', '~~~html', '````', '~~~~'],
+        ('```', '~~~', '```markdown', '~~~html', '````', '~~~~'),
     )
     def test_unclosed_fence_extends_to_end_of_file(
         self,

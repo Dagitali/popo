@@ -42,8 +42,8 @@ class TestPythonPolicy:
     """Validate local tool settings and checker-runtime policy contracts."""
 
     @pytest.mark.parametrize(
-        ('running_version', 'active_version', 'expected_version', 'supported'),
-        [
+        'running_version,active_version,expected_version,supported',
+        (
             *(
                 pytest.param(
                     version,
@@ -65,7 +65,7 @@ class TestPythonPolicy:
                 for override, label in ((None, 'none'), ('', 'empty'))
                 for version, supported in RUNTIME_CASES
             ),
-        ],
+        ),
     )
     def test_checker_runtime_policy(
         self,
@@ -111,8 +111,8 @@ class TestPythonPolicy:
         assert snapshot_files(python_policy.metadata.parent) == before
 
     @pytest.mark.parametrize(
-        ('path', 'content', 'messages'),
-        [
+        'path,content,messages',
+        (
             pytest.param('pyproject.toml', '[', None, id='invalid-toml'),
             pytest.param(
                 'pyproject.toml',
@@ -130,7 +130,7 @@ class TestPythonPolicy:
                 ("expected '3.13'",),
                 id='wrong-python-version',
             ),
-        ],
+        ),
     )
     def test_inconsistent_files(
         self,
@@ -216,7 +216,7 @@ class TestPythonPolicy:
 
     @pytest.mark.parametrize(
         'field',
-        ['metadata', 'ruff_config', 'python_version_file', 'workflow_directory'],
+        ('metadata', 'ruff_config', 'python_version_file', 'workflow_directory'),
     )
     def test_missing_inputs(
         self,
@@ -259,8 +259,8 @@ class TestPythonPolicy:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        ('target', 'valid'),
-        [('py313', True), ('py312', False)],
+        'target,valid',
+        (('py313', True), ('py312', False)),
     )
     def test_separate_ruff_configuration(
         self,

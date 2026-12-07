@@ -21,14 +21,14 @@ class TestImportMatching:
     @pytest.mark.parametrize('descendants', (False, True))
     @pytest.mark.parametrize(
         'target,exact_message,descendant_message',
-        [
+        (
             ('Allowed', '', ''),
             ('Allowed.child', 'forbidden import', ''),
             ('AllowedExtra', 'forbidden import', 'forbidden import'),
             ('allowed', 'forbidden import', 'forbidden import'),
             ('Blocked', 'forbidden layer import', 'forbidden layer import'),
             ('Blocked.child', 'forbidden import', 'forbidden layer import'),
-        ],
+        ),
     )
     def test_exact_and_descendant_matching(
         self,
@@ -75,7 +75,7 @@ class TestImportMatching:
     @pytest.mark.parametrize('descendants', (False, True))
     @pytest.mark.parametrize(
         'policy_name,target,exact_match,descendant_match',
-        [
+        (
             ('pkg', 'pkg.child.leaf', False, True),
             ('pkg.child', 'pkg.child.leaf', False, True),
             ('pkg', 'pkg_extra.child', False, False),
@@ -86,7 +86,7 @@ class TestImportMatching:
             ('', '', True, True),
             ('.', '..child', False, True),
             ('pkg.child', 'pkg.child', True, True),
-        ],
+        ),
     )
     def test_literal_policy_names(
         self,
@@ -153,7 +153,7 @@ class TestSymbolReporting:
     Share exact matching, deduplication and order across native collectors.
     """
 
-    @pytest.mark.parametrize('forbidden', [(), ('Blocked', 'Other')])
+    @pytest.mark.parametrize('forbidden', ((), ('Blocked', 'Other')))
     def test_native_candidates_are_filtered_once_in_location_order(
         self,
         forbidden: tuple[str, ...],

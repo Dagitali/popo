@@ -13,6 +13,8 @@
 Unit coverage for the temporary actionlint source view.
 """
 
+# pylint: disable=protected-access
+
 from pathlib import Path
 from unittest.mock import Mock, call, patch
 
@@ -112,7 +114,7 @@ class TestSourceCollection:
 
     @pytest.mark.parametrize(
         'selected,edges,expected',
-        [
+        (
             (('a', 'b', 'a'), (), ('a', 'b')),
             (('entry',), (('entry', ('a', 'b', 'a')),), ('entry', 'a', 'b')),
             (
@@ -129,7 +131,7 @@ class TestSourceCollection:
                 ),
                 ('entry', 'a', 'b'),
             ),
-        ],
+        ),
         ids=('duplicate-inputs', 'duplicate-edges', 'queued-targets', 'cycles'),
     )
     def test_collection_order_and_reads(

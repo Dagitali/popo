@@ -23,8 +23,8 @@ class TestHostedObservations:
     """Distinguish unavailable API evidence from confirmed policy drift."""
 
     @pytest.mark.parametrize(
-        ('suffix', 'response', 'overrides'),
-        [
+        'suffix,response,overrides',
+        (
             *(
                 pytest.param(
                     '/private-vulnerability-reporting',
@@ -107,7 +107,7 @@ class TestHostedObservations:
                 Response(error='404', status=404),
                 {'branch:main:check:quality': 'inaccessible'},
             ),
-        ],
+        ),
     )
     def test_observations(
         self,

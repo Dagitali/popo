@@ -22,7 +22,7 @@ class TestSourceGuides:
     """Keep guide matching independent of native source syntax and contents."""
 
     @pytest.mark.parametrize(
-        ('selected', 'entries', 'missing', 'failure'),
+        'selected,entries,missing,failure',
         (
             pytest.param(
                 ('a/source', 'b/source'),

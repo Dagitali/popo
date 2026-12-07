@@ -35,8 +35,8 @@ class TestGuardrailParity:
     """
 
     @pytest.mark.parametrize(
-        ('input_name', 'old', 'new', 'failure'),
-        [
+        'input_name,old,new,failure',
+        (
             pytest.param(
                 'hooks',
                 NO_FILENAMES,
@@ -91,7 +91,7 @@ class TestGuardrailParity:
                 'workflow',
             ),
             ('workflow', '  guardrails:', '  other:', 'workflow'),
-        ],
+        ),
     )
     def test_entry_point_settings(
         self,
@@ -193,8 +193,8 @@ class TestGuardrailParity:
         assert snapshot_files(guardrail_consumer.root) == before
 
     @pytest.mark.parametrize(
-        ('recipe', 'failure'),
-        [
+        'recipe,failure',
+        (
             ('other:\n\tpopo check-all --profile guardrails', 'target'),
             ('guardrails:\n\ttrue', 'make'),
             ('guardrails:\n\tpopo check-all --profile guardrails\n\tfalse', 'make'),
@@ -222,7 +222,7 @@ class TestGuardrailParity:
                 '\nother:\n\tfalse',
                 None,
             ),
-        ],
+        ),
     )
     def test_make_recipe_contract(
         self,
@@ -255,15 +255,15 @@ class TestGuardrailParity:
         )
         assert snapshot_files(guardrail_consumer.root) == before
 
-    @pytest.mark.parametrize('inputs', [('hook',), ('workflow',), ('hook', 'workflow')])
+    @pytest.mark.parametrize('inputs', (('hook',), ('workflow',), ('hook', 'workflow')))
     @pytest.mark.parametrize(
-        ('content', 'parse_error', 'native'),
-        [
+        'content,parse_error,native',
+        (
             ('[', None, True),
             ('jobs: {}\njobs: {}', 'duplicate YAML key: jobs', False),
             ('[]', None, False),
             ('jobs: true', None, False),
-        ],
+        ),
     )
     def test_malformed_yaml(
         self,

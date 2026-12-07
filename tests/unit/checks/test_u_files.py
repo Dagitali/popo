@@ -30,7 +30,7 @@ class TestFileDiscoveryFailures:
     Keep filesystem failures visible without skipping other policy checks.
     """
 
-    @pytest.mark.parametrize('preserved', [False, True], ids=['checked', 'excepted'])
+    @pytest.mark.parametrize('preserved', (False, True), ids=('checked', 'excepted'))
     def test_dangling_escape_is_not_hidden(
         self,
         headers: HeadersConfig,
@@ -77,13 +77,13 @@ class TestFileDiscoveryFailures:
 
     @pytest.mark.parametrize(
         'error_type,message',
-        [
+        (
             (PermissionError, 'access denied'),
             (ValueError, 'bad path'),
             (UnicodeError, 'bad encoding'),
-        ],
+        ),
     )
-    @pytest.mark.parametrize('operation', ['resolve', 'is_file'])
+    @pytest.mark.parametrize('operation', ('resolve', 'is_file'))
     @pytest.mark.parametrize(
         'required',
         (('unreadable', 'present', 'missing'), ('present', 'unreadable', 'missing')),

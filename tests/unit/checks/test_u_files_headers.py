@@ -24,7 +24,7 @@ class TestHeaderPolicies:
     """Check header syntax and rule order with independent consumer inputs."""
 
     @pytest.mark.parametrize(
-        ('kind', 'content', 'message'),
+        'kind,content,message',
         (
             *(
                 (kind, content, None)
@@ -131,7 +131,7 @@ class TestHeaderPolicies:
         assert snapshot_files(headers.root) == before
 
     @pytest.mark.parametrize(
-        ('style', 'prefix', 'directive', 'separator'),
+        'style,prefix,directive,separator',
         (
             pytest.param(
                 'hash',
@@ -143,8 +143,8 @@ class TestHeaderPolicies:
             pytest.param('slash', '// directive', '// directive', '', id='slash'),
         ),
     )
-    @pytest.mark.parametrize('preamble', [False, True])
-    @pytest.mark.parametrize('notes', ['Maintainer Notes', 'Notes'])
+    @pytest.mark.parametrize('preamble', (False, True))
+    @pytest.mark.parametrize('notes', ('Maintainer Notes', 'Notes'))
     def test_optional_schema_preamble_and_required_notes(
         self,
         headers: HeadersConfig,
@@ -203,15 +203,15 @@ class TestHeaderPolicies:
         assert snapshot_files(headers.root) == original
 
     @pytest.mark.parametrize(
-        ('first', 'prefix', 'trim', 'before'),
-        [
+        'first,prefix,trim,before',
+        (
             ('', '#!', False, '#!/bin/bash\n'),
             ('// !$*UTF8*$!', '', False, '// !$*UTF8*$!\n'),
             ('', '// swift-tools-version:', False, '// swift-tools-version: 6.4\n'),
             ('', '# ', True, '# Article\n\n'),
-        ],
+        ),
     )
-    @pytest.mark.parametrize('present', [True, False], ids=['present', 'missing'])
+    @pytest.mark.parametrize('present', (True, False), ids=('present', 'missing'))
     def test_required_directives(
         self,
         headers: HeadersConfig,
@@ -260,7 +260,7 @@ class TestHeaderPolicies:
         )
         assert snapshot_files(headers.root) == original
 
-    @pytest.mark.parametrize('specific_first', [True, False])
+    @pytest.mark.parametrize('specific_first', (True, False))
     def test_rule_order_and_optional_purpose(
         self,
         headers: HeadersConfig,

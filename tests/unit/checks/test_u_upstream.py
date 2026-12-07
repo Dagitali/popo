@@ -46,7 +46,7 @@ class TestUpstream:
 
     @pytest.mark.parametrize(
         'field,value,message',
-        [
+        (
             pytest.param(None, '{', MANIFEST_ERROR, id='malformed'),
             pytest.param(
                 None,
@@ -89,7 +89,7 @@ class TestUpstream:
                     ('files.customization', {'reason': 'missing required review'}),
                 ]
             ),
-        ],
+        ),
     )
     def test_invalid_manifest_contracts(
         self,

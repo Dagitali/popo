@@ -25,7 +25,7 @@ class TestTemplateContracts:
 
     @pytest.mark.parametrize('pins_only', (False, True), ids=('contracts', 'pins'))
     @pytest.mark.parametrize(
-        ('metadata', 'message', 'parser'),
+        'metadata,message,parser',
         (
             pytest.param('{', None, 'json', id='malformed-json'),
             pytest.param('[]', 'template metadata must be a mapping', None, id='array'),
@@ -162,7 +162,7 @@ class TestTemplateContracts:
 
     @pytest.mark.parametrize(
         'reference,template,reason',
-        [
+        (
             ('example/library/.github/workflows/target.yml@RELEASE_SHA', True, None),
             (
                 'example/library/.github/workflows/target.yml@RELEASE_SHA',
@@ -190,12 +190,12 @@ class TestTemplateContracts:
                 True,
                 'remote action must use a full commit SHA',
             ),
-        ],
+        ),
     )
     @pytest.mark.parametrize(
         'pins_only',
-        [False, True],
-        ids=['contracts', 'pins'],
+        (False, True),
+        ids=('contracts', 'pins'),
     )
     def test_placeholder_scope(
         self,

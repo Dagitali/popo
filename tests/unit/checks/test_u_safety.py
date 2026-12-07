@@ -32,13 +32,13 @@ class TestWorkflowSafety:
     @pytest.mark.parametrize('trigger', ('pull_request_target', 'workflow_run'))
     @pytest.mark.parametrize(
         'present,expiry,states',
-        [
+        (
             (True, date(2026, 10, 7), ()),
             (True, date(2026, 10, 8), ()),
             (True, date(2026, 10, 6), ('expired',)),
             (False, date(2026, 10, 8), ('unused',)),
             (False, date(2026, 10, 6), ('unused', 'expired')),
-        ],
+        ),
     )
     def test_exception_lifecycle_never_allows_privileged_checkout(
         self,
@@ -118,7 +118,7 @@ class TestWorkflowSafety:
 
     @pytest.mark.parametrize(
         'data',
-        [b'on: push', b'\xffPRIVATE'],
+        (b'on: push', b'\xffPRIVATE'),
         ids=('readable', 'undecodable'),
     )
     def test_symlink_escape(

@@ -105,7 +105,7 @@ class TestSourceConventions:
         ]
         assert snapshot_files(tmp_path) == before
 
-    @pytest.mark.parametrize('setting', ['docstring-width=79', 'max-module-lines=1000'])
+    @pytest.mark.parametrize('setting', ('docstring-width=79', 'max-module-lines=1000'))
     def test_prerelease_option_names_are_rejected(
         self,
         source_case: SourceCase,
@@ -142,7 +142,7 @@ class TestSourceConventions:
 class TestSourceParity:
     """Require common behavior without executing either language's source."""
 
-    @pytest.mark.parametrize('setting', ['max-file-lines = 1', 'file-overviews = true'])
+    @pytest.mark.parametrize('setting', ('max-file-lines = 1', 'file-overviews = true'))
     def test_common_limits(
         self,
         source_case: SourceCase,
@@ -264,7 +264,7 @@ class TestSourceParity:
         ) == [width_error]
         assert snapshot_files(tmp_path) == before
 
-    @pytest.mark.parametrize('kind', ['absent', 'decode', 'escape', 'resolve'])
+    @pytest.mark.parametrize('kind', ('absent', 'decode', 'escape', 'resolve'))
     def test_guide_failures_are_diagnostics(
         self,
         source_case: SourceCase,
@@ -330,13 +330,13 @@ class TestSourceParity:
 
     @pytest.mark.parametrize(
         'setting',
-        [
+        (
             'source-guide="../Guide.md"',
             'source-guide="/Guide.md"',
             'parameter-docs=1',
             'return-docs="true"',
             'raises-docs=[]',
-        ],
+        ),
     )
     def test_invalid_shared_options(
         self,

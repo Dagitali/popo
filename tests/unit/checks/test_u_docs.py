@@ -30,11 +30,11 @@ class TestMarkdownLinks:
     """Cover local target resolution, discovery and containment offline."""
 
     @pytest.mark.parametrize(
-        ('link', 'message'),
-        [
+        'link,message',
+        (
             ('missing.md', 'local target does not exist'),
             ('#absent', 'anchor does not exist'),
-        ],
+        ),
     )
     def test_broken_links(
         self,
@@ -67,7 +67,7 @@ class TestMarkdownLinks:
 
     @pytest.mark.parametrize(
         'link',
-        ['[templates](templates/)', '[templates]: templates/'],
+        ('[templates](templates/)', '[templates]: templates/'),
     )
     def test_directory_links_without_a_readme(
         self,
@@ -95,13 +95,13 @@ class TestMarkdownLinks:
 
     @pytest.mark.parametrize(
         'target',
-        [
+        (
             'http://[broken',
             '//[broken',
             'https://example.com／path',
             'bad%00.md',
             'bad%00.md#intro',
-        ],
+        ),
     )
     @pytest.mark.parametrize('kind', ('link', 'image', 'reference'))
     def test_invalid_destination_keeps_later_findings(
@@ -139,8 +139,8 @@ class TestMarkdownLinks:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        ('link', 'target', 'content'),
-        [
+        'link,target,content',
+        (
             ('docs/guide.md#getting-started', 'docs/guide.md', '# Getting Started\n'),
             ('my%20guide.md#intro-1', 'my guide.md', '# Intro\n# Intro\n'),
             ('docs', 'docs/README.md', '# Guide'),
@@ -152,7 +152,7 @@ class TestMarkdownLinks:
                 'guide.md',
                 '```\n# Hidden\n```\n~~~\n# Hidden\n~~~\n# Public',
             ),
-        ],
+        ),
     )
     def test_local_targets(
         self,
@@ -217,8 +217,8 @@ class TestMarkdownLinks:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        ('filename', 'fragment', 'data'),
-        [
+        'filename,fragment,data',
+        (
             *(
                 pytest.param(filename, 'section', data, id=f'{filename}-{label}')
                 for filename in ('manual.pdf', 'page.html', 'image.png')
@@ -235,7 +235,7 @@ class TestMarkdownLinks:
                     ('missing.png', 'section'),
                 )
             ),
-        ],
+        ),
     )
     def test_non_markdown_fragments_require_files_without_decoding(
         self,

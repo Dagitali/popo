@@ -80,7 +80,7 @@ class TestActions:
 
     @pytest.mark.parametrize(
         'reference,accepted',
-        [
+        (
             pytest.param('owner/action@' + 'a' * 40, True, id='lowercase-sha'),
             pytest.param('owner/action@' + 'A' * 40, True, id='uppercase-sha'),
             pytest.param('./local', True, id='local-action'),
@@ -100,15 +100,15 @@ class TestActions:
                 id='self-workflow-revision',
             ),
             pytest.param('upstream/action@main', False, id='floating-upstream'),
-        ],
+        ),
     )
     @pytest.mark.parametrize(
         'template',
-        [
+        (
             pytest.param('uses: {reference}', id='plain'),
             pytest.param('- uses: "{reference}" # pinned?', id='double-quoted'),
             pytest.param("- uses: '{reference}' # pinned?", id='single-quoted'),
-        ],
+        ),
     )
     def test_reference_pin_policy(
         self,

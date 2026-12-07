@@ -86,7 +86,7 @@ class TestSourceInputFailures:
     """Keep discovery/read errors redacted and equivalent across languages."""
 
     @pytest.mark.parametrize(
-        ('kind', 'operation', 'messages'),
+        'kind,operation,messages',
         (
             pytest.param(
                 'decode',
@@ -230,11 +230,11 @@ class TestSourceInspection:
 
     @pytest.mark.parametrize(
         'during_iteration,emitted',
-        [
+        (
             pytest.param(False, (), id='call'),
             pytest.param(True, (), id='iteration-start'),
             pytest.param(True, ('partial finding',), id='after-finding'),
-        ],
+        ),
     )
     def test_inspector_failures_propagate(
         self,

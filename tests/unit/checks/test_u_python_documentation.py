@@ -41,7 +41,7 @@ class TestNumPyDocumentation:
     @pytest.mark.parametrize('section', ('Returns', 'Yields'))
     @pytest.mark.parametrize(
         'doc,expected',
-        [
+        (
             ('Returns\n-------\nint\n    Result.', 'int\n    Result.'),
             (
                 'Overview.\n\nReturns\n-------\n\nint\n    Result.\n\n'
@@ -50,7 +50,7 @@ class TestNumPyDocumentation:
             ),
             ('Returns\n-------\n\nNotes\n-----\nPrivate notes.', ''),
             ('Returns\n-------\nFirst.\nReturns\n-------\nSecond.', 'First.'),
-        ],
+        ),
     )
     def test_section_boundaries_use_original_offsets(
         self,

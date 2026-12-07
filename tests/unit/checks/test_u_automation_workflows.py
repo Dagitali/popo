@@ -32,11 +32,11 @@ class TestWorkflowContracts:
 
     @pytest.mark.parametrize(
         'reference',
-        [
+        (
             'example/library/target.yml',
             'example/library/target.yml@',
             'example/library/target.yml@first@second',
-        ],
+        ),
     )
     def test_invalid_self_alias(
         self,
@@ -63,7 +63,7 @@ class TestWorkflowContracts:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        ('source', 'values', 'message'),
+        'source,values,message',
         (
             ('on: {push: null}', None, 'target lacks workflow_call: ./target.yml'),
             ('on: {workflow_call: []}', None, 'workflow_call must be a mapping'),

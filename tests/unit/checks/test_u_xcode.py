@@ -23,7 +23,7 @@ class TestProjectConfigurationSelection:
     @pytest.mark.parametrize('target', ('', 'Sample'), ids=('project', 'target'))
     @pytest.mark.parametrize('exact', (False, True), ids=('subset', 'exact'))
     @pytest.mark.parametrize(
-        ('names', 'selected', 'expected', 'exact_error'),
+        'names,selected,expected,exact_error',
         (
             pytest.param(
                 ('Debug', 'Release'),

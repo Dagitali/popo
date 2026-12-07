@@ -136,7 +136,7 @@ class TestHeaderInputs:
 
     @pytest.mark.parametrize(
         'content,header_format,message,error_type',
-        [
+        (
             pytest.param(
                 b'def invalid:',
                 'python',
@@ -152,7 +152,7 @@ class TestHeaderInputs:
                 PermissionError,
                 id='read-failure',
             ),
-        ],
+        ),
     )
     def test_invalid_and_unreadable_sources(
         self,

@@ -38,7 +38,7 @@ class TestSwiftSyntax:
 
     @pytest.mark.parametrize(
         'source,expected',
-        [
+        (
             ('', (0, 1)),
             ('abc', (0, 4)),
             ('\n', (0, 1, 2)),
@@ -46,7 +46,7 @@ class TestSwiftSyntax:
             ('é😀\r\nabc', (0, 4, 8)),
             ('é😀\r\n', (0, 4, 5)),
             ('a\rb\u2028c', (0, 6)),
-        ],
+        ),
     )
     def test_line_offsets_preserve_original_character_positions(
         self,
@@ -106,7 +106,7 @@ class TestSwiftSyntax:
 
     @pytest.mark.parametrize(
         'text,expected',
-        [
+        (
             pytest.param('', '', id='empty'),
             pytest.param('abc', '   ', id='ascii'),
             pytest.param('\n', '\n', id='lf'),
@@ -120,7 +120,7 @@ class TestSwiftSyntax:
             ),
             pytest.param('\x00\tvalue', '       ', id='nul-and-tab'),
             pytest.param('a\ud800b', '   ', id='unencodable-characters'),
-        ],
+        ),
     )
     def test_mask_preserves_only_lf_and_character_positions(
         self,

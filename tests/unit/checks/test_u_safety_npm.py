@@ -39,7 +39,7 @@ class TestNpmPairs:
     """
 
     @pytest.mark.parametrize(
-        ('manifest', 'lockfile', 'messages'),
+        'manifest,lockfile,messages',
         (
             *(
                 pytest.param(
@@ -177,7 +177,7 @@ class TestNpmPairs:
         ('2.0.0', '2.0.0-rc.1', '2.0.0+build.7', '2.0.0-rc.1+build.7'),
     )
     @pytest.mark.parametrize(
-        ('root_matches', 'resolved_matches', 'messages'),
+        'root_matches,resolved_matches,messages',
         (
             (True, True, ()),
             (False, True, ('root {group} differs',)),

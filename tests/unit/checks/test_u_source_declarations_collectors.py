@@ -261,7 +261,7 @@ class TestSourceCollectors:
 
     @pytest.mark.parametrize(
         'python_text,swift_text,python_overview,swift_overview',
-        [
+        (
             pytest.param('', '', False, False, id='empty'),
             pytest.param(
                 '"""Overview."""\nvalue = 1',
@@ -291,7 +291,7 @@ class TestSourceCollectors:
                 True,
                 id='declaration-documentation',
             ),
-        ],
+        ),
     )
     def test_file_overview_conventions(
         self,
@@ -360,7 +360,7 @@ class TestSourceCollectors:
         assert outer.result_section == ''
         assert not outer.exception_required
 
-    @pytest.mark.parametrize('multiline', [False, True])
+    @pytest.mark.parametrize('multiline', (False, True))
     def test_signature_observation_names_and_layout(
         self,
         source_case: SourceCase,
@@ -395,7 +395,7 @@ class TestSourceCollectors:
         assert signature.parameter_names == ('value',)
         assert signature.parameter_lines is multiline
 
-    @pytest.mark.parametrize('kind', ['nominal', 'callable'])
+    @pytest.mark.parametrize('kind', ('nominal', 'callable'))
     def test_single_declaration_conversion(
         self,
         source_case: SourceCase,

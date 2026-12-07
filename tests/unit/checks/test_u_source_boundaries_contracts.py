@@ -175,11 +175,11 @@ class TestOverlappingBoundaryLayers:
     )
     @pytest.mark.parametrize(
         'content,expected',
-        [
+        (
             pytest.param(b'', '', id='empty'),
             pytest.param(b'original', 'original', id='readable'),
             pytest.param(b'PRIVATE\xff', None, id='undecodable'),
-        ],
+        ),
     )
     def test_overlapping_layers_read_once(
         self,

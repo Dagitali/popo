@@ -65,7 +65,7 @@ class TestWorkflowVersions:
 
     @pytest.mark.parametrize(
         'workflow_env,job_env,step_env,expected',
-        [
+        (
             ('{TOOL: "3.13"}', '{}', '{}', ('3.13',)),
             ('{TOOL: "3.13"}', '{TOOL: "3.14"}', '{}', ('3.14',)),
             ('{TOOL: "3.13"}', '{TOOL: "3.14"}', '{TOOL: "3.15"}', ('3.15',)),
@@ -74,7 +74,7 @@ class TestWorkflowVersions:
             ('{TOOL: "3.13"}', '{}', '{TOOL: false}', ()),
             ('[]', '{}', '{TOOL: "3.15"}', ()),
             ('{}', '[]', '{TOOL: "3.15"}', ()),
-        ],
+        ),
     )
     def test_environment_precedence(
         self,
@@ -170,11 +170,11 @@ jobs:
     @pytest.mark.parametrize('padding', ('', ' ', '\t', '\u00a0', '\u2028'))
     @pytest.mark.parametrize(
         'expression,expected',
-        [
+        (
             ('6.1.2', ('6.1.2',)),
             ('${{ env.TOOL }}', ('6.1.2',)),
             ('${{ matrix.tool }}', ('6.1.2', '6.2.0')),
-        ],
+        ),
     )
     def test_supported_declarations(
         self,

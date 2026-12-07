@@ -35,12 +35,12 @@ class TestDocumentationMarkup:
         assert documentation_case.interpret(doc, 'Returns') == CallableDocumentation()
 
     @pytest.mark.parametrize(
-        ('result_text', 'result_present'),
-        [('', False), ('Details.', True)],
+        'result_text,result_present',
+        (('', False), ('Details.', True)),
     )
     @pytest.mark.parametrize(
-        ('exception_text', 'exception_present'),
-        [('', False), ('Details.', True)],
+        'exception_text,exception_present',
+        (('', False), ('Details.', True)),
     )
     @pytest.mark.parametrize(
         'required',

@@ -54,7 +54,7 @@ class TestOpenStepSyntax:
             parse_project(source)
 
     @pytest.mark.parametrize(
-        ('source', 'expected'),
+        'source,expected',
         (
             pytest.param('{ a = (one); }', {'a': ['one']}, id='single-array-item'),
             pytest.param(

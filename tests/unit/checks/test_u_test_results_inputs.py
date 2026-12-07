@@ -143,13 +143,13 @@ class TestResultInputs:
     """Keep artifact selection explicit, confined and read-only."""
 
     @pytest.mark.parametrize(
-        ('bad_name', 'good_name'),
-        [('bad.json', 'good.json'), ('z-last.json', 'a-first.json')],
+        'bad_name,good_name',
+        (('bad.json', 'good.json'), ('z-last.json', 'a-first.json')),
         ids=('failure-first', 'failure-last'),
     )
     @pytest.mark.parametrize(
         'bad_report,expected',
-        [
+        (
             pytest.param({}, ('malformed native test counts',), id='malformed'),
             pytest.param(
                 {
@@ -164,7 +164,7 @@ class TestResultInputs:
                 ),
                 id='failed',
             ),
-        ],
+        ),
     )
     def test_all_selected_reports_must_pass(
         self,
@@ -257,8 +257,8 @@ class TestResultInputs:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        ('case', 'messages', 'reads'),
-        [
+        'case,messages,reads',
+        (
             ('missing', ('no inputs match: {pattern}',), False),
             ('invalid-json', ('summary.json: invalid test-result JSON',), True),
             ('invalid-utf8', ('summary.json: cannot read UTF-8 input',), True),
@@ -270,11 +270,11 @@ class TestResultInputs:
                 ),
                 False,
             ),
-        ],
+        ),
     )
     @pytest.mark.parametrize(
-        ('selection', 'pattern'),
-        [('default', '*.json'), ('root', '*.json'), ('summary', 'summary.json')],
+        'selection,pattern',
+        (('default', '*.json'), ('root', '*.json'), ('summary', 'summary.json')),
     )
     def test_unusable_evidence_fails_closed(
         self,

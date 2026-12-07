@@ -23,7 +23,7 @@ from tests.support.documentation import DocumentationCase
 class TestCallableDocumentation:
     """Keep comparable evidence separate from declaration requirements."""
 
-    @pytest.mark.parametrize('present', [False, True])
+    @pytest.mark.parametrize('present', (False, True))
     def test_contract_diagnostics(
         self,
         documentation_case: DocumentationCase,
@@ -136,13 +136,13 @@ class TestCallableDocumentation:
 
     @pytest.mark.parametrize(
         'required,complete',
-        [
+        (
             ((), True),
             (('value',), True),
             (('value', 'value'), True),
             (('Value',), False),
             (('value', 'missing'), False),
-        ],
+        ),
     )
     def test_parameter_name_coverage(
         self,

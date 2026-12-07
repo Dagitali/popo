@@ -22,7 +22,7 @@ class TestHeadingSlugCollisions:
     """Allocate unique heading suffixes without affecting explicit anchors."""
 
     @pytest.mark.parametrize(
-        ('headings', 'expected', 'anchors'),
+        'headings,expected,anchors',
         (
             pytest.param(
                 ('Echo', 'Echo', 'Echo 1', 'Echo-1', 'Echo'),
@@ -108,7 +108,7 @@ class TestMarkdownAnchors:
 
     @pytest.mark.parametrize('multiple_sources', (False, True))
     @pytest.mark.parametrize(
-        ('targets', 'symlink_name'),
+        'targets,symlink_name',
         (
             pytest.param(('guide.md', './guide.md'), None, id='dot-path'),
             pytest.param(('guide.md', 'guid%65.md'), None, id='encoded-path'),
@@ -188,7 +188,7 @@ class TestMarkdownAnchors:
 
     @pytest.mark.parametrize('extension', ('md', 'MD', 'Md', 'mD'))
     @pytest.mark.parametrize(
-        ('fragment', 'exists'),
+        'fragment,exists',
         (('intro', True), ('missing', False)),
     )
     def test_uppercase_markdown_extension_keeps_fragment_validation(

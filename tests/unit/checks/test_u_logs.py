@@ -56,8 +56,8 @@ class TestRedactedLogs:
     """Keep private lines out of both rule findings and read errors."""
 
     @pytest.mark.parametrize(
-        ('content', 'expected'),
-        [
+        'content,expected',
+        (
             pytest.param(
                 b'Normal\nInvalid frame dimension: PRIVATE BALANCE\n',
                 ('private.log:2: layout',),
@@ -70,7 +70,7 @@ class TestRedactedLogs:
                 ('private.log: cannot read UTF-8 input',),
                 id='undecodable',
             ),
-        ],
+        ),
     )
     def test_selected_inputs_remain_read_only_and_redacted(
         self,
@@ -126,11 +126,11 @@ class TestRedactedLogs:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        ('patterns', 'rules'),
-        [
+        'patterns,rules',
+        (
             ('warning="WARN", broad="WAR"', ('warning', 'broad')),
             ('broad="WAR", warning="WARN"', ('broad', 'warning')),
-        ],
+        ),
     )
     def test_overlapping_rules_preserve_redacted_order(
         self,
@@ -176,7 +176,7 @@ class TestRedactedLogs:
         ]
         assert snapshot_files(tmp_path) == before
 
-    @pytest.mark.parametrize('error', [OSError, ValueError])
+    @pytest.mark.parametrize('error', (OSError, ValueError))
     def test_root_resolution_failures_are_redacted(
         self,
         tmp_path: Path,

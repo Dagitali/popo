@@ -98,7 +98,7 @@ class TestPythonDocumentation:
     @pytest.mark.parametrize('prefix', ('', 'async '))
     @pytest.mark.parametrize(
         'body,expected',
-        [
+        (
             ('def inner(value=(yield 1)): pass', 'Yields'),
             ('def inner(*, required, value=(yield 1)): pass', 'Yields'),
             ('async def inner(value=(yield 1)): pass', 'Yields'),
@@ -118,7 +118,7 @@ class TestPythonDocumentation:
             ('class Inner(lambda: (yield 1)): pass', ''),
             ('@(lambda: (yield 1))\ndef inner(): pass', ''),
             ('def inner(value=(lambda other=(yield 1): other)): pass', 'Yields'),
-        ],
+        ),
     )
     def test_definition_expressions_use_the_enclosing_callable_scope(
         self,
@@ -254,10 +254,10 @@ class TestPythonDocumentation:
 
     @pytest.mark.parametrize(
         'annotation',
-        ['None', 'NoReturn', 'Never', 'typing.NoReturn', 'typing.Never'],
+        ('None', 'NoReturn', 'Never', 'typing.NoReturn', 'typing.Never'),
     )
-    @pytest.mark.parametrize('quoted', [False, True])
-    @pytest.mark.parametrize('body', ['pass', 'return 1'])
+    @pytest.mark.parametrize('quoted', (False, True))
+    @pytest.mark.parametrize('body', ('pass', 'return 1'))
     def test_nonvalue_return_annotations(
         self,
         write_file: FileWriter,
@@ -299,7 +299,7 @@ class TestPythonDocumentation:
     @pytest.mark.parametrize('prefix', ('', 'async '))
     @pytest.mark.parametrize(
         'body,result_section,raises',
-        [
+        (
             ('return 1', 'Returns', False),
             ('yield 1', 'Yields', False),
             ('raise ValueError()', '', True),
@@ -308,7 +308,7 @@ class TestPythonDocumentation:
             ('yield 1; return None', 'Yields', False),
             ('return None; raise ValueError()', '', True),
             ('def nested(): yield 1; raise ValueError()', '', False),
-        ],
+        ),
     )
     def test_signature_facts_exclude_body_requirements(
         self,

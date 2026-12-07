@@ -22,7 +22,7 @@ from tests.support.files import FileWriter, snapshot_files
 class TestPythonPolicyInputBoundaries:
     """Validate each declaration and inspect shared metadata consistently."""
 
-    @pytest.mark.parametrize('parser', ['text', 'scoped'])
+    @pytest.mark.parametrize('parser', ('text', 'scoped'))
     def test_diagnostic_stage_and_workflow_order(
         self,
         python_policy: PythonPolicyConfig,
@@ -162,8 +162,8 @@ class TestPythonPolicyInputBoundaries:
 
     @pytest.mark.parametrize(
         'unresolved_first',
-        [False, True],
-        ids=['after-valid', 'before-valid'],
+        (False, True),
+        ids=('after-valid', 'before-valid'),
     )
     def test_unresolved_reference_cannot_hide_behind_valid_version(
         self,

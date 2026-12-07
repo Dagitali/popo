@@ -31,8 +31,8 @@ class TestActionlintFailures:
     """Reject invalid invocations before launching any external validator."""
 
     @pytest.mark.parametrize(
-        ('paths', 'command', 'message'),
-        [
+        'paths,command,message',
+        (
             pytest.param(
                 [],
                 'actionlint',
@@ -57,7 +57,7 @@ class TestActionlintFailures:
                 'no workflows selected for actionlint',
                 id='selection-before-command',
             ),
-        ],
+        ),
     )
     def test_invalid_selection(
         self,
@@ -102,8 +102,8 @@ class TestActionlintFailures:
 class TestActionlintNormalization:
     """Preserve source spans and parsed values during normalization."""
 
-    @pytest.mark.parametrize('count', [2, 32])
-    @pytest.mark.parametrize('newline', ['\n', '\r\n'], ids=['lf', 'crlf'])
+    @pytest.mark.parametrize('count', (2, 32))
+    @pytest.mark.parametrize('newline', ('\n', '\r\n'), ids=('lf', 'crlf'))
     def test_multiple_references_preserve_original_spans(
         self,
         tmp_path: Path,
@@ -147,8 +147,8 @@ class TestActionlintNormalization:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        ('source', 'expected'),
-        [
+        'source,expected',
+        (
             pytest.param(
                 'uses: "$/actions/test"\n',
                 'uses: "./actions/test"\n',
@@ -174,7 +174,7 @@ class TestActionlintNormalization:
                 'uses: "./actions/test"\n\n',
                 id='folded-scalar',
             ),
-        ],
+        ),
     )
     def test_normalization_uses_yaml_values(
         self,

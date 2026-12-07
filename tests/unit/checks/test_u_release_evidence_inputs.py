@@ -122,7 +122,7 @@ class TestReleaseInputs:
         assert snapshot_files(release_consumer) == before
 
     @pytest.mark.parametrize(
-        ('contents', 'reason_kind'),
+        'contents,reason_kind',
         (
             pytest.param('{', 'invalid', id='malformed-json'),
             pytest.param('{"key":1,"key":2}', 'duplicate', id='duplicate-key'),

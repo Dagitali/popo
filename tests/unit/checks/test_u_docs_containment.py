@@ -107,12 +107,12 @@ class TestMarkdownContainment:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        ('target', 'link_path', 'directory'),
-        [
+        'target,link_path,directory',
+        (
             ('external#secret', 'external', False),
             ('directory/', 'directory', True),
             ('docs/#secret', 'docs/README.md', False),
-        ],
+        ),
     )
     @pytest.mark.parametrize('syntax', DESTINATION_FORMS)
     @pytest.mark.parametrize('data', (b'# Secret\n', b'\xffPRIVATE'))
