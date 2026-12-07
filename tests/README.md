@@ -130,7 +130,9 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   intentional markup differences; `checks/test_u_source_documentation_presence.py` covers native
   presence switches, optional-documentation spacing, and diagnostic precedence;
   `checks/test_u_source_documentation_evaluation.py` covers evaluation, dialect mapping, and reader
-  contracts; `checks/test_u_python_documentation.py` covers NumPy section selection/offsets, while
+  contracts.  The runner matrix crosses callable/nominal inputs with enabled/disabled overview and
+  declaration policies while retaining Swift's independent member switch.
+  `checks/test_u_python_documentation.py` covers NumPy section selection/offsets, while
   `checks/test_u_swift_documentation.py` retains native parameter notation.  Shared markup cases
   vary result and exception content independently, with and without a required result.  These suites
   share a unit-only `documentation_case` fixture with a frozen `DocumentationCase` containing named
@@ -150,15 +152,16 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   stay within their own pytest directory and must be rejected before reading.
   `checks/test_u_changelog.py` covers calendar boundaries, first-matching-heading semantics and
   version validation before filesystem inspection.  `checks/test_u_hosted_github_adapter.py` uses a
-  fresh mocked process runner to verify complete GET commands for responses and launch failures.
-  A shared response matrix covers sanitized parser-depth failures with either pagination mode and
-  retains empty-page semantics without network access.  Hosted audits separate observations (`checks/test_u_hosted.py`),
-  evidence parsing and boundaries (`checks/test_u_hosted_evidence.py`), and repository-scoped
-  approvals/expiry (`checks/test_u_hosted_exceptions.py`).  Observation and evidence suites share
-  the duplicate-checking status helper in `support/hosted.py`.  Observation cases compare complete
-  status maps and preserve policy/evidence object graphs.  Approval cases cross inclusive expiry
-  boundaries with missing, verified, and inaccessible evidence; expired approvals fail even when
-  settings are corrected, and active approvals cannot conceal unavailable evidence.
+  fresh mocked process runner to verify complete GET commands for responses and launch failures.  A
+  shared response matrix covers sanitized parser-depth failures with either pagination mode and
+  retains empty-page semantics without network access.  Hosted audits separate observations
+  (`checks/test_u_hosted.py`), evidence parsing and boundaries (`checks/test_u_hosted_evidence.py`),
+  and repository-scoped approvals/expiry (`checks/test_u_hosted_exceptions.py`).  Observation and
+  evidence suites share the duplicate-checking status helper in `support/hosted.py`.  Observation
+  cases compare complete status maps and preserve policy/evidence object graphs.  Approval cases
+  cross inclusive expiry boundaries with missing, verified, and inaccessible evidence; expired
+  approvals fail even when settings are corrected, and active approvals cannot conceal unavailable
+  evidence.
 - `schemas/` tests bundled JSON contracts directly, independently of checker reporting.  The
   upstream-manifest schema suite validates conditional state, revision, and tag requirements for
   unreleased, pinned, and tagged provenance without authenticating Git objects.
