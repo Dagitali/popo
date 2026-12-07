@@ -23,8 +23,17 @@ class TestAppleProjectSettings:
     Keep condition tokens, literal values, and configuration references exact.
     """
 
+    #: Shared mutation location for valid and malformed condition-token forms.
+    CONDITION_POINTER = (
+        'objects',
+        'CLOUD',
+        'buildSettings',
+        'SWIFT_ACTIVE_COMPILATION_CONDITIONS',
+    )
+
+    @pytest.mark.parametrize('reverse', (False, True), ids=('forward', 'reversed'))
     @pytest.mark.parametrize(
-        'pointer,value,message',
+        ('pointer', 'value', 'message'),
         (
             (('objects', 'CONFIGS', 'isa'), 'PBXGroup', 'invalid configuration list'),
             (
@@ -50,56 +59,54 @@ class TestAppleProjectSettings:
                 'conditional build settings differ',
             ),
             (
-                (
-                    'objects',
-                    'CLOUD',
-                    'buildSettings',
-                    'SWIFT_ACTIVE_COMPILATION_CONDITIONS',
-                ),
+                CONDITION_POINTER,
                 'CLOUD_MODE_EXTRA',
                 'conditional build settings differ',
             ),
             (
-                (
-                    'objects',
-                    'CLOUD',
-                    'buildSettings',
-                    'SWIFT_ACTIVE_COMPILATION_CONDITIONS',
-                ),
+                CONDITION_POINTER,
                 {},
                 'invalid condition tokens',
             ),
             (
-                (
-                    'objects',
-                    'CLOUD',
-                    'buildSettings',
-                    'SWIFT_ACTIVE_COMPILATION_CONDITIONS',
-                ),
+                CONDITION_POINTER,
                 [{}],
                 'invalid condition tokens',
             ),
             (
-                (
-                    'objects',
-                    'CLOUD',
-                    'buildSettings',
-                    'SWIFT_ACTIVE_COMPILATION_CONDITIONS',
-                ),
+                CONDITION_POINTER,
                 ['CLOUD_MODE', {}],
                 'invalid condition tokens',
             ),
+            pytest.param(
+                CONDITION_POINTER,
+                '$(inherited) CLOUD_MODE',
+                None,
+                id='string-tokens',
+            ),
+            pytest.param(
+                CONDITION_POINTER,
+                ['$(inherited)', 'CLOUD_MODE'],
+                None,
+                id='array-tokens',
+            ),
         ),
     )
-    def test_conditional_settings_drift_fails(
+    def test_conditional_settings_are_read_only(
         self,
         apple_consumer: Path,
         pointer: tuple[str, ...],
         value: object,
-        message: str,
+        message: str | None,
+        reverse: bool,
     ) -> None:
         """
-        Reject configuration aliases, malformed tokens, and setting drift.
+        Accept literal settings and reject aliases, malformed tokens, or drift.
+
+        Inspect real OpenStep, scheme, and test-source fixtures unchanged.
+        Equivalent string/array condition tokens remain valid in either
+        native configuration-reference order; defects cannot pass silently
+        when the order changes.
 
         Parameters
         ----------
@@ -108,16 +115,20 @@ class TestAppleProjectSettings:
         pointer : tuple[str, ...]
             Object-graph location to replace.
         value : object
-            Invalid fixture value; never a real consumer setting.
-        message : str
-            Complete owned rejection reason, excluding the command prefix.
+            Valid string/array tokens or an invalid synthetic setting value.
+            Values belong to the disposable fixture, never a real consumer.
+        message : str or None
+            Complete owned rejection reason without a command prefix, or None
+            for accepted equivalent tokens.
+        reverse : bool
+            Whether native configuration references appear in reverse order.
         """
-        document = mapping(
-            parse_project(
-                (apple_consumer / 'Example.xcodeproj/project.pbxproj').read_text(
-                    encoding='utf-8',
-                ),
-            ),
+        path = apple_consumer / 'Example.xcodeproj/project.pbxproj'
+        document = mapping(parse_project(path.read_text(encoding='utf-8')))
+        objects = mapping(document['objects'])
+        listing = mapping(objects['CONFIGS'])
+        listing['buildConfigurations'] = (
+            ['CLOUD', 'LOCAL'] if reverse else ['LOCAL', 'CLOUD']
         )
         target = document
         for key in pointer[:-1]:
@@ -127,49 +138,7 @@ class TestAppleProjectSettings:
         before = snapshot_files(apple_consumer)
         assert apple_project.validate(
             load_contract_config(apple_consumer, 'apple-project'),
-        ) == [f'apple-project: {message}']
-        assert snapshot_files(apple_consumer) == before
-
-    @pytest.mark.parametrize('reverse', (False, True))
-    @pytest.mark.parametrize(
-        'flags',
-        ('$(inherited) CLOUD_MODE', ['$(inherited)', 'CLOUD_MODE']),
-    )
-    def test_valid_contract_is_read_only(
-        self,
-        apple_consumer: Path,
-        reverse: bool,
-        flags: str | list[str],
-    ) -> None:
-        """
-        Inspect real OpenStep, scheme, and test-source fixtures unchanged.
-
-        Parameters
-        ----------
-        apple_consumer : pathlib.Path
-            Synthetic consumer with independent names and configuration.
-        reverse : bool
-            Whether native configuration references appear in reverse order.
-        flags : str or list[str]
-            Equivalent string or array form of the configured condition tokens.
-        """
-        path = apple_consumer / 'Example.xcodeproj/project.pbxproj'
-        document = mapping(parse_project(path.read_text(encoding='utf-8')))
-        objects = mapping(document['objects'])
-        listing = mapping(objects['CONFIGS'])
-        listing['buildConfigurations'] = (
-            ['CLOUD', 'LOCAL'] if reverse else ['LOCAL', 'CLOUD']
-        )
-        settings = mapping(mapping(objects['CLOUD'])['buildSettings'])
-        settings['SWIFT_ACTIVE_COMPILATION_CONDITIONS'] = flags
-        write_project(apple_consumer, document)
-        before = snapshot_files(apple_consumer)
-        assert (
-            apple_project.validate(
-                load_contract_config(apple_consumer, 'apple-project'),
-            )
-            == []
-        )
+        ) == ([] if message is None else [f'apple-project: {message}'])
         assert snapshot_files(apple_consumer) == before
 
 
