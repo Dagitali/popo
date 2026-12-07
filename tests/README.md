@@ -650,19 +650,20 @@ Guardrail contract fixtures live in `tests/support/guardrails.py` and serve conf
 and CLI tests.  Cases cover non-Python consumers, explicit profiles, structured results, root
 containment and independently reported Make/hook/workflow drift without executing those inputs.
 Guardrail configuration cases compare complete defaults, exact identifier/path diagnostics, and
-unchanged policy snapshots.  Their dangling/existing symlink targets stay within each test's
-pytest-owned directory and must be rejected before opening the outside file.  Profile validation
-reuses one configuration read and preserves the entire decoded mapping.  Make-comment regressions
-distinguish harmless separators from extra commands; hook cases retain strict YAML boolean typing
-and select mutation inputs independently of expected diagnostics.  Missing-input cases cover every
-nonempty combination with exact native errors and one read per Make/hook/workflow input in that
-order.  Malformed-YAML cases isolate hooks, workflows, and both; native parser errors, owned
-duplicate-key errors, and invalid contract shapes have complete ordered expectations.  Shared
-parameterized fixtures prepare matching, Make, hook and workflow cases for standalone,
-default-selection and self-inspecting profile commands.  In-process and installed tests give each
-combination a fresh consumer.  `support/files.py` provides recursive byte snapshots, including
-nested files, for read-only comparisons; these snapshots do not record empty directories or file
-metadata.
+unchanged policy snapshots.  Invalid settings, self-inspecting profiles, and escaping symlinks run
+under both standalone and embedded policy, sharing `PolicyWriter` with the snapshot cases.  Their
+dangling/existing symlink targets stay within each test's pytest-owned directory and must be
+rejected before opening the outside file.  Profile validation reuses one configuration read and
+preserves the entire decoded mapping.  Make-comment regressions distinguish harmless separators from
+extra commands; hook cases retain strict YAML boolean typing and select mutation inputs
+independently of expected diagnostics.  Missing-input cases cover every nonempty combination with
+exact native errors and one read per Make/hook/workflow input in that order.  Malformed-YAML cases
+isolate hooks, workflows, and both; native parser errors, owned duplicate-key errors, and invalid
+contract shapes have complete ordered expectations.  Shared parameterized fixtures prepare matching,
+Make, hook and workflow cases for standalone, default-selection and self-inspecting profile
+commands.  In-process and installed tests give each combination a fresh consumer.
+`support/files.py` provides recursive byte snapshots, including nested files, for read-only
+comparisons; these snapshots do not record empty directories or file metadata.
 
 Linked-heading tests (`checks/test_u_docs_linked_headings.py`) share the UTF-8 fixture writer,
 compare exact owned diagnostics, and preserve all consumer bytes.  Their visible-text matrix
