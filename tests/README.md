@@ -467,9 +467,15 @@ configuration suites inherit `meta`; shared fixtures remain available across lay
 may construct or load configuration to exercise a validator; configuration-only validation belongs
 in `config/`.
 
-Checker and configuration suites use comma-separated strings for multiple parameter names and tuples
-for literal outer case and ID collections.  Preserve payload types, including mutable lists used as
-invalid inputs, and single-argument unpacking semantics.  Generated tables may use comprehensions.
+Across `tests/unit/`, prefer strings for ordinary pytest parameter-name declarations, using
+comma-separated names for multiple arguments.  Tuples are appropriate when they make long
+declarations easier to read.  This is a readability convention, not a performance optimization.
+Preserve single-argument unpacking semantics: `'value'` treats each case as its value, while
+`('value',)` expects each ordinary case to wrap that value in a one-element sequence.
+
+Checker and configuration suites use tuples for literal outer case and ID collections.  Preserve
+payload types, including mutable lists used as invalid inputs.  Generated tables may use
+comprehensions.
 
 ## Discovery and Selection
 
