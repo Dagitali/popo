@@ -187,47 +187,39 @@ class TestPythonDocumentation:
 
     @pytest.mark.parametrize(
         'source,option,expected',
-        [
-            pytest.param(source, option, diagnostic, id=f'{source}-{option}-{label}')
-            for source, option, label, diagnostic in (
-                (
-                    'class C: pass',
-                    'declaration-docs',
-                    'missing declaration',
-                    'sample.py:1: missing declaration documentation',
-                ),
-                (
-                    'def f(value): pass',
-                    'parameter-docs',
-                    'parameter documentation',
-                    'sample.py:1: parameter documentation incomplete',
-                ),
-                (
-                    'def f() -> int: return 1',
-                    'return-docs',
-                    'return documentation',
-                    'sample.py:1: return documentation missing',
-                ),
-                (
-                    'def f(): yield 1',
-                    'return-docs',
-                    'return documentation',
-                    'sample.py:1: return documentation missing',
-                ),
-                (
-                    'def f(): raise ValueError()',
-                    'raises-docs',
-                    'raises documentation',
-                    'sample.py:1: raises documentation missing',
-                ),
-                (
-                    'def f():\n try: pass\n except Exception: raise',
-                    'raises-docs',
-                    'raises documentation',
-                    'sample.py:1: raises documentation missing',
-                ),
-            )
-        ],
+        (
+            (
+                'class C: pass',
+                'declaration-docs',
+                'sample.py:1: missing declaration documentation',
+            ),
+            (
+                'def f(value): pass',
+                'parameter-docs',
+                'sample.py:1: parameter documentation incomplete',
+            ),
+            (
+                'def f() -> int: return 1',
+                'return-docs',
+                'sample.py:1: return documentation missing',
+            ),
+            (
+                'def f(): yield 1',
+                'return-docs',
+                'sample.py:1: return documentation missing',
+            ),
+            (
+                'def f(): raise ValueError()',
+                'raises-docs',
+                'sample.py:1: raises documentation missing',
+            ),
+            (
+                'def f():\n try: pass\n except Exception: raise',
+                'raises-docs',
+                'sample.py:1: raises documentation missing',
+            ),
+        ),
+        ids=('class', 'parameter', 'return', 'yield', 'raise', 'reraise'),
     )
     def test_missing_contracts(
         self,
@@ -238,7 +230,7 @@ class TestPythonDocumentation:
         expected: str,
     ) -> None:
         """
-        Verify missing contracts.
+        Report complete located findings for missing Python contracts.
 
         Parameters
         ----------
@@ -251,7 +243,7 @@ class TestPythonDocumentation:
         option : str
             Configuration option selected for the scenario.
         expected : str
-            Expected result for the selected parameterized scenario.
+            Complete diagnostic including the relative source path and line.
         """
         write_file('popo.toml', f'[python-source]\ninclude=["*.py"]\n{option}=true')
         write_file('sample.py', source)
@@ -286,9 +278,10 @@ class TestPythonDocumentation:
         annotation : str
             Return annotation used in the documentation scenario.
         quoted : bool
-            Whether the annotation or workflow value is quoted.
+            Whether the annotation is a quoted forward reference.
         body : str
-            Source or workflow body inserted into the scenario input.
+            Callable body retaining explicit return evidence independently
+            of the selected nonvalue annotation.
         """
         write_file(
             'popo.toml',
@@ -296,10 +289,12 @@ class TestPythonDocumentation:
         )
         result_type = repr(annotation) if quoted else annotation
         write_file('sample.py', f'def f() -> {result_type}: {body}')
+        before = snapshot_files(tmp_path)
         findings = python_source.validate(load_source_check(tmp_path, 'python-source'))
         assert findings == (
             ['sample.py:1: return documentation missing'] if body == 'return 1' else []
         )
+        assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize('prefix', ('', 'async '))
     @pytest.mark.parametrize(
