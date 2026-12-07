@@ -147,16 +147,39 @@ class TestMarkdownDiscovery:
 class TestMarkdownSourceSelection:
     """Separate discovery exclusions from explicit target validation."""
 
-    def test_checks_github_but_ignores_generated_files(
+    @pytest.mark.parametrize(
+        'paths',
+        (
+            (
+                '.github/README.md',
+                'dist/README.md',
+                '.venv/README.md',
+                'docs/build/README.md',
+                'node_modules/README.md',
+                'frontend/node_modules/vendor/README.md',
+            ),
+            *(
+                (name,)
+                for name in (
+                    'docs/building.md',
+                    'docs/build-guide/README.md',
+                    'node_modules-guide.md',
+                )
+            ),
+        ),
+    )
+    def test_exclusions_preserve_maintained_sources(
         self,
         tmp_path: Path,
         write_file: FileWriter,
+        paths: tuple[str, ...],
     ) -> None:
         """
-        Verify checks github but ignores generated files.
+        Include GitHub Markdown while excluding generated/vendor directories.
 
-        Verify discovery includes GitHub Markdown and excludes generated/vendor
-        paths.
+        Keep maintained documentation whose name resembles build output;
+        exclusions match path components rather than substrings. Only the
+        selected source is read, even beside ignored Markdown with bad links.
 
         Parameters
         ----------
@@ -164,21 +187,25 @@ class TestMarkdownSourceSelection:
             Temporary directory for isolated test inputs.
         write_file : FileWriter
             UTF-8 writer creating parent directories in ``tmp_path``.
+        paths : tuple[str, ...]
+            Maintained source first, optionally followed by generated/vendor
+            paths, all containing the same broken link. Maintained names may
+            resemble excluded directories; their diagnostic remains visible.
         """
-        for directory in (
-            '.github',
-            'dist',
-            '.venv',
-            'docs/build',
-            'node_modules',
-            'frontend/node_modules/vendor',
-        ):
-            write_file(f'{directory}/README.md', '[Missing](missing.md)\n')
-        path = tmp_path / '.github/README.md'
+        for name in paths:
+            write_file(name, '[Missing](missing.md)\n')
+        source = tmp_path / paths[0]
         before = snapshot_files(tmp_path)
-        assert validate(tmp_path) == [
-            f'{path}:1: local target does not exist: missing.md',
-        ]
+        with patch.object(
+            Path,
+            'read_text',
+            autospec=True,
+            side_effect=Path.read_text,
+        ) as read:
+            assert validate(tmp_path) == [
+                f'{source}:1: local target does not exist: missing.md',
+            ]
+        read.assert_called_once_with(source, encoding='utf-8')
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
@@ -234,36 +261,6 @@ class TestMarkdownSourceSelection:
         assert {call.args[0] for call in opened.call_args_list} == {source}
         assert source.is_symlink()
         assert source.resolve() == target
-        assert snapshot_files(tmp_path) == before
-
-    @pytest.mark.parametrize(
-        'name',
-        ['docs/building.md', 'docs/build-guide/README.md', 'node_modules-guide.md'],
-    )
-    def test_exclusions_match_path_components_not_substrings(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-        name: str,
-    ) -> None:
-        """
-        Keep maintained documentation whose name resembles build output.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Temporary directory for isolated test inputs.
-        write_file : FileWriter
-            UTF-8 writer creating parent directories in ``tmp_path``.
-        name : str
-            Maintained Markdown path chosen to resemble an excluded directory
-            name.
-        """
-        source = write_file(name, '[Missing](missing.md)\n')
-        before = snapshot_files(tmp_path)
-        assert validate(tmp_path) == [
-            f'{source}:1: local target does not exist: missing.md',
-        ]
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize('fragment,valid', [('missing', False), ('package', True)])
