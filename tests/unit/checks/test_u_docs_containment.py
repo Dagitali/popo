@@ -46,7 +46,14 @@ class TestMarkdownContainment:
 
     @pytest.mark.parametrize(
         'target',
-        ['../outside.md', '%2e%2e/outside.md', '../absent.md'],
+        (
+            '../outside.md',
+            '%2e%2e/outside.md',
+            '../absent.md',
+            '..%2Foutside.md',
+            '%2e%2e%2Foutside.md',
+            '%2E%2E/outside.md',
+        ),
     )
     @pytest.mark.parametrize('syntax', DESTINATION_FORMS)
     @pytest.mark.parametrize('fragment', ('', '#outside'))
@@ -61,6 +68,9 @@ class TestMarkdownContainment:
         """
         Reject traversal without requiring target files or reading anchors.
 
+        Open the selected source exactly once, including encoded parent paths
+        and separators; never parse anchors while rejecting an escape.
+
         Parameters
         ----------
         tmp_path : pathlib.Path
@@ -68,7 +78,8 @@ class TestMarkdownContainment:
         write_file : FileWriter
             UTF-8 writer creating parent directories in ``tmp_path``.
         target : str
-            Literal or percent-encoded parent traversal destination.
+            Literal or percent-encoded parent traversal destination, including
+            independently encoded dots and slash separators.
         syntax : str
             Link, image, or reference-definition template with one destination.
         fragment : str
@@ -79,18 +90,20 @@ class TestMarkdownContainment:
         link = syntax.format(target=target)
         source = write_file('repo/README.md', link)
         before = snapshot_files(tmp_path)
-        with patch.object(
-            Path,
-            'open',
-            autospec=True,
-            side_effect=Path.open,
-        ) as opened:
+        with (
+            patch.object(
+                docs,
+                '_anchors',
+                side_effect=AssertionError('must not inspect anchors'),
+            ) as anchors,
+            patch.object(Path, 'open', autospec=True, side_effect=Path.open) as opened,
+        ):
             assert validate(tmp_path / 'repo') == [
                 f'{source}:1: link escapes repository: {target}',
             ]
-        assert {call.args[0].resolve() for call in opened.call_args_list} == {
-            source.resolve(),
-        }
+        anchors.assert_not_called()
+        opened.assert_called_once()
+        assert opened.call_args.args[0] == source
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
@@ -136,7 +149,8 @@ class TestMarkdownContainment:
         Notes
         -----
         Select only the intended source document so a symlinked README is
-        inspected as a destination. Lexical source discovery has a separate
+        inspected as a destination. Only the selected source may be opened,
+        exactly once. Lexical source discovery has a separate
         contract and is not a resolved-target filesystem sandbox.
         """
         outside = write_file('outside/private.md', '')
@@ -158,9 +172,8 @@ class TestMarkdownContainment:
             ]
         sources.assert_called_once_with(root)
         anchors.assert_not_called()
-        assert {call.args[0].resolve() for call in opened.call_args_list} == {
-            source.resolve(),
-        }
+        opened.assert_called_once()
+        assert opened.call_args.args[0] == source
         assert link.is_symlink()
         assert link.resolve() == linked_target
         assert snapshot_files(root.parent) == before
