@@ -8,6 +8,7 @@ import pytest
 
 from popo.checks import _python_documentation
 from popo.checks._source_declarations import ResultSection
+from popo.checks._source_documentation import CallableDocumentation
 
 # SECTION: TESTS
 
@@ -15,8 +16,8 @@ from popo.checks._source_declarations import ResultSection
 class TestNumPyDocumentation:
     """Retain the distinction between value returns and generator yields."""
 
-    @pytest.mark.parametrize('section', ['Returns', 'Yields'])
-    @pytest.mark.parametrize('required', ['Returns', 'Yields'])
+    @pytest.mark.parametrize('section', ('Returns', 'Yields'))
+    @pytest.mark.parametrize('required', ('', 'Returns', 'Yields'))
     def test_result_section_selection(
         self,
         section: str,
@@ -28,14 +29,16 @@ class TestNumPyDocumentation:
         Parameters
         ----------
         section : str
-            Documentation section or required result kind under test.
+            Result heading present in the input markup.
         required : ResultSection
-            Required evidence or policy setting selected by the scenario.
+            Requested result section, or empty to leave results unrequested.
         """
         doc = f'{section}\n-------\nint\n    Result.\n'
         evidence = _python_documentation._documentation(doc, required)
         assert evidence.result_documented is (section == required)
+        assert evidence == CallableDocumentation(result_documented=section == required)
 
+    @pytest.mark.parametrize('section', ('Returns', 'Yields'))
     @pytest.mark.parametrize(
         'doc,expected',
         [
@@ -53,18 +56,25 @@ class TestNumPyDocumentation:
         self,
         doc: str,
         expected: str,
+        section: ResultSection,
     ) -> None:
         """
         Stop at any underlined heading and preserve first-section content.
 
+        Share canonical fixtures across Returns and Yields without changing
+        their content or indentation; both use offsets in the original markup.
+
         Parameters
         ----------
         doc : str
-            Documentation text supplied to the native interpreter.
+            Canonical Returns fixture translated to the selected heading.
         expected : str
-            Expected result for the selected parameterized scenario.
+            Exact first-section content, including retained indentation.
+        section : ResultSection
+            Native result section whose boundaries must be inspected.
         """
-        assert _python_documentation._section(doc, 'Returns') == expected
+        source = doc.replace('Returns\n-------', f'{section}\n-------')
+        assert _python_documentation._section(source, section) == expected
 
 
 # !SECTION
