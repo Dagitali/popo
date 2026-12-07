@@ -105,6 +105,8 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   sibling.  Decode-error assertions compare complete native codec wording obtained independently
   from the fixture bytes.  Header discovery compares complete binary Git commands and exact source
   reads, deduplicates reordered NUL-delimited paths, and leaves ignored/deleted inputs uninspected.
+  Required/optional directive cases share a hash-header matrix, distinguish malformed directives
+  from missing header content, and require one UTF-8 source read with unchanged consumer bytes.
   Broken repositories use either metadata directories or worktree-style files and must not fall back
   to walking.  Filename cases retain a real isolated Python transport to exercise filesystem
   encoding and assert the binary subprocess contract explicitly.  Non-repository and
