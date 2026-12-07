@@ -592,11 +592,12 @@ Their consumer roots and external symlink targets share one pytest-owned case di
 guard text mutations, compare complete public JSON/text output, and verify that escaped targets
 remain unread and unchanged.  Shared native literals and expected messages live in
 `support/apple_metadata.py`.  Unit read-cache cases (`unit/checks/test_u_apple_metadata_reads.py`)
-share ordered damaged/repaired stages, preserve all fixture bytes, and require one read per
-path/adapter.  Interleaved plist and Xcode rules over the same path run in both adapter orders,
-keeping successful and failed parses independent while later validation calls inspect repaired
-inputs afresh.  Policy acceptance and rejection run in both rule orders for each adapter, so cached
-documents cannot bypass rule-local checks or poison later successful policies.
+share ordered damaged/repaired stages repeated after success, preserve all fixture bytes or input
+absence, and require one read per path/adapter.  Interleaved plist and Xcode rules over the same
+path run in both adapter orders, keeping successful and failed parses independent while later
+validation calls inspect repaired inputs afresh.  Policy acceptance and rejection run in both rule
+orders for each adapter, so cached documents cannot bypass rule-local checks or poison later
+successful policies.
 
 Parameterized CLI-format fixtures in `integration/conftest.py` cover default text, explicit text and
 JSON independently for hosted and native commands; invalid configuration must fail before the
