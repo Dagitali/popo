@@ -6,7 +6,10 @@ Exercise template metadata and narrowly scoped reference placeholders.
 
 import io
 import json
+import re
 from pathlib import Path
+from typing import Literal
+from unittest.mock import call, patch
 
 import pytest
 
@@ -22,63 +25,76 @@ class TestTemplateContracts:
 
     @pytest.mark.parametrize('pins_only', (False, True), ids=('contracts', 'pins'))
     @pytest.mark.parametrize(
-        'metadata,message,owned',
+        ('metadata', 'message', 'parser'),
         (
-            pytest.param('{', 'line 1 column 2', False, id='malformed-json'),
-            pytest.param('[]', 'template metadata must be a mapping', True, id='array'),
-            pytest.param('{}', 'template metadata needs name', True, id='missing-name'),
+            pytest.param('{', None, 'json', id='malformed-json'),
+            pytest.param('[]', 'template metadata must be a mapping', None, id='array'),
+            pytest.param('{}', 'template metadata needs name', None, id='missing-name'),
             pytest.param(
                 '{"name":"CI"}',
                 'template metadata needs description',
-                True,
+                None,
                 id='missing-description',
             ),
             pytest.param(
                 '{"name":false,"description":"CI"}',
                 'template metadata needs name',
-                True,
+                None,
                 id='non-string-name',
             ),
             pytest.param(
                 '{"name":"CI","description":"CI","categories":false}',
                 'categories must be an array of strings',
-                True,
+                None,
                 id='category-type',
             ),
             pytest.param(
                 '{"name":"CI","description":"CI","categories":[1]}',
                 'categories must be an array of strings',
-                True,
+                None,
                 id='category-member',
             ),
             pytest.param(
                 '{"name":"CI","description":"CI","filePatterns":[1]}',
                 'filePatterns must be an array of strings',
-                True,
+                None,
                 id='pattern-member',
             ),
             pytest.param(
                 '{"name":"CI","description":"CI","filePatterns":["["]}',
-                'unterminated character set',
-                False,
+                None,
+                'regex',
                 id='invalid-regex',
+            ),
+            *(
+                pytest.param(
+                    json.dumps({'name': name, 'description': name}, ensure_ascii=False),
+                    None,
+                    None,
+                    id=f'utf8-{name}',
+                )
+                for name in ('CI', 'Café', '日本語')
             ),
         ),
     )
-    def test_bad_metadata(
+    def test_metadata_contract_and_encoding(
         self,
         tmp_path: Path,
         write_file: FileWriter,
         metadata: str,
-        message: str,
-        owned: bool,
+        message: str | None,
+        parser: Literal['json', 'regex'] | None,
         pins_only: bool,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """
-        Verify bad metadata.
+        Validate metadata and explicit UTF-8 under an ASCII default.
 
-        Verify invalid template metadata fails full checking but passes
-        pins-only mode.
+        Invalid metadata fails full checking but passes pins-only mode. Accept
+        ASCII, accented Latin, and Japanese names without relying on the
+        process default encoding. Native JSON/regex errors retain their full
+        runtime-specific wording through independent parser error oracles.
+        Read YAML once; read metadata once in full mode and skip it for pins.
 
         Parameters
         ----------
@@ -87,61 +103,19 @@ class TestTemplateContracts:
         write_file : FileWriter
             UTF-8 writer creating parent directories in ``tmp_path``.
         metadata : str
-            Metadata text selected for the parsing or validation scenario.
-        message : str
-            Diagnostic identifying the rejected metadata contract.
-        owned : bool
-            Whether the checker owns the complete message; JSON/regex parser
-            details retain runtime-specific wording beyond a stable substring.
+            Valid UTF-8 metadata or an invalid parsing/structural input.
+        message : str or None
+            Complete owned diagnostic, or None for valid metadata or native
+            parser errors.
+        parser : {'json', 'regex'} or None
+            Independent parser for native error details; None uses message.
         pins_only : bool
             Whether metadata validation is bypassed for reference-pin checking.
+        monkeypatch : pytest.MonkeyPatch
+            Restore the simulated text-encoding default after each scenario.
         """
         path = write_file('templates/ci.yml', 'name: CI')
-        write_file('templates/ci.properties.json', metadata)
-        config = AutomationConfig(
-            tmp_path,
-            workflow_globs=(),
-            template_globs=('templates/*.yml',),
-        )
-        before = snapshot_files(tmp_path)
-        failures = validate(config, pins_only=pins_only)
-        if pins_only:
-            assert failures == []
-        elif owned:
-            assert failures == [f'{path}: {message}']
-        else:
-            assert len(failures) == 1
-            assert failures[0].startswith(f'{path}: ')
-            assert message in failures[0]
-        assert snapshot_files(tmp_path) == before
-
-    @pytest.mark.parametrize('name', ['CI', 'Café', '日本語'])
-    def test_metadata_uses_utf8_with_ascii_default(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-        monkeypatch: pytest.MonkeyPatch,
-        name: str,
-    ) -> None:
-        """
-        Read Unicode metadata independently of the default text encoding.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        write_file : FileWriter
-            Fixture writing UTF-8 files beneath the temporary consumer root.
-        monkeypatch : pytest.MonkeyPatch
-            Pytest fixture restoring patched attributes and environment values.
-        name : str
-            Name selected for the policy or declaration scenario.
-        """
-        write_file('templates/ci.yml', 'name: CI')
-        write_file(
-            'templates/ci.properties.json',
-            json.dumps({'name': name, 'description': name}, ensure_ascii=False),
-        )
+        metadata_path = write_file('templates/ci.properties.json', metadata)
         config = AutomationConfig(
             tmp_path,
             workflow_globs=(),
@@ -170,10 +144,32 @@ class TestTemplateContracts:
             """
             return 'ascii' if encoding is None else encoding
 
+        if parser == 'json':
+            with pytest.raises(json.JSONDecodeError) as json_error:
+                json.loads(metadata)
+            message = str(json_error.value)
+        elif parser == 'regex':
+            with pytest.raises(re.PatternError) as regex_error:
+                re.compile(json.loads(metadata)['filePatterns'][0])
+            message = str(regex_error.value)
         before = snapshot_files(tmp_path)
-        with monkeypatch.context() as patcher:
+        with (
+            monkeypatch.context() as patcher,
+            patch.object(
+                Path,
+                'read_text',
+                autospec=True,
+                side_effect=Path.read_text,
+            ) as read,
+        ):
             patcher.setattr(io, 'text_encoding', text_encoding)
-            assert validate(config) == []
+            assert validate(config, pins_only=pins_only) == (
+                [] if pins_only or message is None else [f'{path}: {message}']
+            )
+        assert read.call_args_list == [
+            call(source, encoding='utf-8')
+            for source in ((path,) if pins_only else (path, metadata_path))
+        ]
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
