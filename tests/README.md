@@ -102,28 +102,30 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   exceptions.  Existing and dangling targets stay within their own pytest fixture directory;
   malformed headers require complete owned diagnostics.  Header preservation cases share
   parameterized setup across `.build`, `.venv`, and `.git`, with and without an unclassified
-  sibling.  Decode-error assertions compare complete native codec wording obtained independently
-  from the fixture bytes.  Header discovery compares complete binary Git commands and exact source
-  reads, deduplicates reordered NUL-delimited paths, and leaves ignored/deleted inputs uninspected.
-  Required/optional directive cases share a hash-header matrix, distinguish malformed directives
-  from missing header content, and require one UTF-8 source read with unchanged consumer bytes.
-  Broken repositories use either metadata directories or worktree-style files and must not fall back
-  to walking.  Filename cases retain a real isolated Python transport to exercise filesystem
-  encoding and assert the binary subprocess contract explicitly.  Non-repository and
-  missing-executable cases independently require local discovery without depending on the installed
-  Git tool.  Python and Swift source suites use `checks/test_u_python_source.py` and
-  `checks/test_u_swift_source.py`; Python callable-documentation and definition-time scope cases
-  live in `checks/test_u_python_declarations.py`.  Required-file cases verify ordered inspection
-  after failures, exact diagnostics, and unchanged bytes.  Required-file links share one
-  internal/external target-kind matrix and prohibit text/binary opens.  Internal file links pass
-  without decoding their targets; directory, dangling, and escaping links retain distinct outcomes
-  and stay within their owning pytest fixture directories.  Python rule tests assert complete
-  relative diagnostics.  Their shared acceptance/rejection matrix preserves multiline receiver
-  annotations and covers synchronous/asynchronous Python 3.13 generic defaults without execution.
-  Swift callable cases share setup for rejected contracts and accepted Void/Never results, compare
-  complete diagnostics, preserve fixture bytes, and cover asynchronous result requirements.
-  Native-parameter tests retain all node identities and AST locations without mutation;
-  `checks/test_u_python_signatures.py` checks native receiver/argument groups without AST mutation;
+  sibling.  Malformed Python, undecodable bytes, and forced read failures share a matrix requiring
+  one UTF-8 read and unchanged bytes.  Decode-error assertions compare complete native codec wording
+  obtained independently from the fixture bytes.  Header discovery compares complete binary Git
+  commands and exact source reads, deduplicates reordered NUL-delimited paths, and leaves
+  ignored/deleted inputs uninspected.  Required/optional directive cases share a hash-header matrix,
+  distinguish malformed directives from missing header content, and require one UTF-8 source read
+  with unchanged consumer bytes.  Broken repositories use either metadata directories or
+  worktree-style files and must not fall back to walking.  Filename cases retain a real isolated
+  Python transport to exercise filesystem encoding and assert the binary subprocess contract
+  explicitly.  Non-repository and missing-executable cases independently require local discovery
+  without depending on the installed Git tool.  Python and Swift source suites use
+  `checks/test_u_python_source.py` and `checks/test_u_swift_source.py`; Python
+  callable-documentation and definition-time scope cases live in
+  `checks/test_u_python_declarations.py`.  Required-file cases verify ordered inspection after
+  failures, exact diagnostics, and unchanged bytes.  Required-file links share one internal/external
+  target-kind matrix and prohibit text/binary opens.  Internal file links pass without decoding
+  their targets; directory, dangling, and escaping links retain distinct outcomes and stay within
+  their owning pytest fixture directories.  Python rule tests assert complete relative diagnostics.
+  Their shared acceptance/rejection matrix preserves multiline receiver annotations and covers
+  synchronous/asynchronous Python 3.13 generic defaults without execution.  Swift callable cases
+  share setup for rejected contracts and accepted Void/Never results, compare complete diagnostics,
+  preserve fixture bytes, and cover asynchronous result requirements.  Native-parameter tests retain
+  all node identities and AST locations without mutation; `checks/test_u_python_signatures.py`
+  checks native receiver/argument groups without AST mutation;
   `checks/test_u_source_validation_parity.py` covers shared limits, guide checks, option names,
   diagnostics, and evaluation order; `checks/test_u_source_declarations_collectors.py` isolates
   native collector conventions and syntax differences; `checks/test_u_source_declarations.py` covers
