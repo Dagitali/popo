@@ -15,7 +15,7 @@ Regression coverage for native same-repository automation references.
 
 from collections.abc import Callable
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import pytest
 
@@ -81,7 +81,8 @@ class TestSelfReferences:
         Each case writes only within pytest's temporary tree. An escaping
         symlink targets a sibling of the consumer root, with both owned by
         this test. Validation leaves source and target bytes intact and never
-        reads outside the consumer root.
+        reads outside the consumer root. Read the caller exactly once; only
+        full validation of an existing self target may read its metadata, once.
 
         Parameters
         ----------
@@ -106,7 +107,7 @@ class TestSelfReferences:
         root = tmp_path / 'consumer'
         link = root / 'actions/escape'
         outside = tmp_path / 'outside'
-        write_file(
+        action = write_file(
             'consumer/actions/test/action.yml',
             'name: Test\ndescription: Test\ninputs:\n'
             '  required: {required: true}\nruns:\n'
@@ -116,10 +117,11 @@ class TestSelfReferences:
             outside.mkdir()
             (outside / 'action.yml').write_bytes(b'\xffPRIVATE outside action')
             symlink(link, outside)
-        original = (
-            f'jobs:\n  probe:\n    steps: [{{uses: "{reference}", with: {{{inputs}}}}}]'
+        caller = write_file(
+            'consumer/.github/workflows/probe.yml',
+            'jobs:\n  probe:\n'
+            f'    steps: [{{uses: "{reference}", with: {{{inputs}}}}}]',
         )
-        caller = write_file('consumer/.github/workflows/probe.yml', original)
         before = snapshot_files(tmp_path)
         with patch.object(
             Path,
@@ -133,11 +135,15 @@ class TestSelfReferences:
             if message is None or (pins_only and contract_only)
             else [f'{caller}: {message.format(link=link)}']
         )
-        read.assert_any_call(caller, encoding='utf-8')
-        assert all(
-            call.args[0].resolve().is_relative_to(root.resolve())
-            for call in read.call_args_list
-        )
+        sources = [caller]
+        if not pins_only and reference in (
+            '$/actions/test',
+            '$/actions/test/action.yml',
+        ):
+            sources.append(action)
+        assert read.call_args_list == [
+            call(source, encoding='utf-8') for source in sources
+        ]
         assert snapshot_files(tmp_path) == before
         if reference == '$/actions/escape':
             assert link.is_symlink()
