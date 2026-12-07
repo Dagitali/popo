@@ -625,16 +625,18 @@ anchors on the next validation run.  Markdown suffix casing is checked for both 
 fragments.  Non-Markdown fragment cases share existing/missing file setup and require exactly one
 source Markdown open; binary and UTF-8 targets remain unopened and retain their bytes.  Source
 discovery and exclusions are in `checks/test_u_docs_discovery.py`, and traversal/symlink boundaries
-are in `checks/test_u_docs_containment.py`.  Containment cases share independent
-link/image/reference templates and create only the selected symlink.  Explicit external Markdown
-destinations remain unopened when the source set is fixed, with consumer bytes and link identity
-preserved.  Separate discovery cases retain lexical source-symlink reads and propagate invalid UTF-8
-errors, preserving the documented distinction between source selection and link-target confinement.
-Reference/image cases live in `checks/test_u_docs_references.py`, where wrapped, titled and spaced
-destinations cross unused standalone definitions with explicit full link/image references.  Accepted
-and rejected reference/image syntax shares target setup, including full and collapsed image
-references with normalized or undefined labels.  Symlink cases require exactly one source-document
-open and verify unread existing and dangling external targets.  Fence/comment/anchor syntax lives in
+are in `checks/test_u_docs_containment.py`.  Rejected traversal/symlink cases require exactly one
+source open and no target/anchor reads, including independently encoded dots and separators.
+Containment cases share independent link/image/reference templates and create only the selected
+symlink.  Explicit external Markdown destinations remain unopened when the source set is fixed, with
+consumer bytes and link identity preserved.  Separate discovery cases retain lexical source-symlink
+reads and propagate invalid UTF-8 errors, preserving the documented distinction between source
+selection and link-target confinement.  Reference/image cases live in
+`checks/test_u_docs_references.py`, where wrapped, titled and spaced destinations cross unused
+standalone definitions with explicit full link/image references.  Accepted and rejected
+reference/image syntax shares target setup, including full and collapsed image references with
+normalized or undefined labels.  Symlink cases require exactly one source-document open and verify
+unread existing and dangling external targets.  Fence/comment/anchor syntax lives in
 `checks/test_u_docs_syntax.py`.  Shared anchor templates cross HTML attribute names and quote
 styles.  Fence cases carry their own IDs and independent expected physical line numbers;
 backtick/tilde variants cover mismatched, longer, and unclosed delimiters while preserving input
