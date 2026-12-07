@@ -650,17 +650,18 @@ isolated between documents in either inspection order.
 Markdown destination tests live in `unit/checks/test_u_docs.py`; heading collisions, explicit
 anchors and per-run target caching live in `checks/test_u_docs_anchors.py`.  Cache cases cross dot,
 encoded, and symlink aliases with single/multiple sources, then edit the target to require fresh
-anchors on the next validation run.  Markdown suffix casing is checked for both existing and missing
-fragments.  Non-Markdown fragment cases share existing/missing file setup and require exactly one
-source Markdown open; binary and UTF-8 targets remain unopened and retain their bytes.  Source
-discovery and exclusions are in `checks/test_u_docs_discovery.py`, and traversal/symlink boundaries
-are in `checks/test_u_docs_containment.py`.  Rejected traversal/symlink cases require exactly one
-source open and no target/anchor reads, including independently encoded dots and separators.
-Containment cases share independent link/image/reference templates and create only the selected
-symlink.  Explicit external Markdown destinations remain unopened when the source set is fixed, with
-consumer bytes and link identity preserved.  Separate discovery cases retain lexical source-symlink
-reads and propagate invalid UTF-8 errors, preserving the documented distinction between source
-selection and link-target confinement.  Reference/image cases live in
+anchors on the next validation run.  Initial, unchanged, and edited stages each use a fresh spy and
+require one canonical target scan, preserving fixture bytes and complete findings.  Markdown suffix
+casing covers existing/missing fragments.  Non-Markdown fragment cases share existing/missing file
+setup and require exactly one source Markdown open; binary and UTF-8 targets remain unopened and
+retain their bytes.  Source discovery and exclusions are in `checks/test_u_docs_discovery.py`, and
+traversal/symlink boundaries are in `checks/test_u_docs_containment.py`.  Rejected traversal/symlink
+cases require exactly one source open and no target/anchor reads, including independently encoded
+dots and separators.  Containment cases share independent link/image/reference templates and create
+only the selected symlink.  Explicit external Markdown destinations remain unopened when the source
+set is fixed, with consumer bytes and link identity preserved.  Separate discovery cases retain
+lexical source-symlink reads and propagate invalid UTF-8 errors, preserving the documented
+distinction between source selection and link-target confinement.  Reference/image cases live in
 `checks/test_u_docs_references.py`, where wrapped, titled and spaced destinations cross unused
 standalone definitions with explicit full link/image references.  Accepted and rejected
 reference/image syntax shares target setup, including full and collapsed image references with
