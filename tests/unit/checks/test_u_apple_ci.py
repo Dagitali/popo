@@ -6,7 +6,7 @@ Cover strict declarations, matrix constraints, and confined input handling.
 
 from copy import deepcopy
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 
@@ -57,109 +57,95 @@ def expected_ci_document_fixture() -> dict[str, Any]:
 class TestAppleCI:
     """Verify offline Apple CI policy contracts with isolated fixtures."""
 
-    def test_compiler_and_alias_updates_propagate(
+    @pytest.mark.parametrize(
+        ('update', 'expanded', 'profiles'),
+        (
+            pytest.param('none', False, None, id='ordinary'),
+            pytest.param(
+                'none',
+                True,
+                (('compact', '26.0'), ('dual', '26.1'), ('tablet', '26.2')),
+                id='expanded',
+            ),
+            pytest.param(
+                'compiler',
+                False,
+                (('compact', '28.1'), ('tablet', '28.1')),
+                id='updated-ordinary',
+            ),
+            pytest.param(
+                'compiler',
+                True,
+                (('compact', '26.0'), ('dual', '26.1'), ('tablet', '28.1')),
+                id='updated-expanded',
+            ),
+            pytest.param('omit-row', False, None, id='reduced-ordinary'),
+            pytest.param(
+                'omit-row',
+                True,
+                (('dual', '26.1'), ('tablet', '26.2')),
+                id='reduced-expanded',
+            ),
+        ),
+    )
+    def test_resolved_contracts_preserve_versions_rows_and_inputs(
         self,
         apple_ci_consumer: Path,
         expected_ci_document: dict[str, Any],
+        update: Literal['none', 'compiler', 'omit-row'],
+        expanded: bool,
+        profiles: tuple[tuple[str, str], ...] | None,
     ) -> None:
         """
+        Preserve ordered layouts, independent versions, rules, and input bytes.
+
         Use declaration values without a fixed compiler or runtime policy.
+        Ordinary and expanded coverage remain distinct, and an explicit list
+        may omit optional rows without inferring a required group size.
+        Compare complete independent documents and preserve loaded rules as
+        well as all consumer inputs during loading, resolution, and validation.
 
         Parameters
         ----------
         apple_ci_consumer : pathlib.Path
-            Fresh consumer with explicit Apple CI groups, versions, and
-            confined input files.
+            Fresh consumer with explicit groups, versions, and confined files.
         expected_ci_document : dict[str, Any]
-            Complete independent versions and rows before the explicit update.
+            Independent complete versions and compile/ordinary verify rows.
+        update : {'none', 'compiler', 'omit-row'}
+            Retain declarations, update compiler/runtime aliases, or remove one
+            optional expanded-coverage row.
+        expanded : bool
+            Select configured expanded coverage instead of ordinary coverage.
+        profiles : tuple[tuple[str, str], ...] or None
+            Independent ordered iOS profile/OS expectations, or None to retain
+            the fixture's ordinary rows. The macOS host remains unchanged.
         """
         source = apple_ci_consumer / 'ci.toml'
         content = source.read_text(encoding='utf-8')
-        assert content.count('26.2') == 2
-        source.write_text(content.replace('26.2', '28.1'), encoding='utf-8')
-        (apple_ci_consumer / '.swift-version').write_text('6.5.1\n', encoding='utf-8')
-        expected_ci_document['versions'].update(
-            {'swift-version': '6.5.1', 'xcode-version': '28.1'},
-        )
-        expected_ci_document['matrices']['verify'] = [
-            {'platform': 'iOS', 'profile': 'compact', 'os': '28.1'},
-            {'platform': 'iOS', 'profile': 'tablet', 'os': '28.1'},
-            {'platform': 'macOS', 'profile': 'host', 'os': ''},
-        ]
-        config = load_apple_ci_config(apple_ci_consumer)
-        rules_before = deepcopy(config.rules)
-        before = snapshot_files(apple_ci_consumer)
-        assert resolve(config) == expected_ci_document
-        assert config.rules == rules_before
-        assert snapshot_files(apple_ci_consumer) == before
-
-    @pytest.mark.parametrize('expanded', (False, True))
-    def test_resolve_readonly(
-        self,
-        apple_ci_consumer: Path,
-        expanded: bool,
-        expected_ci_document: dict[str, Any],
-    ) -> None:
-        """
-        Preserve order, distinct layouts, independent versions, and input
-        bytes.
-
-        Parameters
-        ----------
-        apple_ci_consumer : pathlib.Path
-            Fresh consumer with explicit Apple CI groups, versions, and
-            confined input files.
-        expanded : bool
-            Select configured expanded coverage instead of ordinary coverage.
-        expected_ci_document : dict[str, Any]
-            Independent complete document specifying verify row counts and
-            every version, platform, profile, and OS string.
-        """
-        if expanded:
+        if update == 'compiler':
+            assert content.count('26.2') == 2
+            source.write_text(content.replace('26.2', '28.1'), encoding='utf-8')
+            (apple_ci_consumer / '.swift-version').write_text(
+                '6.5.1\n',
+                encoding='utf-8',
+            )
+            expected_ci_document['versions'].update(
+                {'swift-version': '6.5.1', 'xcode-version': '28.1'},
+            )
+        elif update == 'omit-row':
+            original = '"compact:minimum", '
+            assert content.count(original) == 1
+            source.write_text(content.replace(original, '', 1), encoding='utf-8')
+            # Removing one valid row is intentionally valid, independent of group size.
+        if profiles is not None:
             expected_ci_document['matrices']['verify'] = [
-                {'platform': 'iOS', 'profile': 'compact', 'os': '26.0'},
-                {'platform': 'iOS', 'profile': 'dual', 'os': '26.1'},
-                {'platform': 'iOS', 'profile': 'tablet', 'os': '26.2'},
-                {'platform': 'macOS', 'profile': 'host', 'os': ''},
-            ]
+                {'platform': 'iOS', 'profile': profile, 'os': os_version}
+                for profile, os_version in profiles
+            ] + [{'platform': 'macOS', 'profile': 'host', 'os': ''}]
         before = snapshot_files(apple_ci_consumer)
         config = load_apple_ci_config(apple_ci_consumer)
         rules_before = deepcopy(config.rules)
         assert resolve(config, expanded=expanded) == expected_ci_document
-        assert validate(config) == []
-        assert config.rules == rules_before
-        assert snapshot_files(apple_ci_consumer) == before
-
-    def test_coverage_can_omit_optional_rows(
-        self,
-        apple_ci_consumer: Path,
-        expected_ci_document: dict[str, Any],
-    ) -> None:
-        """
-        Permit a smaller explicit coverage list without inferring group size.
-
-        Parameters
-        ----------
-        apple_ci_consumer : pathlib.Path
-            Independent consumer containing valid ordinary and expanded rows.
-        expected_ci_document : dict[str, Any]
-            Complete versions and compile expectations retained unchanged.
-        """
-        source = apple_ci_consumer / 'ci.toml'
-        content = source.read_text(encoding='utf-8')
-        original = '"compact:minimum", '
-        assert content.count(original) == 1
-        source.write_text(content.replace(original, '', 1), encoding='utf-8')
-        # Removing one valid row is intentionally valid, independent of group size.
-        expected_ci_document['matrices']['verify'] = [
-            {'platform': 'iOS', 'profile': 'dual', 'os': '26.1'},
-            {'platform': 'iOS', 'profile': 'tablet', 'os': '26.2'},
-            {'platform': 'macOS', 'profile': 'host', 'os': ''},
-        ]
-        config = load_apple_ci_config(apple_ci_consumer)
-        rules_before = deepcopy(config.rules)
-        before = snapshot_files(apple_ci_consumer)
-        assert resolve(config, expanded=True) == expected_ci_document
         assert validate(config) == []
         assert config.rules == rules_before
         assert snapshot_files(apple_ci_consumer) == before
