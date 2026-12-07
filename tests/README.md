@@ -320,9 +320,11 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
 - Upstream-copy suites separate manifest integrity and schema checks (`checks/test_u_upstream.py`)
   from customization review deadlines (`checks/test_u_upstream_reviews.py`) and policy loading
   (`config/test_u_upstream.py`).  Exact ordered diagnostics preserve coverage findings after invalid
-  manifests; review boundaries use a fixed date, including same-day acceptance.  Configuration cases
-  reuse `PolicyWriter` for both policy sources, compare complete models without copied files, and
-  retain consumer bytes.  Symlink cases use the platform-aware shared creator.
+  manifests.  A shared rejection matrix covers malformed/duplicate-key JSON, primitive roots, and
+  invalid manifest fields without leaking source details or changing consumer bytes.  Review
+  boundaries use a fixed date, including same-day acceptance.  Configuration cases reuse
+  `PolicyWriter` for both policy sources, compare complete models without copied files, and retain
+  consumer bytes.  Symlink cases use the platform-aware shared creator.
   `checks/test_u_upstream_sources.py` reuses the isolated Git helper from `support/inventory.py`.
   Native object cases assert complete diagnostics, preserve Git metadata and consumer bytes, and
   distinguish committed blobs from changed worktree/index contents.  Mapping preconditions have
