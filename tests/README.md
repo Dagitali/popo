@@ -81,21 +81,23 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   fixture bytes, including unknown input precedence and sorted unknown names.  Self-reference syntax
   belongs in `checks/test_u_actions.py`, where direct helper results and scanned quoted/unquoted
   references share expectations.  `checks/test_u_automation_self_references.py` covers full and
-  pins-only target safety and input contracts with exact findings.  Escaping-link targets stay
-  inside each test's temporary directory, remain unread by validation, and retain their bytes and
-  link text.  Template companion discovery, orphan findings, and containment have their own
-  `checks/test_u_automation_template_discovery.py` class suite.  Discovery suites share the frozen
-  `DiscoveryFault` in `support/discovery.py`: it preserves real filesystem results, injects
-  exact-path inspection errors or errors after partial glob results, and restores both Path methods
-  on scope exit.  Same-named independent inputs retain their own findings.  Metadata and placeholder
-  cases run full and pins-only validation independently and retain all consumer bytes.  Metadata
-  success/failure cases share an ASCII-default UTF-8 harness, assert exact reads, and prohibit
-  companion reads in pins-only mode.  Owned diagnostics and native JSON/regex errors are compared
-  completely using independent parser oracles; missing-companion OS errors retain portable
-  diagnostic matching.  Placeholder aliases must match their complete namespace, and full validation
-  requires callable target workflows.  File-policy coverage separates required files and inspection
-  failures (`checks/test_u_files.py`), header syntax/rules (`checks/test_u_files_headers.py`),
-  source inspection/containment (`checks/test_u_files_inputs.py`), and Git/filesystem discovery
+  pins-only target safety and input contracts with exact findings and ordered, once-only reads.
+  Every case reads its caller; only full validation of a safe existing target reads action metadata.
+  Escaping-link targets stay inside each test's temporary directory, remain unread by validation,
+  and retain their bytes and link text.  Template companion discovery, orphan findings, and
+  containment have their own `checks/test_u_automation_template_discovery.py` class suite.
+  Discovery suites share the frozen `DiscoveryFault` in `support/discovery.py`: it preserves real
+  filesystem results, injects exact-path inspection errors or errors after partial glob results, and
+  restores both Path methods on scope exit.  Same-named independent inputs retain their own
+  findings.  Metadata and placeholder cases run full and pins-only validation independently and
+  retain all consumer bytes.  Metadata success/failure cases share an ASCII-default UTF-8 harness,
+  assert exact reads, and prohibit companion reads in pins-only mode.  Owned diagnostics and native
+  JSON/regex errors are compared completely using independent parser oracles; missing-companion OS
+  errors retain portable diagnostic matching.  Placeholder aliases must match their complete
+  namespace, and full validation requires callable target workflows.  File-policy coverage separates
+  required files and inspection failures (`checks/test_u_files.py`), header syntax/rules
+  (`checks/test_u_files_headers.py`), source inspection/containment
+  (`checks/test_u_files_inputs.py`), and Git/filesystem discovery
   (`checks/test_u_files_discovery.py`).  Header format, identity/purpose, and delimiter cases share
   one read-only harness with exact diagnostics and one source read for successes and failures.
   Header input cases preserve consumer bytes and reject escaping links before reading or applying
@@ -151,26 +153,25 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   `checks/test_u_source_documentation_evaluation.py` covers evaluation, dialect mapping, and reader
   contracts.  Inapplicable-contract guards run with both Python and Swift policy defaults and
   prohibit markup reads for non-callables, unsupported signatures, and disabled rules.  The runner
-  matrix crosses callable/nominal inputs with enabled/disabled overview and
-  declaration policies while retaining Swift's independent member switch.
-  `checks/test_u_python_documentation.py` covers NumPy section selection/offsets, while
-  `checks/test_u_swift_documentation.py` retains native parameter notation.  Shared markup cases
-  vary result and exception content independently, with and without a required result.  These suites
-  share a unit-only `documentation_case` fixture with a frozen `DocumentationCase` containing named
-  markup, policy-domain, and interpreter fields.  `checks/test_u_logs.py` covers log diagnostics,
-  artifact roots, exact root selection under resolution failures, and unchanged undecodable inputs
-  under both repository and explicit log roots.  Readable, missing, and undecodable logs share one
-  literal-rule policy and require exact read counts.  Overlapping rules retain their configured
-  order under both declaration orders, independently of sorted filenames and line order.
-  `checks/test_u_test_results.py` verifies result schemas, thresholds, and unchanged native
-  mappings; a shared schema/arithmetic matrix rejects every invalid case under both default and
-  relaxed thresholds while preserving reports and both policies.
-  `checks/test_u_test_results_inputs.py` covers pre-discovery failures and missing, malformed,
-  undecodable, or escaping evidence under configured roots, explicit roots, and single-summary
-  selection.  Mixed passing/failing reports require sorted, once-only reads whether the failure
-  comes first or last; explicit single-summary reads leave siblings untouched.  They share the
-  unit-only `passing_result_summary` and `native_result_config` fixtures.  Escaping-report fixtures
-  stay within their own pytest directory and must be rejected before reading.
+  matrix crosses callable/nominal inputs with enabled/disabled overview and declaration policies
+  while retaining Swift's independent member switch.  `checks/test_u_python_documentation.py` covers
+  NumPy section selection/offsets, while `checks/test_u_swift_documentation.py` retains native
+  parameter notation.  Shared markup cases vary result and exception content independently, with and
+  without a required result.  These suites share a unit-only `documentation_case` fixture with a
+  frozen `DocumentationCase` containing named markup, policy-domain, and interpreter fields.
+  `checks/test_u_logs.py` covers log diagnostics, artifact roots, exact root selection under
+  resolution failures, and unchanged undecodable inputs under both repository and explicit log
+  roots.  Readable, missing, and undecodable logs share one literal-rule policy and require exact
+  read counts.  Overlapping rules retain their configured order under both declaration orders,
+  independently of sorted filenames and line order.  `checks/test_u_test_results.py` verifies result
+  schemas, thresholds, and unchanged native mappings; a shared schema/arithmetic matrix rejects
+  every invalid case under both default and relaxed thresholds while preserving reports and both
+  policies.  `checks/test_u_test_results_inputs.py` covers pre-discovery failures and missing,
+  malformed, undecodable, or escaping evidence under configured roots, explicit roots, and
+  single-summary selection.  Mixed passing/failing reports require sorted, once-only reads whether
+  the failure comes first or last; explicit single-summary reads leave siblings untouched.  They
+  share the unit-only `passing_result_summary` and `native_result_config` fixtures.  Escaping-report
+  fixtures stay within their own pytest directory and must be rejected before reading.
   `checks/test_u_changelog.py` covers calendar boundaries, first-matching-heading semantics and
   version validation before filesystem inspection.  Its shared input matrix crosses dated/missing
   changelogs with both version-prefix forms, requiring one UTF-8 read for present files and no read
