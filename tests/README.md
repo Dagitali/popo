@@ -299,6 +299,8 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   (`checks/test_u_python_policy_workflows.py`).  Explicit and fallback runtime cases share one
   parameterized suite: conflicting simulated interpreters prove override precedence, while absent
   and empty overrides use the same boundary cases without changing process-wide version data.
+  Local-policy failures compare complete TOML and requirement-parser errors with independent native
+  oracles; missing-input cases share a typed field replacement while retaining their diagnostics.
   Shared package/Ruff metadata uses fresh per-run read spies across valid, malformed, and missing
   inputs under both workflow parsers.  Exact read order and complete TOML diagnostics survive edits
   and repairs without changing consumer bytes; independent workflow findings retain parser
