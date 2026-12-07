@@ -20,7 +20,7 @@ class TestImportMatching:
 
     @pytest.mark.parametrize('descendants', (False, True))
     @pytest.mark.parametrize(
-        'target,exact,descendant',
+        'target,exact_message,descendant_message',
         [
             ('Allowed', '', ''),
             ('Allowed.child', 'forbidden import', ''),
@@ -35,8 +35,8 @@ class TestImportMatching:
         tmp_path: Path,
         descendants: bool,
         target: str,
-        exact: str,
-        descendant: str,
+        exact_message: str,
+        descendant_message: str,
     ) -> None:
         """
         Keep forbidden ownership ahead of an overlapping allowlist.
@@ -49,10 +49,9 @@ class TestImportMatching:
             Whether dotted descendant matching is enabled.
         target : str
             Import target tested against the configured matching rule.
-        exact : str
-            Exact name tested against boundary matching.
-        descendant : str
-            Dotted descendant name tested against the boundary rule.
+        exact_message, descendant_message : str
+            Complete finding prefixes under exact or dotted matching, or an
+            empty string when the policy accepts the import.
         """
         layer = BoundaryLayer(
             'core',
@@ -61,7 +60,7 @@ class TestImportMatching:
             (),
             (),
         )
-        expected = descendant if descendants else exact
+        expected = descendant_message if descendants else exact_message
         references = iter((_source_boundaries.ImportReference(3, target),))
         assert _source_boundaries.import_findings(
             references,
@@ -75,7 +74,7 @@ class TestImportMatching:
     @pytest.mark.parametrize('forbidden', (False, True))
     @pytest.mark.parametrize('descendants', (False, True))
     @pytest.mark.parametrize(
-        'name,target,exact,descendant',
+        'policy_name,target,exact_match,descendant_match',
         [
             ('pkg', 'pkg.child.leaf', False, True),
             ('pkg.child', 'pkg.child.leaf', False, True),
@@ -94,10 +93,10 @@ class TestImportMatching:
         tmp_path: Path,
         forbidden: bool,
         descendants: bool,
-        name: str,
+        policy_name: str,
         target: str,
-        exact: bool,
-        descendant: bool,
+        exact_match: bool,
+        descendant_match: bool,
     ) -> None:
         """
         Preserve literal prefix matching, duplicate findings and input order.
@@ -110,14 +109,14 @@ class TestImportMatching:
             Test forbidden ownership instead of an import allowlist.
         descendants : bool
             Enable Python dotted-descendant matching.
-        name : str
+        policy_name : str
             Literal policy name, including directly constructed edge cases.
         target : str
             Imported target supplied by a native analyzer.
-        exact, descendant : bool
+        exact_match, descendant_match : bool
             Expected matches under exact and dotted-descendant policies.
         """
-        names = (name, name)
+        names = (policy_name, policy_name)
         layer = BoundaryLayer(
             'core',
             SourceCheckConfig(tmp_path, 'python-source', (), (), {}),
@@ -125,11 +124,12 @@ class TestImportMatching:
             (),
             (),
         )
-        matches = descendant if descendants else exact
+        matches = descendant_match if descendants else exact_match
         message = 'forbidden layer import' if forbidden else 'forbidden import'
         reject = matches if forbidden else not matches
-        references = iter(
-            _source_boundaries.ImportReference(line, target) for line in (7, 3, 7)
+        lines = (7, 3, 7)
+        references = (
+            _source_boundaries.ImportReference(line, target) for line in lines
         )
         assert _source_boundaries.import_findings(
             references,
@@ -138,7 +138,7 @@ class TestImportMatching:
             forbidden_targets=names if forbidden else (),
             allow_descendants=descendants,
         ) == (
-            [f'source:{line}: core: {message} {target}' for line in (7, 3, 7)]
+            [f'source:{line}: core: {message} {target}' for line in lines]
             if reject
             else []
         )
