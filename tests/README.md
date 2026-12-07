@@ -524,11 +524,14 @@ merge arbitrary TOML. Automation array suites parameterize keys directly and ret
 and declaration order for all six settings under both policy sources, including interleaved
 values that would change under sorting.
 
-Selection tests (`unit/config/test_u_selection.py`) specify baseline checks independently,
-compare complete plans, and require exact diagnostics; named profiles override even invalid
-default selections. Authoritative input and standalone precedence cases live separately in
-`unit/config/test_u_common_consumer_policy.py`, preserving unreadable-policy and
-no-fallback boundaries.
+Selection tests (`unit/config/test_u_selection.py`) specify baseline checks independently, compare
+complete plans, and require exact diagnostics; named profiles override even invalid default
+selections.  Authoritative input and standalone precedence cases live separately in
+`unit/config/test_u_common_consumer_policy.py`, preserving unreadable-policy and no-fallback
+boundaries.  Settings reads and plan loading run independently for malformed TOML, standalone
+precedence, directory/dangling inputs, and undecodable bytes.  Cases require one selected UTF-8
+read, complete settings or plans, native TOML diagnostics and chained causes, and unchanged fixture
+bytes and symlink targets; malformed metadata cannot be used as a fallback.
 
 Keep helpers used by one unit module in that module. Fixtures shared only by unit modules belong
 in `tests/unit/conftest.py`; register cross-layer fixtures from `support/` in the root conftest.
