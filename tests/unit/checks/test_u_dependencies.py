@@ -5,9 +5,9 @@ Test dependency lower bounds, exact matching, and policy failures.
 """
 
 import json
-import re
 
 import pytest
+from packaging.requirements import InvalidRequirement, Requirement
 
 from popo.checks.dependencies import validate
 from popo.config import DependencyMode
@@ -182,6 +182,7 @@ class TestDependencyPolicy:
         message : str | None
             Complete diagnostic template; ``None`` selects a successful case.
             ``<detail>`` permits upstream parser wording after the label.
+            An independent native parser supplies that complete detail.
         """
         config = DependencyWriter(write_file)(
             f'[project]\ndependencies = [{dependencies}]',
@@ -193,13 +194,15 @@ class TestDependencyPolicy:
         if message is None:
             assert failures == []
         else:
-            assert len(failures) == 1
             expected = message.replace('<metadata>', str(config.metadata)).replace(
                 '<requirements>',
                 str(config.requirements),
             )
-            pattern = re.escape(expected).replace('<detail>', r'[\s\S]+')
-            assert re.fullmatch(pattern, failures[0])
+            if '<detail>' in expected:
+                with pytest.raises(InvalidRequirement) as native:
+                    Requirement(constraints)
+                expected = expected.replace('<detail>', str(native.value))
+            assert failures == [expected]
         assert snapshot_files(config.metadata.parent) == before
 
     @pytest.mark.parametrize(

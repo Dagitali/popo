@@ -4,11 +4,12 @@
 Test dependency metadata, missing inputs, and ordered parser failures.
 """
 
-import re
+import tomllib
 from pathlib import Path
 from unittest.mock import call, patch
 
 import pytest
+from packaging.requirements import InvalidRequirement, Requirement
 
 from popo.checks.dependencies import validate
 from popo.config import DependencyConfig, DependencyMode
@@ -112,6 +113,7 @@ class TestDependencyInputs:
         message : str or None
             Complete owned diagnostic after the metadata path, or None for a
             native TOML error whose detail varies between Python versions.
+            An independent native parser supplies that complete detail.
         mode : DependencyMode
             Dependency comparison policy selected for the scenario.
         """
@@ -127,11 +129,10 @@ class TestDependencyInputs:
             failures = validate(config)
         assert read.call_args_list == [call(config.metadata, encoding='utf-8')]
         if message is None:
-            assert len(failures) == 1
-            prefix = f'{config.metadata}: invalid TOML: '
-            assert re.fullmatch(re.escape(prefix) + r'[\s\S]+', failures[0])
-        else:
-            assert failures == [f'{config.metadata}: {message}']
+            with pytest.raises(tomllib.TOMLDecodeError) as native:
+                tomllib.loads(content)
+            message = f'invalid TOML: {native.value}'
+        assert failures == [f'{config.metadata}: {message}']
         assert snapshot_files(config.metadata.parent) == before
 
     def test_metadata_failures_preserve_validation_order(
@@ -144,6 +145,7 @@ class TestDependencyInputs:
 
         Unlike structural metadata failures, invalid requirement declarations
         allow reading the requirements file and collecting its diagnostics.
+        Independent native parsers supply complete version-specific details.
 
         Parameters
         ----------
@@ -169,21 +171,17 @@ class TestDependencyInputs:
             call(config.metadata, encoding='utf-8'),
             call(config.requirements, encoding='utf-8'),
         ]
-        patterns = [
-            re.escape(
-                f"{config.metadata}: invalid requirement 'not a requirement': ",
-            )
-            + r'[\s\S]+',
-            re.escape(
-                f'{config.requirements}:1: installer directives are not supported: '
-                "'-r other.txt'",
-            ),
-            re.escape(f"{config.requirements}: invalid requirement 'invalid???': ")
-            + r'[\s\S]+',
+        details = []
+        for declaration in ('not a requirement', 'invalid???'):
+            with pytest.raises(InvalidRequirement) as native:
+                Requirement(declaration)
+            details.append(str(native.value))
+        assert failures == [
+            f"{config.metadata}: invalid requirement 'not a requirement': {details[0]}",
+            f'{config.requirements}:1: installer directives are not supported: '
+            "'-r other.txt'",
+            f"{config.requirements}: invalid requirement 'invalid???': {details[1]}",
         ]
-        assert len(failures) == len(patterns)
-        for pattern, failure in zip(patterns, failures, strict=True):
-            assert re.fullmatch(pattern, failure)
         assert snapshot_files(config.metadata.parent) == before
 
     @pytest.mark.parametrize(
