@@ -111,12 +111,7 @@ class TestGitSourceFilenames:
                 f'{filename}: header does not match configured identity/prefix',
             ]
         invoked.assert_called_once_with(
-            [
-                'git',
-                '-C',
-                str(tmp_path),
-                *GIT_SOURCE_ARGUMENTS,
-            ],
+            ['git', '-C', str(tmp_path), *GIT_SOURCE_ARGUMENTS],
             capture_output=True,
             timeout=30,
         )
@@ -175,44 +170,65 @@ class TestHeaderDiscoveryBoundaries:
     Cover directive and filesystem failures without touching real sources.
     """
 
-    def test_directive_requires_following_content(
+    HEADER = '# sample\n# Sample\n#\n# Copyright Sample\n#\n# Purpose.\n'
+    DIRECTIVE_ERROR = 'required first-line directive is missing or malformed'
+
+    @pytest.mark.parametrize(
+        'text,required,message',
+        (
+            ('#!', True, DIRECTIVE_ERROR),
+            ('#!/bin/sh\n' + HEADER, False, None),
+            ('#!/bin/sh\n' + HEADER, True, None),
+            (HEADER, False, None),
+            (HEADER, True, DIRECTIVE_ERROR),
+            ('#!/bin/sh', True, DIRECTIVE_ERROR),
+            ('#!/bin/sh\n', True, 'header does not match configured identity/prefix'),
+        ),
+    )
+    def test_directive_and_header_requirements(
         self,
         headers: HeadersConfig,
+        text: str,
+        required: bool,
+        message: str | None,
     ) -> None:
         """
-        Report a file containing only its configured first-line prefix.
+        Distinguish directive failures from missing hash-header content.
+
+        Report a file containing only its configured first-line prefix. Allow
+        a shebang before a hash header without requiring a directive; requiring
+        the directive still requires a newline and the configured header.
 
         Parameters
         ----------
         headers : HeadersConfig
             Header rules and consumer identity for the scenario.
+        text : str
+            Complete input with a present, absent or truncated shebang and
+            optional identity/purpose header.
+        required : bool
+            Require a first-line directive beginning with the shebang prefix.
+        message : str or None
+            Complete rule diagnostic, or None when both requirements pass.
         """
-        (headers.root / 'sample').write_text('#!', encoding='utf-8')
-        rule = replace(headers.rules[0], first_line_prefix='#!')
-        before = snapshot_files(headers.root)
-        assert validate_headers(replace(headers, rules=(rule,))) == [
-            'sample: required first-line directive is missing or malformed',
-        ]
-        assert snapshot_files(headers.root) == before
-
-    def test_optional_shebang(
-        self,
-        headers: HeadersConfig,
-    ) -> None:
-        """
-        Allow a shebang before a hash header without requiring a directive.
-
-        Parameters
-        ----------
-        headers : HeadersConfig
-            Header rules and consumer identity for the scenario.
-        """
-        (headers.root / 'sample').write_text(
-            '#!/bin/sh\n# sample\n# Sample\n#\n# Copyright Sample\n#\n# Purpose.\n',
-            encoding='utf-8',
+        source = headers.root / 'sample'
+        source.write_text(text, encoding='utf-8')
+        rule = (
+            replace(headers.rules[0], first_line_prefix='#!')
+            if required
+            else headers.rules[0]
         )
         before = snapshot_files(headers.root)
-        assert validate_headers(headers) == []
+        with patch.object(
+            Path,
+            'read_text',
+            autospec=True,
+            side_effect=Path.read_text,
+        ) as read:
+            assert validate_headers(replace(headers, rules=(rule,))) == (
+                [] if message is None else [f'sample: {message}']
+            )
+        read.assert_called_once_with(source, encoding='utf-8')
         assert snapshot_files(headers.root) == before
 
     def test_walk_failure_is_reported(
@@ -431,12 +447,7 @@ class TestHeaderSourceDiscovery:
         ):
             assert validate_headers(headers) == []
         run.assert_called_once_with(
-            [
-                'git',
-                '-C',
-                str(headers.root),
-                *GIT_SOURCE_ARGUMENTS,
-            ],
+            ['git', '-C', str(headers.root), *GIT_SOURCE_ARGUMENTS],
             capture_output=True,
             timeout=30,
         )
