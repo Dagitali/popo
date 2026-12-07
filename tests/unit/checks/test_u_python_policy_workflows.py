@@ -7,6 +7,7 @@ Test text/scoped Python workflow declarations and observation provenance.
 from dataclasses import replace
 from pathlib import Path
 from typing import Literal
+from unittest.mock import patch
 
 import pytest
 
@@ -246,63 +247,71 @@ class TestWorkflowObservationProvenance:
     """Keep observation provenance independent of Python policy comparison."""
 
     @pytest.mark.parametrize(
-        'parser,location',
-        (
-            ('text', 'python-version'),
-            ('scoped', 'jobs.build.steps[0].with.python-version'),
-        ),
+        'source,parser,location,value',
+        [
+            *(
+                (
+                    'jobs:\n  build:\n    steps:\n      - with:\n'
+                    f'          python-version: "{value}"\n',
+                    parser,
+                    location,
+                    value,
+                )
+                for value in ('3.13', '3.14', '3.13.2')
+                for parser, location in (
+                    ('text', 'python-version'),
+                    ('scoped', 'jobs.build.steps[0].with.python-version'),
+                )
+            ),
+            (
+                'python-version: ${{ env.MISSING }}\n',
+                'text',
+                'python-version',
+                '${{ env.MISSING }}',
+            ),
+        ],
     )
-    def test_reader_modes_retain_runtime_observations(
+    def test_reader_observation_provenance(
         self,
         tmp_path: Path,
+        source: str,
         parser: Literal['text', 'scoped'],
         location: str,
+        value: str,
     ) -> None:
         """
-        Retain source and native selector without executing a workflow.
+        Retain source, value and native selector without executing a workflow.
+
+        Leave unsupported textual values visible to membership checking.
+        Minor and patch versions remain observations without performing policy
+        comparison; each reader consumes exactly one UTF-8 source snapshot.
 
         Parameters
         ----------
         tmp_path : Path
             Per-test temporary directory supplied by pytest.
+        source : str
+            Nested literal declaration or unresolved legacy reference.
         parser : Literal['text', 'scoped']
             Parser implementation or workflow reader mode under test.
         location : str
             Exact native selector retained by the selected reader.
+        value : str
+            Complete declared version or unresolved reference to preserve.
         """
         path = tmp_path / 'ci.yml'
-        path.write_text(
-            'jobs:\n  build:\n    steps:\n      - with:\n'
-            '          python-version: "3.13"\n',
-            encoding='utf-8',
-        )
+        path.write_text(source, encoding='utf-8')
         before = snapshot_files(tmp_path)
-        observations, failures = _workflow_observations(path, parser)
+        with patch.object(
+            Path,
+            'read_text',
+            autospec=True,
+            side_effect=Path.read_text,
+        ) as read:
+            observations, failures = _workflow_observations(path, parser)
+        read.assert_called_once_with(path, encoding='utf-8')
         assert failures == []
-        assert observations == (VersionObservation(path, location, '3.13', 'runtime'),)
-        assert snapshot_files(tmp_path) == before
-
-    def test_unresolved_legacy_reference_retains_its_value(
-        self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Leave unsupported textual values visible to membership checking.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        """
-        path = tmp_path / 'ci.yml'
-        value = '${{ env.MISSING }}'
-        path.write_text(f'python-version: {value}\n', encoding='utf-8')
-        before = snapshot_files(tmp_path)
-        observations, failures = _workflow_observations(path, 'text')
-        assert failures == []
-        assert observations == (
-            VersionObservation(path, 'python-version', value, 'runtime'),
-        )
+        assert observations == (VersionObservation(path, location, value, 'runtime'),)
         assert snapshot_files(tmp_path) == before
 
 
