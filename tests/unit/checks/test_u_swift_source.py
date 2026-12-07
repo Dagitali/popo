@@ -11,7 +11,7 @@ import pytest
 from popo.checks import swift_source
 from popo.checks._swift_declarations import lexical_view
 from popo.config.source_checks import load_source_check
-from tests.support.files import FileWriter
+from tests.support.files import FileWriter, snapshot_files
 
 # SECTION: TESTS
 
@@ -146,41 +146,89 @@ class TestSwiftSource:
         assert swift_source.validate(load_source_check(tmp_path, 'swift-source')) == []
 
     @pytest.mark.parametrize(
-        ('source', 'option', 'expected'),
+        'source,options,message',
         [
-            ('func f(value: Int) {}', 'member-docs', 'missing declaration'),
-            ('let value = 1', 'member-docs', 'missing declaration'),
-            ('func f(value: Int) {}', 'parameter-docs', 'parameter documentation'),
-            ('func f() -> Int { 1 }', 'return-docs', 'return documentation'),
-            ('func f() throws {}', 'raises-docs', 'raises documentation'),
-            ('func f() rethrows {}', 'raises-docs', 'raises documentation'),
-            ('func f(x: Int, y: Int) {}', 'parameter-lines', 'separate lines'),
-            (
-                'func +(x: Int, y: Int) -> Int { 1 }',
-                'return-docs',
-                'unsupported callable',
+            *(
+                (source, f'file-overviews=false\n{option}=true', message)
+                for option, message, sources in (
+                    (
+                        'member-docs',
+                        'missing declaration documentation',
+                        ('func f(value: Int) {}', 'let value = 1'),
+                    ),
+                    (
+                        'parameter-docs',
+                        'parameter documentation incomplete',
+                        ('func f(value: Int) {}',),
+                    ),
+                    (
+                        'return-docs',
+                        'return documentation missing',
+                        ('func f() -> Int { 1 }',),
+                    ),
+                    (
+                        'raises-docs',
+                        'raises documentation missing',
+                        ('func f() throws {}', 'func f() rethrows {}'),
+                    ),
+                    (
+                        'parameter-lines',
+                        'parameters require separate lines',
+                        ('func f(x: Int, y: Int) {}',),
+                    ),
+                    (
+                        'return-docs',
+                        'unsupported callable signature',
+                        ('func +(x: Int, y: Int) -> Int { 1 }',),
+                    ),
+                    (
+                        'parameter-docs',
+                        'unsupported callable signature',
+                        (
+                            'func broken(x: Int',
+                            'func broken {}',
+                            'func broken(value) {}',
+                            'func broken(: Int) {}',
+                            'func f(@Custom(label: 1) value: Int) {}',
+                        ),
+                    ),
+                )
+                for source in sources
             ),
-            ('func broken(x: Int', 'parameter-docs', 'unsupported callable'),
-            ('func broken {}', 'parameter-docs', 'unsupported callable'),
-            ('func broken(value) {}', 'parameter-docs', 'unsupported callable'),
-            ('func broken(: Int) {}', 'parameter-docs', 'unsupported callable'),
+            *(
+                (
+                    f'/// Overview.\nfunc f() -> {result} {{}}',
+                    'return-docs=true',
+                    None,
+                )
+                for result in ('Void', '()', 'Swift.Void', 'Never', 'Swift.Never')
+            ),
             (
-                'func f(@Custom(label: 1) value: Int) {}',
-                'parameter-docs',
-                'unsupported callable',
+                'func f() async -> Void {}',
+                'file-overviews=false\nreturn-docs=true',
+                None,
+            ),
+            (
+                'func f() async -> Int { 1 }',
+                'file-overviews=false\nreturn-docs=true',
+                'return documentation missing',
             ),
         ],
     )
-    def test_missing_contracts(
+    def test_callable_contracts(
         self,
         write_file: FileWriter,
         tmp_path: Path,
         source: str,
-        option: str,
-        expected: str,
+        options: str,
+        message: str | None,
     ) -> None:
         """
-        Verify missing contracts.
+        Verify missing contracts and accepted Void/Never return exemptions.
+
+        Compare complete located diagnostics for missing callable/member docs,
+        parameter layout and unsupported signatures. Void results need no
+        return documentation; asynchronous callables retain result semantics.
 
         Parameters
         ----------
@@ -189,20 +237,20 @@ class TestSwiftSource:
         tmp_path : Path
             Per-test temporary directory supplied by pytest.
         source : str
-            Decoded input text to inspect without executing it.
-        option : str
-            Configuration option selected for the scenario.
-        expected : str
-            Expected result for the selected parameterized scenario.
+            Decoded source, including the selected result syntax, inspected
+            without executing it.
+        options : str
+            Configuration options selected for the scenario.
+        message : str or None
+            Complete line-one rule description, or None for accepted source.
         """
-        write_file(
-            'popo.toml',
-            f'[swift-source]\ninclude=["*.swift"]\nfile-overviews=false\n{option}=true',
-        )
+        write_file('popo.toml', '[swift-source]\ninclude=["*.swift"]\n' + options)
         write_file('sample.swift', source)
-        findings = swift_source.validate(load_source_check(tmp_path, 'swift-source'))
-        assert len(findings) == 1
-        assert expected in findings[0]
+        before = snapshot_files(tmp_path)
+        assert swift_source.validate(load_source_check(tmp_path, 'swift-source')) == (
+            [] if message is None else [f'sample.swift:1: {message}']
+        )
+        assert snapshot_files(tmp_path) == before
 
     def test_strings_cannot_supply_overviews_or_declarations(
         self,
@@ -236,32 +284,6 @@ class TestSwiftSource:
         assert swift_source.validate(load_source_check(tmp_path, 'swift-source')) == [
             'sample.swift: missing file overview',
         ]
-
-    @pytest.mark.parametrize(
-        'result',
-        ['Void', '()', 'Swift.Void', 'Never', 'Swift.Never'],
-    )
-    def test_void_results_need_no_return_documentation(
-        self,
-        write_file: FileWriter,
-        tmp_path: Path,
-        result: str,
-    ) -> None:
-        """
-        Verify void results need no return documentation.
-
-        Parameters
-        ----------
-        write_file : FileWriter
-            Fixture writing UTF-8 files beneath the temporary consumer root.
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        result : str
-            Result syntax or evidence value supplied to the scenario.
-        """
-        write_file('popo.toml', '[swift-source]\ninclude=["*.swift"]\nreturn-docs=true')
-        write_file('sample.swift', f'/// Overview.\nfunc f() -> {result} {{}}')
-        assert swift_source.validate(load_source_check(tmp_path, 'swift-source')) == []
 
 
 # !SECTION
