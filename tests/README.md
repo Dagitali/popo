@@ -118,6 +118,8 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   and stay within their owning pytest fixture directories.  Python rule tests assert complete
   relative diagnostics.  Their shared acceptance/rejection matrix preserves multiline receiver
   annotations and covers synchronous/asynchronous Python 3.13 generic defaults without execution.
+  Swift callable cases share setup for rejected contracts and accepted Void/Never results, compare
+  complete diagnostics, preserve fixture bytes, and cover asynchronous result requirements.
   Native-parameter tests retain all node identities and AST locations without mutation;
   `checks/test_u_python_signatures.py` checks native receiver/argument groups without AST mutation;
   `checks/test_u_source_validation_parity.py` covers shared limits, guide checks, option names,
