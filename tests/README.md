@@ -140,12 +140,14 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   literal-rule policy and require exact read counts.  Overlapping rules retain their configured
   order under both declaration orders, independently of sorted filenames and line order.
   `checks/test_u_test_results.py` verifies result schemas, thresholds, and unchanged native
-  mappings; `checks/test_u_test_results_inputs.py` covers pre-discovery failures and missing,
-  malformed, undecodable, or escaping evidence under configured roots, explicit roots, and
-  single-summary selection.  Mixed passing/failing reports require sorted, once-only reads whether
-  the failure comes first or last; explicit single-summary reads leave siblings untouched.  They
-  share the unit-only `passing_result_summary` and `native_result_config` fixtures.  Escaping-report
-  fixtures stay within their own pytest directory and must be rejected before reading.
+  mappings; a shared schema/arithmetic matrix rejects every invalid case under both default and
+  relaxed thresholds while preserving reports and both policies.
+  `checks/test_u_test_results_inputs.py` covers pre-discovery failures and missing, malformed,
+  undecodable, or escaping evidence under configured roots, explicit roots, and single-summary
+  selection.  Mixed passing/failing reports require sorted, once-only reads whether the failure
+  comes first or last; explicit single-summary reads leave siblings untouched.  They share the
+  unit-only `passing_result_summary` and `native_result_config` fixtures.  Escaping-report fixtures
+  stay within their own pytest directory and must be rejected before reading.
   `checks/test_u_changelog.py` covers calendar boundaries, first-matching-heading semantics and
   version validation before filesystem inspection.  `checks/test_u_hosted_github_adapter.py` uses a
   fresh mocked process runner to verify complete GET commands, sanitized responses and pagination
