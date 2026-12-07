@@ -298,9 +298,10 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   and repairs without changing consumer bytes; independent workflow findings retain parser
   semantics.  Legacy declaration cases share one parameterized test with explicit outcomes for
   literals, comments, environment/matrix expressions, unresolved inputs, and bare unsupported
-  versions.  Observation tests compare complete provenance records.  Input-boundary cases preserve
-  legacy read/decode exceptions while requiring scoped readers to return sanitized findings; neither
-  reader rewrites existing files or creates missing workflows.
+  versions.  Observation cases share one matrix for text/scoped minor and patch versions and
+  unresolved legacy references, comparing complete provenance records and one UTF-8 source read.
+  Input-boundary cases preserve legacy read/decode exceptions while requiring scoped readers to
+  return sanitized findings; neither reader rewrites existing files or creates missing workflows.
 - Release contract tests separate configuration policy (`config/test_u_release_contracts.py`) from
   source fingerprinting (`checks/test_u_release_evidence_fingerprint.py`), shared input rejection
   (`checks/test_u_release_evidence_inputs.py`), evidence records and readiness
