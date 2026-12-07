@@ -7,6 +7,7 @@ Verify required files and filesystem inspection failures.
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
+from typing import Literal
 from unittest.mock import call, patch
 
 import pytest
@@ -17,7 +18,7 @@ from popo.config.files import (
     HeadersConfig,
     RequiredFilesConfig,
 )
-from tests.support.files import FileWriter, snapshot_files
+from tests.support.files import snapshot_files
 
 # SECTION: TESTS
 
@@ -62,8 +63,8 @@ class TestFileDiscoveryFailures:
         before = snapshot_files(headers.root)
         with patch.object(
             Path,
-            'read_text',
-            side_effect=AssertionError('must not read'),
+            'open',
+            side_effect=AssertionError('must not open file contents'),
         ) as read:
             assert validate_headers(config) == [
                 'escape.bin: header source escapes repository',
@@ -170,87 +171,63 @@ class TestRequiredFilePolicies:
     """
     Cover required file policies.
 
-    Verify all checks read synthetic files and preserve consumer contents.
+    Verify checks inspect synthetic files and preserve consumer contents.
     """
 
-    @pytest.mark.parametrize('target_exists', (False, True))
-    def test_escaping_required_symlinks(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-        symlink: Callable[[Path, Path], None],
-        target_exists: bool,
-    ) -> None:
-        """
-        Reject existing symlink targets outside the configured root.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Isolated temporary consumer root.
-        write_file : FileWriter
-            UTF-8 writer creating synthetic policy inputs.
-        symlink : collections.abc.Callable
-            Platform-aware creator for synthetic symbolic links.
-        target_exists : bool
-            Existing target or dangling link outside the consumer boundary.
-        """
-        outside = tmp_path / 'outside'
-        if target_exists:
-            write_file('outside', 'preserved')
-        root = tmp_path / 'repo'
-        root.mkdir()
-        link = root / 'required'
-        symlink(link, outside)
-        before = snapshot_files(tmp_path)
-        assert validate_required(RequiredFilesConfig(root, ('required',))) == [
-            'required: required file escapes repository',
-        ]
-        assert snapshot_files(tmp_path) == before
-        assert link.is_symlink()
-        assert link.resolve() == outside
-        assert outside.exists() is target_exists
-
+    @pytest.mark.parametrize('outside', (False, True), ids=('internal', 'external'))
     @pytest.mark.parametrize('target_kind', ('file', 'directory', 'missing'))
-    def test_internal_required_links(
+    def test_required_symlinks_preserve_boundaries_and_contents(
         self,
         tmp_path: Path,
         symlink: Callable[[Path, Path], None],
-        target_kind: str,
+        outside: bool,
+        target_kind: Literal['file', 'directory', 'missing'],
     ) -> None:
         """
-        Inspect internal link targets without reading their file contents.
+        Inspect internal targets and reject escapes without opening contents.
+
+        Existing and dangling links outside the configured root remain unsafe,
+        including directory targets. Internal regular files pass; directory or
+        absent targets fail. Preserve every target byte and the link identity.
 
         Parameters
         ----------
         tmp_path : pathlib.Path
-            Isolated consumer containing the link and its target path.
+            Isolated consumer containing the link and its internal/external
+            target; both remain inside this test's temporary boundary.
         symlink : collections.abc.Callable[[Path, Path], None]
-            Link creator; unsupported links skip.
-            Unexpected I/O errors propagate.
-        target_kind : str
-            Regular file, directory, or missing target within the consumer.
+            Platform-aware creator; unsupported links skip and unexpected I/O
+            errors propagate.
+        outside : bool
+            Place the link in a nested repository, making its target external.
+        target_kind : {'file', 'directory', 'missing'}
+            Regular file, directory, or absent target selected independently of
+            containment. Internal files retain their undecodable bytes.
         """
-        target = tmp_path / 'target'
+        root = tmp_path / 'repo' if outside else tmp_path
+        root.mkdir(exist_ok=True)
+        target = tmp_path / ('outside' if outside else 'target')
         if target_kind == 'file':
-            target.write_bytes(b'\xff')
+            target.write_bytes(b'preserved' if outside else b'\xff')
         elif target_kind == 'directory':
             target.mkdir()
-        link = tmp_path / 'required'
+        link = root / 'required'
         symlink(link, target)
         before = snapshot_files(tmp_path)
-        config = RequiredFilesConfig(tmp_path, ('required',))
+        config = RequiredFilesConfig(root, ('required',))
         with patch.object(
             Path,
-            'read_text',
-            side_effect=AssertionError('must not read'),
-        ) as read:
+            'open',
+            side_effect=AssertionError('must not open file contents'),
+        ) as opened:
             assert validate_required(config) == (
-                []
+                ['required: required file escapes repository']
+                if outside
+                else []
                 if target_kind == 'file'
                 else ['required: required file does not exist or is not a file']
             )
-        read.assert_not_called()
+        opened.assert_not_called()
         assert snapshot_files(tmp_path) == before
         assert link.is_symlink()
         assert link.resolve() == target
