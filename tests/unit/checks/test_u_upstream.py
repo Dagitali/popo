@@ -25,6 +25,9 @@ TODAY = date(2026, 11, 29)
 MANIFEST_ERROR = (
     'copies/upstream.json: manifest is missing, unsafe, oversized, or invalid JSON'
 )
+SCHEMA_ERROR = (
+    'copies/upstream.json: invalid upstream manifest v2 schema (or unsupported version)'
+)
 UNCOVERED_COPY = 'copies/tool.txt: copied file is not covered by an upstream manifest'
 UNSAFE_COPY = (
     'copies/upstream.json: files/0: local file is missing, unsafe, or unreadable'
@@ -42,49 +45,101 @@ class TestUpstream:
     """Reject drift without executing or rewriting consumer files."""
 
     @pytest.mark.parametrize(
-        'content,schema_error',
-        (
-            pytest.param('{', False, id='malformed'),
+        'field,value,message',
+        [
+            pytest.param(None, '{', MANIFEST_ERROR, id='malformed'),
             pytest.param(
+                None,
                 '{"schemaVersion":2,"schemaVersion":2}',
-                False,
+                MANIFEST_ERROR,
                 id='duplicate-key',
             ),
-            pytest.param('[]', True, id='array'),
-            pytest.param('null', True, id='null'),
-        ),
+            pytest.param(None, '[]', SCHEMA_ERROR, id='array'),
+            pytest.param(None, 'null', SCHEMA_ERROR, id='null'),
+            pytest.param(None, 'true', SCHEMA_ERROR, id='boolean'),
+            pytest.param(None, '"PRIVATE"', SCHEMA_ERROR, id='string'),
+            pytest.param(
+                None,
+                '{"files":[{"path":"tool.txt","path":"tool.txt"}]}',
+                MANIFEST_ERROR,
+                id='nested-duplicate-key',
+            ),
+            *(
+                (field, value, SCHEMA_ERROR)
+                for field, value in [
+                    ('schemaVersion', 1),
+                    ('schemaVersion', True),
+                    ('unexpected', True),
+                    ('upstream.revision', 'main'),
+                    ('upstream.revision', 'a' * 40),
+                    ('upstream.repository', 'https://user:secret@example.com/a/b'),
+                    ('upstream.repository', 'https://example.com/a/b?token=PRIVATE'),
+                    ('upstream.state', 'tagged'),
+                    ('upstream.state', 'pinned'),
+                    ('files.path', '../escape'),
+                    ('files.path', '/absolute'),
+                    ('files.path', 'C:/absolute'),
+                    ('files.path', 'a//b'),
+                    ('files.path', './a'),
+                    ('files.path', 'a/../b'),
+                    ('files.path', 'a\\b'),
+                    ('files.path', 'a/'),
+                    ('files.sha256', 'f' * 63),
+                    ('files.sha256', 'F' * 64),
+                    ('files.customization', {'reason': 'missing required review'}),
+                ]
+            ),
+        ],
     )
-    def test_invalid_json(
+    def test_invalid_manifest_contracts(
         self,
         upstream_consumer: Path,
-        content: str,
-        schema_error: bool,
+        field: str | None,
+        value: object,
+        message: str,
     ) -> None:
         """
+        Reject malformed JSON, unsafe provenance and invalid manifest shapes.
+
         Return findings for malformed, duplicate-key, or non-object manifests.
+        Reject unsafe provenance and unsupported shapes without leaking input
+        details, while preserving the uncovered-copy finding and source bytes.
 
         Parameters
         ----------
         upstream_consumer : pathlib.Path
-            Disposable consumer.
-        content : str
-            Untrusted manifest text.
-        schema_error : bool
-            Whether valid JSON fails the manifest object schema.
+            Disposable consumer initially containing one valid v2 manifest.
+        field : str or None
+            Root, provenance, or first file property to replace, or None to
+            supply complete untrusted manifest text.
+        value : object
+            Deliberately invalid synthetic field value, or raw JSON text when
+            no field is selected.
+        message : str
+            Complete manifest-read or object-schema diagnostic, followed by
+            the independently expected uncovered-copy finding.
         """
-        (upstream_consumer / 'copies/upstream.json').write_text(
-            content,
-            encoding='utf-8',
-        )
+        manifest = upstream_consumer / 'copies/upstream.json'
+        if field is None:
+            assert isinstance(value, str)
+            content = value
+        else:
+            record = json.loads(manifest.read_text(encoding='utf-8'))
+            section, _, key = field.partition('.')
+            owner = (
+                record
+                if not key
+                else record['files'][0]
+                if section == 'files'
+                else record[section]
+            )
+            owner[key or section] = value
+            content = json.dumps(record)
+        manifest.write_text(content, encoding='utf-8')
         before = snapshot_files(upstream_consumer)
-        diagnostic = (
-            'invalid upstream manifest v2 schema (or unsupported version)'
-            if schema_error
-            else 'manifest is missing, unsafe, oversized, or invalid JSON'
-        )
         assert validate(load_upstream_config(upstream_consumer), today=TODAY) == [
-            f'copies/upstream.json: {diagnostic}',
-            'copies/tool.txt: copied file is not covered by an upstream manifest',
+            message,
+            UNCOVERED_COPY,
         ]
         assert snapshot_files(upstream_consumer) == before
 
@@ -233,69 +288,6 @@ class TestUpstream:
         before = snapshot_files(upstream_consumer)
         assert validate(load_upstream_config(upstream_consumer), today=TODAY) == [
             'copies/upstream.json: immutable upstream revision is required',
-        ]
-        assert snapshot_files(upstream_consumer) == before
-
-    @pytest.mark.parametrize(
-        'field,value',
-        [
-            ('schemaVersion', 1),
-            ('schemaVersion', True),
-            ('unexpected', True),
-            ('upstream.revision', 'main'),
-            ('upstream.revision', 'a' * 40),
-            ('upstream.repository', 'https://user:secret@example.com/a/b'),
-            ('upstream.repository', 'https://example.com/a/b?token=PRIVATE'),
-            ('upstream.state', 'tagged'),
-            ('upstream.state', 'pinned'),
-            ('files.path', '../escape'),
-            ('files.path', '/absolute'),
-            ('files.path', 'C:/absolute'),
-            ('files.path', 'a//b'),
-            ('files.path', './a'),
-            ('files.path', 'a/../b'),
-            ('files.path', 'a\\b'),
-            ('files.path', 'a/'),
-            ('files.sha256', 'f' * 63),
-            ('files.sha256', 'F' * 64),
-            ('files.customization', {'reason': 'missing required review'}),
-        ],
-    )
-    def test_schema_rejects_invalid_contracts(
-        self,
-        upstream_consumer: Path,
-        field: str,
-        value: object,
-    ) -> None:
-        """
-        Reject unsafe provenance and unsupported manifest shapes without leaks.
-
-        Parameters
-        ----------
-        upstream_consumer : pathlib.Path
-            Consumer containing one valid v2 manifest.
-        field : str
-            Root, provenance, or first file property to replace.
-        value : object
-            Deliberately invalid synthetic field value.
-        """
-        manifest = upstream_consumer / 'copies/upstream.json'
-        record = json.loads(manifest.read_text(encoding='utf-8'))
-        section, _, key = field.partition('.')
-        owner = (
-            record
-            if not key
-            else record['files'][0]
-            if section == 'files'
-            else record[section]
-        )
-        owner[key or section] = value
-        manifest.write_text(json.dumps(record), encoding='utf-8')
-        before = snapshot_files(upstream_consumer)
-        assert validate(load_upstream_config(upstream_consumer), today=TODAY) == [
-            'copies/upstream.json: invalid upstream manifest v2 schema '
-            '(or unsupported version)',
-            'copies/tool.txt: copied file is not covered by an upstream manifest',
         ]
         assert snapshot_files(upstream_consumer) == before
 
