@@ -133,11 +133,13 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   covers shared limits, guide checks, option names, diagnostics, and evaluation order;
   `checks/test_u_source_declarations_collectors.py` isolates native collector conventions and syntax
   differences; `checks/test_u_source_declarations.py` covers callable requirements and physical
-  parameter spans; `checks/test_u_source_inputs.py` covers shared discovery/reads, lazy inspector
-  consumption, and unchanged exception propagation before or after partial output.  Its
-  overlapping-pattern cases use real literal/stem/suffix globs and the shared `DiscoveryFault`,
-  retain partial matches after a traversal failure, and still discover independent files.
-  Lazy-consumption cases include zero requested findings and requests beyond iterator exhaustion;
+  parameter spans.  Span cases retain their expected layout decisions when declarations and
+  endpoints shift together, including missing/duplicate endpoints and earlier parameters;
+  `checks/test_u_source_inputs.py` covers shared discovery/reads, lazy inspector consumption, and
+  unchanged exception propagation before or after partial output.  Its overlapping-pattern cases use
+  real literal/stem/suffix globs and the shared `DiscoveryFault`, retain partial matches after a
+  traversal failure, and still discover independent files.  Lazy-consumption cases include zero
+  requested findings and requests beyond iterator exhaustion;
   `checks/test_u_source_documentation_guides.py` shares readable/failed guide setup, preserves exact
   Unicode/space/regex-like paths and diagnostic order, and requires one guide read without opening
   selected sources.  Their language cases share the fixture in `tests/support/source_checks.py`.
