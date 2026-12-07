@@ -183,57 +183,60 @@ class TestSwiftBoundaries:
         assert boundary_project.check() == []
 
     @pytest.mark.parametrize(
-        'source,rule',
-        (
-            ('import SwiftUI\nstruct Rule {}', 'forbidden import SwiftUI'),
-            (
-                '@preconcurrency import struct SwiftUI.View\nstruct Rule {}',
-                'forbidden import SwiftUI',
-            ),
-            ('let value: Store', 'forbidden symbol Store'),
-            ('let value: Screen', 'forbidden symbol Screen'),
-            ('let value: UserDefaults', 'forbidden symbol UserDefaults'),
-        ),
-    )
-    def test_forbidden_dependencies(
-        self,
-        boundary_project: BoundaryProject,
-        source: str,
-        rule: str,
-    ) -> None:
-        """
-        Keep architecture choices independent of branded directory names.
-
-        Parameters
-        ----------
-        boundary_project : BoundaryProject
-            Disposable repository and named core/storage/presentation source
-            files in the selected directory layout.
-        source : str
-            Synthetic Swift source introducing the configured dependency.
-        rule : str
-            Complete import or symbol rule description for line one.
-        """
-        boundary_project.core.write_text(source, encoding='utf-8')
-        relative = boundary_project.core.relative_to(boundary_project.root).as_posix()
-        assert boundary_project.check() == [f'{relative}:1: core: {rule}']
-
-    @pytest.mark.parametrize(
         'source,rules',
         (
+            ('import SwiftUI\nstruct Rule {}', ('forbidden import SwiftUI',)),
+            (
+                '@preconcurrency import struct SwiftUI.View\nstruct Rule {}',
+                ('forbidden import SwiftUI',),
+            ),
+            ('let value: Store', ('forbidden symbol Store',)),
+            ('let value: Screen', ('forbidden symbol Screen',)),
+            ('let value: UserDefaults', ('forbidden symbol UserDefaults',)),
             ('struct Store { let value: Store }', ()),
             ('extension Store {}', ('forbidden symbol Store',)),
             ('struct UserDefaults {}', ('forbidden symbol UserDefaults',)),
+            (
+                'import Foundation; @preconcurrency import struct SwiftUI.View\n'
+                'let regex = /UserDefaults/\nlet text = #"import Blocked"#',
+                ('forbidden import SwiftUI',),
+            ),
+            ('typealias Store = Int; let value: Store', ()),
+            (
+                'import SwiftUI; let value: Store',
+                ('forbidden import SwiftUI', 'forbidden symbol Store'),
+            ),
+            (
+                'struct Store {}; let value: UserDefaults',
+                ('forbidden symbol UserDefaults',),
+            ),
+        ),
+        ids=(
+            'import',
+            'selective-import',
+            'storage-symbol',
+            'presentation-symbol',
+            'explicit-symbol',
+            'local-type',
+            'extension',
+            'local-explicit-ban',
+            'native-import-masked-literals',
+            'local-alias',
+            'import-and-symbol',
+            'local-type-explicit-reference',
         ),
     )
-    def test_local_ownership_preserves_explicit_symbol_restrictions(
+    def test_core_dependency_rules(
         self,
         boundary_project: BoundaryProject,
         source: str,
         rules: tuple[str, ...],
     ) -> None:
         """
-        Exclude local types without granting ownership to extensions.
+        Keep architecture choices independent of branded directory names.
+
+        Exclude local types without granting ownership to extensions. Inspect
+        same-line attributed imports but ignore literal fake code.
 
         Parameters
         ----------
@@ -241,15 +244,19 @@ class TestSwiftBoundaries:
             Disposable repository and named core/storage/presentation source
             files in the selected directory layout.
         source : str
-            Core declaration that shares an owned or explicitly banned name.
+            Synthetic core source introducing a dependency, a local type or
+            alias, or an explicitly banned name alongside masked literals.
         rules : tuple[str, ...]
-            Complete line-one rule descriptions, empty for local ownership.
+            Complete ordered line-one import or symbol rule descriptions,
+            empty for accepted local ownership.
 
         Notes
         -----
         A local Store declaration suppresses cross-layer Store restrictions.
         Extensions do not establish ownership, and an explicitly forbidden
         UserDefaults name remains forbidden even when declared locally.
+        Typealiases also establish ownership. Combined violations retain
+        import-before-symbol ordering without suppressing explicit bans.
         """
         boundary_project.core.write_text(source, encoding='utf-8')
         relative = boundary_project.core.relative_to(boundary_project.root).as_posix()
@@ -301,29 +308,6 @@ class TestSwiftBoundaries:
         if case == 'escaped':
             assert path.is_symlink()
             assert path.resolve() == outside
-
-    def test_native_imports_and_regex_masking(
-        self,
-        boundary_project: BoundaryProject,
-    ) -> None:
-        """
-        Inspect same-line attributed imports but ignore literal fake code.
-
-        Parameters
-        ----------
-        boundary_project : BoundaryProject
-            Disposable repository and named core/storage/presentation source
-            files in the selected directory layout.
-        """
-        boundary_project.core.write_text(
-            'import Foundation; @preconcurrency import struct SwiftUI.View\n'
-            'let regex = /UserDefaults/\nlet text = #"import Blocked"#',
-            encoding='utf-8',
-        )
-        relative = boundary_project.core.relative_to(boundary_project.root).as_posix()
-        assert boundary_project.check() == [
-            f'{relative}:1: core: forbidden import SwiftUI',
-        ]
 
     @pytest.mark.parametrize(
         'declaration,name',
