@@ -168,7 +168,9 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   unit-only `passing_result_summary` and `native_result_config` fixtures.  Escaping-report fixtures
   stay within their own pytest directory and must be rejected before reading.
   `checks/test_u_changelog.py` covers calendar boundaries, first-matching-heading semantics and
-  version validation before filesystem inspection.  `checks/test_u_hosted_github_adapter.py` uses a
+  version validation before filesystem inspection.  Its shared input matrix crosses dated/missing
+  changelogs with both version-prefix forms, requiring one UTF-8 read for present files and no read
+  for missing files, with unchanged fixture bytes.  `checks/test_u_hosted_github_adapter.py` uses a
   fresh mocked process runner to verify complete GET commands for responses and launch failures.  A
   shared response matrix covers sanitized parser-depth failures with either pagination mode and
   retains empty-page semantics without network access.  Hosted audits separate observations
