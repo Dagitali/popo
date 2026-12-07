@@ -5,11 +5,13 @@ Validate explicit Apple CI rules and authoritative standalone configuration.
 """
 
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
 from popo.config import ConfigurationError
-from popo.config.apple_ci import load_apple_ci_config
+from popo.config.apple_ci import AppleCIConfig, load_apple_ci_config
+from tests.support.apple_ci import CONFIG
 from tests.support.files import FileWriter, snapshot_files
 from tests.support.policies import PolicyWriter
 
@@ -18,7 +20,10 @@ from tests.support.policies import PolicyWriter
 
 @pytest.mark.parametrize('filename', ('popo.toml', 'pyproject.toml'))
 class TestAppleCIConfiguration:
-    """Reject invalid paths, selector namespaces, and group references."""
+    """
+    Preserve CI rules and reject invalid paths, selector namespaces, and
+    group references without native inputs.
+    """
 
     @pytest.mark.parametrize(
         'before,after,message',
@@ -77,7 +82,7 @@ class TestAppleCIConfiguration:
     )
     def test_invalid_config(
         self,
-        apple_ci_consumer: Path,
+        tmp_path: Path,
         write_file: FileWriter,
         filename: str,
         before: str,
@@ -89,29 +94,99 @@ class TestAppleCIConfiguration:
 
         Parameters
         ----------
-        apple_ci_consumer : pathlib.Path
-            Fresh consumer with explicit Apple CI groups, versions, and
-            confined input files.
+        tmp_path : pathlib.Path
+            Fresh consumer with explicit Apple CI groups and declaration
+            paths; referenced version and declaration files remain absent.
         write_file : FileWriter
             Writer rooted in the same temporary consumer.
         filename : str
             Standalone or embedded authoritative policy source.
         before : str
-            Original text to locate in consumer policy or declarations before
-            mutation.
+            Original text to locate in consumer policy before mutation.
         after : str
             Replacement declaration text selecting the rejection case.
         message : str
             Complete configuration diagnostic for the selected invalid rule.
         """
-        content = (apple_ci_consumer / 'pyproject.toml').read_text(encoding='utf-8')
-        assert before in content
-        PolicyWriter(write_file, filename)(content.replace(before, after))
-        files_before = snapshot_files(apple_ci_consumer)
-        with pytest.raises(ConfigurationError) as raised:
-            load_apple_ci_config(apple_ci_consumer)
+        assert CONFIG.count(before) == 1
+        policy = PolicyWriter(write_file, filename)(CONFIG.replace(before, after, 1))
+        files_before = snapshot_files(tmp_path)
+        with (
+            patch.object(Path, 'open', autospec=True, side_effect=Path.open) as opened,
+            pytest.raises(ConfigurationError) as raised,
+        ):
+            load_apple_ci_config(tmp_path)
         assert str(raised.value) == message
-        assert snapshot_files(apple_ci_consumer) == files_before
+        assert [args[0].resolve() for args, _ in opened.call_args_list] == [
+            policy.resolve(),
+        ]
+        assert snapshot_files(tmp_path) == files_before
+
+    def test_complete_policy_defers_declaration_reads(
+        self,
+        tmp_path: Path,
+        write_file: FileWriter,
+        filename: str,
+    ) -> None:
+        """
+        Preserve all matrix rules without reading native declaration inputs.
+
+        Parameters
+        ----------
+        tmp_path : pathlib.Path
+            Consumer root without a CI declaration or Swift version file.
+        write_file : FileWriter
+            UTF-8 writer creating only the selected consumer policy.
+        filename : str
+            Standalone or embedded authoritative policy source.
+
+        Notes
+        -----
+        Compare a complete independent model, including optional expanded
+        coverage and both runtime preferences. Only the policy may be opened,
+        and fixture bytes remain unchanged.
+        """
+        policy = PolicyWriter(write_file, filename)(CONFIG)
+        before = snapshot_files(tmp_path)
+        with patch.object(Path, 'open', autospec=True, side_effect=Path.open) as opened:
+            config = load_apple_ci_config(tmp_path)
+        assert config == AppleCIConfig(
+            root=tmp_path.resolve(),
+            rules={
+                'policy': 'ci.toml',
+                'swift-version-file': '.swift-version',
+                'generic-selectors': {
+                    'host': {'platform': 'macOS', 'profile': 'host'},
+                    'sdk': {'platform': 'iOS', 'profile': 'generic'},
+                },
+                'simulator-profiles': {
+                    'compact': 'iOS',
+                    'tablet': 'iOS',
+                    'dual': 'iOS',
+                },
+                'groups': {
+                    'compile': {
+                        'coverage': 'compile',
+                        'generic-selectors': ['host', 'sdk'],
+                        'allow-runtime': False,
+                    },
+                    'verify': {
+                        'coverage': 'daily',
+                        'expanded-coverage': 'compatibility',
+                        'generic-selectors': ['host'],
+                        'allow-runtime': True,
+                    },
+                },
+            },
+        )
+        assert all(
+            type(group['allow-runtime']) is bool
+            for group in config.rules['groups'].values()
+        )
+        assert [args[0].resolve() for args, _ in opened.call_args_list] == [
+            policy.resolve(),
+        ]
+        assert snapshot_files(tmp_path) == before
 
 
 class TestAppleCIStandalonePrecedence:
@@ -119,26 +194,35 @@ class TestAppleCIStandalonePrecedence:
 
     def test_standalone_precedence(
         self,
-        apple_ci_consumer: Path,
+        tmp_path: Path,
+        write_file: FileWriter,
     ) -> None:
         """
         Standalone configuration replaces embedded policy without merging.
 
         Parameters
         ----------
-        apple_ci_consumer : pathlib.Path
-            Fresh consumer with explicit Apple CI groups, versions, and
-            confined input files.
+        tmp_path : pathlib.Path
+            Fresh consumer with explicit Apple CI groups and declaration
+            paths, without native declaration or compiler version inputs.
+        write_file : FileWriter
+            UTF-8 writer creating valid embedded and invalid standalone policy.
         """
-        (apple_ci_consumer / 'popo.toml').write_text(
-            '[apple-ci-policy]\nunknown = true',
-            encoding='utf-8',
+        PolicyWriter(write_file, 'pyproject.toml')(CONFIG)
+        standalone = PolicyWriter(write_file, 'popo.toml', table='apple-ci-policy')(
+            'unknown = true',
         )
-        before = snapshot_files(apple_ci_consumer)
-        with pytest.raises(ConfigurationError) as raised:
-            load_apple_ci_config(apple_ci_consumer)
+        before = snapshot_files(tmp_path)
+        with (
+            patch.object(Path, 'open', autospec=True, side_effect=Path.open) as opened,
+            pytest.raises(ConfigurationError) as raised,
+        ):
+            load_apple_ci_config(tmp_path)
         assert str(raised.value) == 'apple-ci-policy: invalid contract settings'
-        assert snapshot_files(apple_ci_consumer) == before
+        assert [args[0].resolve() for args, _ in opened.call_args_list] == [
+            standalone.resolve(),
+        ]
+        assert snapshot_files(tmp_path) == before
 
 
 # !SECTION
