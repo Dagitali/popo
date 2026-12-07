@@ -85,7 +85,6 @@ class TestTemplateContracts:
         message: str | None,
         parser: Literal['json', 'regex'] | None,
         pins_only: bool,
-        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """
         Validate metadata and explicit UTF-8 under an ASCII default.
@@ -111,8 +110,14 @@ class TestTemplateContracts:
             Independent parser for native error details; None uses message.
         pins_only : bool
             Whether metadata validation is bypassed for reference-pin checking.
-        monkeypatch : pytest.MonkeyPatch
-            Restore the simulated text-encoding default after each scenario.
+
+        Notes
+        -----
+        The scoped encoding substitute accepts an optional encoding and caller
+        stack level (default 2), matching the text-encoding interface. Explicit
+        encodings remain unchanged; only None selects ASCII. Native
+        reads retain their decoding behavior; the original encoding function is
+        restored on context exit, including when validation raises.
         """
         path = write_file('templates/ci.yml', 'name: CI')
         metadata_path = write_file('templates/ci.properties.json', metadata)
@@ -121,28 +126,6 @@ class TestTemplateContracts:
             workflow_globs=(),
             template_globs=('templates/*.yml',),
         )
-
-        def text_encoding(
-            encoding: str | None,
-            stacklevel: int = 2,
-        ) -> str:
-            """
-            Simulate an ASCII default while honoring explicit text encodings.
-
-            Parameters
-            ----------
-            encoding : str | None
-                Explicit text encoding, or None to use the reader default.
-            stacklevel : int
-                Caller stack level accepted for text-encoding compatibility.
-
-            Returns
-            -------
-            str
-                Explicit encoding when provided; otherwise the simulated ASCII
-                default.
-            """
-            return 'ascii' if encoding is None else encoding
 
         if parser == 'json':
             with pytest.raises(json.JSONDecodeError) as json_error:
@@ -154,7 +137,13 @@ class TestTemplateContracts:
             message = str(regex_error.value)
         before = snapshot_files(tmp_path)
         with (
-            monkeypatch.context() as patcher,
+            patch.object(
+                io,
+                'text_encoding',
+                side_effect=lambda encoding, stacklevel=2: (
+                    'ascii' if encoding is None else encoding
+                ),
+            ),
             patch.object(
                 Path,
                 'read_text',
@@ -162,7 +151,6 @@ class TestTemplateContracts:
                 side_effect=Path.read_text,
             ) as read,
         ):
-            patcher.setattr(io, 'text_encoding', text_encoding)
             assert validate(config, pins_only=pins_only) == (
                 [] if pins_only or message is None else [f'{path}: {message}']
             )
