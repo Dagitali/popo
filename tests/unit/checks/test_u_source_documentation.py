@@ -76,14 +76,13 @@ class TestCallableDocumentation:
     @pytest.mark.parametrize('parameter_docs', (False, True))
     @pytest.mark.parametrize('return_docs', (False, True))
     @pytest.mark.parametrize('raises_docs', (False, True))
-    @pytest.mark.parametrize('language', ('python', 'swift'))
     def test_disabled_parameter_rules_skip_name_comparison(
         self,
         tmp_path: Path,
         parameter_docs: bool,
         return_docs: bool,
         raises_docs: bool,
-        language: str,
+        documentation_case: DocumentationCase,
     ) -> None:
         """
         Compare parameter names only when their rule is enabled.
@@ -98,10 +97,10 @@ class TestCallableDocumentation:
             Whether missing result evidence must produce a finding.
         raises_docs : bool
             Whether missing exception evidence must produce a finding.
-        language : str
-            Native source policy whose defaults supply the remaining settings.
+        documentation_case : DocumentationCase
+            Shared language case selecting the native policy defaults.
         """
-        domain = f'{language}-source'
+        domain = documentation_case.domain
         config = SourceCheckConfig(
             tmp_path,
             domain,
@@ -120,13 +119,15 @@ class TestCallableDocumentation:
             parameter_names=cast(frozenset[str], names),
         )
         facts = DeclarationFacts(7, 'function', '', ('value',), 'Returns', True)
-        expected = []
-        if parameter_docs:
-            expected.append('sample:7: parameter documentation incomplete')
-        if return_docs:
-            expected.append('sample:7: return documentation missing')
-        if raises_docs:
-            expected.append('sample:7: raises documentation missing')
+        expected = [
+            f'sample:7: {message}'
+            for enabled, message in (
+                (parameter_docs, 'parameter documentation incomplete'),
+                (return_docs, 'return documentation missing'),
+                (raises_docs, 'raises documentation missing'),
+            )
+            if enabled
+        ]
         assert contract_findings(facts, config, 'sample', documentation) == expected
         if parameter_docs:
             names.issuperset.assert_called_once_with(('value',))
