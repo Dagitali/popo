@@ -4,12 +4,15 @@
 Test Python-version consistency and explicit runtime declarations.
 """
 
-from dataclasses import replace
+import tomllib
+from copy import replace
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Literal
 from unittest.mock import patch
 
 import pytest
+from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.version import InvalidVersion
 
 from popo.checks import python_policy as policy_checker
@@ -153,17 +156,17 @@ class TestPythonPolicy:
             Replacement contents introducing a policy inconsistency or
             malformed configuration.
         messages : tuple[str, ...] or None
-            Complete ordered policy diagnostics, or None for a native TOML
-            parse failure whose exception wording varies across interpreters.
+            Complete ordered policy diagnostics, or None to compare the full
+            native TOML failure with an independent parser error oracle.
         """
         source = write_file(path, content)
         before = snapshot_files(python_policy.metadata.parent)
         failures = validate(python_policy, running_version='3.13')
         if messages is None:
-            assert len(failures) == 1
-            assert failures[0].startswith(f'{source}: invalid TOML: ')
-        else:
-            assert failures == [f'{source}: {message}' for message in messages]
+            with pytest.raises(tomllib.TOMLDecodeError) as raised:
+                tomllib.loads(content)
+            messages = (f'invalid TOML: {raised.value}',)
+        assert failures == [f'{source}: {message}' for message in messages]
         assert snapshot_files(python_policy.metadata.parent) == before
 
     def test_invalid_runtime_propagates_before_input_reads(
@@ -194,7 +197,7 @@ class TestPythonPolicy:
         python_policy: PythonPolicyConfig,
     ) -> None:
         """
-        Report an invalid configured Python requirement as a diagnostic.
+        Report an invalid Python requirement with complete native details.
 
         Parameters
         ----------
@@ -206,8 +209,9 @@ class TestPythonPolicy:
             replace(python_policy, requires_python='invalid'),
             running_version='3.13',
         )
-        assert len(failures) == 1
-        assert failures[0].startswith("invalid requires-python policy 'invalid': ")
+        with pytest.raises(InvalidSpecifier) as raised:
+            SpecifierSet('invalid')
+        assert failures == [f"invalid requires-python policy 'invalid': {raised.value}"]
         assert snapshot_files(python_policy.metadata.parent) == before
 
     @pytest.mark.parametrize(
@@ -218,7 +222,12 @@ class TestPythonPolicy:
         self,
         python_policy: PythonPolicyConfig,
         tmp_path: Path,
-        field: str,
+        field: Literal[
+            'metadata',
+            'ruff_config',
+            'python_version_file',
+            'workflow_directory',
+        ],
     ) -> None:
         """
         Verify each missing Python-policy input is reported.
@@ -233,17 +242,7 @@ class TestPythonPolicy:
             Configuration path field replaced with a missing input.
         """
         missing = tmp_path / 'missing'
-        match field:
-            case 'metadata':
-                config = replace(python_policy, metadata=missing)
-            case 'ruff_config':
-                config = replace(python_policy, ruff_config=missing)
-            case 'python_version_file':
-                config = replace(python_policy, python_version_file=missing)
-            case 'workflow_directory':
-                config = replace(python_policy, workflow_directory=missing)
-            case _:
-                pytest.fail(f'Unknown Python-policy input field: {field}')
+        config = replace(python_policy, **{field: missing})
         before = snapshot_files(tmp_path)
         expected = [
             f'workflow directory does not exist: {missing}'
