@@ -150,8 +150,9 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   stay within their own pytest directory and must be rejected before reading.
   `checks/test_u_changelog.py` covers calendar boundaries, first-matching-heading semantics and
   version validation before filesystem inspection.  `checks/test_u_hosted_github_adapter.py` uses a
-  fresh mocked process runner to verify complete GET commands, sanitized responses and pagination
-  failures without network access.  Hosted audits separate observations (`checks/test_u_hosted.py`),
+  fresh mocked process runner to verify complete GET commands for responses and launch failures.
+  A shared response matrix covers sanitized parser-depth failures with either pagination mode and
+  retains empty-page semantics without network access.  Hosted audits separate observations (`checks/test_u_hosted.py`),
   evidence parsing and boundaries (`checks/test_u_hosted_evidence.py`), and repository-scoped
   approvals/expiry (`checks/test_u_hosted_exceptions.py`).  Observation and evidence suites share
   the duplicate-checking status helper in `support/hosted.py`.  Observation cases compare complete
