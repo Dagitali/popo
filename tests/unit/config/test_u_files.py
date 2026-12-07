@@ -6,11 +6,19 @@ Reject malformed required-file and header policies before source inspection.
 
 import json
 from pathlib import Path
+from string import Formatter
 
 import pytest
 
 from popo.config import ConfigurationError
-from popo.config.files import load_headers_config, load_required_files_config
+from popo.config.files import (
+    HeaderException,
+    HeaderRule,
+    HeadersConfig,
+    RequiredFilesConfig,
+    load_headers_config,
+    load_required_files_config,
+)
 from tests.support.files import FileWriter, snapshot_files
 from tests.support.policies import PolicyWriter
 
@@ -77,18 +85,27 @@ class TestFilePolicyConfig:
         (
             ({'format': 'unsupported'}, 'unsupported header format'),
             *(
-                ({'prefix': prefix}, 'invalid header prefix template')
+                (
+                    {'prefix': prefix},
+                    'invalid header prefix template: unsupported substitution',
+                )
                 for prefix in (
                     '{unknown}',
                     '{project.name}',
                     '{project!r}',
                     '{project:10}',
-                    '{',
                 )
             ),
-            ({'patterns': ['../outside']}, 'must stay inside the repository'),
+            ({'prefix': '{'}, None),
+            (
+                {'patterns': ['../outside']},
+                'header patterns must stay inside the repository',
+            ),
             ({'patterns': []}, 'header patterns must not be empty'),
-            ({'patterns': [1]}, 'header patterns must be an array'),
+            (
+                {'patterns': [1]},
+                'header patterns must be an array of nonempty strings',
+            ),
             ({'purpose-required': 'false'}, 'purpose-required must be boolean'),
             ({'unknown': True}, 'unknown header rule setting'),
             ({'first-line': True}, 'use one string first-line or first-line-prefix'),
@@ -96,8 +113,14 @@ class TestFilePolicyConfig:
                 {'first-line': 'x', 'first-line-prefix': 'y'},
                 'use one string first-line or first-line-prefix',
             ),
-            ({'required-text': [False]}, 'required-text must be an array'),
-            ({'preamble-prefixes': 'schema'}, 'preamble-prefixes must be an array'),
+            (
+                {'required-text': [False]},
+                'required-text must be an array of nonempty strings',
+            ),
+            (
+                {'preamble-prefixes': 'schema'},
+                'preamble-prefixes must be an array of nonempty strings',
+            ),
         ),
     )
     def test_invalid_header_rules(
@@ -105,7 +128,7 @@ class TestFilePolicyConfig:
         tmp_path: Path,
         write_policy: PolicyWriter,
         overrides: dict[str, object],
-        message: str,
+        message: str | None,
     ) -> None:
         """
         Reject malformed patterns, templates and directive contracts.
@@ -118,8 +141,9 @@ class TestFilePolicyConfig:
             UTF-8 writer creating synthetic policy inputs.
         overrides : dict[str, object]
             Malformed header configuration overriding valid fixture fields.
-        message : str
-            Specific diagnostic for the intended rule-contract violation.
+        message : str or None
+            Complete diagnostic for the intended rule-contract violation, or
+            None to obtain native malformed-template detail independently.
         """
         fields = {
             'patterns': ['*.py'],
@@ -137,8 +161,13 @@ class TestFilePolicyConfig:
             ),
         )
         before = snapshot_files(tmp_path)
-        with pytest.raises(ConfigurationError, match=message):
+        if message is None:
+            with pytest.raises(ValueError) as native:
+                tuple(Formatter().parse('{'))
+            message = f'invalid header prefix template: {native.value}'
+        with pytest.raises(ConfigurationError) as raised:
             load_headers_config(tmp_path)
+        assert str(raised.value) == message
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
@@ -189,14 +218,15 @@ class TestFilePolicyConfig:
             + '\n'.join(f'{key} = {value}' for key, value in fields.items()),
         )
         before = snapshot_files(tmp_path)
-        with pytest.raises(ConfigurationError, match=message):
+        with pytest.raises(ConfigurationError) as raised:
             load_headers_config(tmp_path)
+        assert str(raised.value) == message
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
         'entry,message',
         (
-            ('patterns = ["*.bin"]', 'requires patterns and reason'),
+            ('patterns = ["*.bin"]', 'header exception requires patterns and reason'),
             (
                 'patterns = []\nreason = "Binary"',
                 'exception patterns must not be empty',
@@ -205,10 +235,13 @@ class TestFilePolicyConfig:
                 'patterns = ["../outside"]\nreason = "Binary"',
                 'exception patterns must stay inside the repository',
             ),
-            ('patterns = ["*.bin"]\nreason = "   "', 'reason must not be blank'),
+            (
+                'patterns = ["*.bin"]\nreason = "   "',
+                'header exception reason must not be blank',
+            ),
             (
                 'patterns = ["*.bin"]\nreason = "Binary"\nunknown = true',
-                'requires patterns and reason',
+                'header exception requires patterns and reason',
             ),
         ),
     )
@@ -246,16 +279,20 @@ prefix = "HEADER"
             + entry,
         )
         before = snapshot_files(tmp_path)
-        with pytest.raises(ConfigurationError, match=message):
+        with pytest.raises(ConfigurationError) as raised:
             load_headers_config(tmp_path)
+        assert str(raised.value) == message
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
         'setting,message',
         (
             ('required = []', 'files.required must not be empty'),
-            ('required = "README.md"', 'files.required must be an array'),
-            ('other = []', 'requires only required'),
+            (
+                'required = "README.md"',
+                'files.required must be an array of nonempty strings',
+            ),
+            ('other = []', 'tool.popo.files requires only required'),
             *(
                 (
                     f'required = {json.dumps([path])}',
@@ -272,7 +309,7 @@ prefix = "HEADER"
                 )
             ),
             ('required = ["same", "same"]', 'files.required contains duplicates'),
-            ('required = [1]', 'files.required must be an array'),
+            ('required = [1]', 'files.required must be an array of nonempty strings'),
         ),
     )
     def test_invalid_required_policy(
@@ -300,8 +337,9 @@ prefix = "HEADER"
         """
         write_policy('[tool.popo.files]\n' + setting)
         before = snapshot_files(tmp_path)
-        with pytest.raises(ConfigurationError, match=message):
+        with pytest.raises(ConfigurationError) as raised:
             load_required_files_config(tmp_path)
+        assert str(raised.value) == message
         assert snapshot_files(tmp_path) == before
 
     def test_valid_header_policy(
@@ -335,10 +373,38 @@ reason = "Binary artwork"
 """,
         )
         before = snapshot_files(tmp_path)
-        config = load_headers_config(tmp_path)
-        assert config is not None and config.project == 'Sample'
-        assert config.rules[0].format == 'python'
-        assert config.exceptions[0].reason == 'Binary artwork'
+        assert load_headers_config(tmp_path) == HeadersConfig(
+            root=tmp_path.resolve(),
+            project='Sample',
+            notice='Copyright',
+            rules=(
+                HeaderRule(
+                    patterns=('*.py',),
+                    format='python',
+                    prefix='{module} {project} {notice}',
+                    required_text=(),
+                    first_line='',
+                    first_line_prefix='',
+                    trim_after_first_line=False,
+                    preamble_prefixes=(),
+                    purpose_required=True,
+                ),
+            ),
+            exceptions=(HeaderException(('*.bin',), 'Binary artwork'),),
+            ignored_directories=(
+                '.git',
+                '.venv',
+                '.build',
+                '.swiftpm',
+                '__pycache__',
+                '.pytest_cache',
+                '.mypy_cache',
+                '.ruff_cache',
+                'build',
+                'dist',
+                'node_modules',
+            ),
+        )
         assert snapshot_files(tmp_path) == before
 
     def test_valid_required_policy(
@@ -360,9 +426,10 @@ reason = "Binary artwork"
         """
         write_policy('[tool.popo.files]\nrequired = ["README.md"]')
         before = snapshot_files(tmp_path)
-        config = load_required_files_config(tmp_path)
-        assert config is not None and config.required == ('README.md',)
-        assert config.root == tmp_path.resolve()
+        assert load_required_files_config(tmp_path) == RequiredFilesConfig(
+            tmp_path.resolve(),
+            ('README.md',),
+        )
         assert snapshot_files(tmp_path) == before
 
 
