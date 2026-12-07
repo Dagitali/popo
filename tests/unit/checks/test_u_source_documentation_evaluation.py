@@ -37,6 +37,7 @@ class TestDisabledCallableContracts:
     )
     def test_inapplicable_contracts_skip_markup(
         self,
+        documentation_case: DocumentationCase,
         tmp_path: Path,
         kind: str,
         names: tuple[str, ...] | None,
@@ -45,47 +46,48 @@ class TestDisabledCallableContracts:
         """
         Avoid evidence readers when no callable contract can be checked.
 
+        Keep skip guards independent of Python or Swift policy defaults.
+
         Parameters
         ----------
+        documentation_case : DocumentationCase
+            Native policy domain whose defaults supply remaining settings.
         tmp_path : Path
             Per-test temporary directory supplied by pytest.
         kind : str
-            Native syntax kind or policy variant under test.
+            Shared nominal or callable declaration kind.
         names : tuple[str, ...] | None
-            Names checked against the selected matching rule.
+            Signature names, or None for an unsupported signature.
         enabled : bool
-            Whether the optional rule is enabled.
+            Enable parameter, result and exception rules together.
         """
         interpret = Mock(side_effect=AssertionError('unexpected markup read'))
+        domain = documentation_case.domain
         config = SourceCheckConfig(
             tmp_path,
-            'python-source',
+            domain,
             (),
             (),
-            DOMAINS['python-source']
+            DOMAINS[domain]
             | dict.fromkeys(('parameter-docs', 'return-docs', 'raises-docs'), enabled),
         )
-        assert (
-            callable_findings(
-                DeclarationFacts(1, kind, 'Unparsed documentation.', names),
-                config,
-                'sample',
-                ('function',),
-                interpret,
-            )
-            == []
+        findings = callable_findings(
+            DeclarationFacts(1, kind, 'Unparsed documentation.', names),
+            config,
+            'sample',
+            ('function',),
+            interpret,
         )
+        assert findings == []
         interpret.assert_not_called()
         if names is None:
-            assert (
-                contract_findings(
-                    DeclarationFacts(1, kind, '', None),
-                    config,
-                    'sample',
-                    CallableDocumentation(),
-                )
-                == []
+            findings = contract_findings(
+                DeclarationFacts(1, kind, '', None),
+                config,
+                'sample',
+                CallableDocumentation(),
             )
+            assert findings == []
 
 
 class TestDocumentationDialectMapping:
