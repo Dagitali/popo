@@ -524,6 +524,12 @@ merge arbitrary TOML. Automation array suites parameterize keys directly and ret
 and declaration order for all six settings under both policy sources, including interleaved
 values that would change under sorting.
 
+File-policy configuration cases compare complete owned diagnostics for invalid rules, tables,
+preservation exceptions, and required paths.  Malformed-template syntax details come from an
+independent native formatter oracle.  Successful loads compare complete models with explicit default
+fields, ordered selections, and preservation reasons under both policy sources; fixture bytes remain
+unchanged.
+
 Selection tests (`unit/config/test_u_selection.py`) specify baseline checks independently, compare
 complete plans, and require exact diagnostics; named profiles override even invalid default
 selections.  Authoritative input and standalone precedence cases live separately in
