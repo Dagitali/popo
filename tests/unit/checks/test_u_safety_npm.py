@@ -8,6 +8,7 @@ Exercise manifest/lockfile root drift without installing npm dependencies.
 
 import json
 from pathlib import Path
+from unittest.mock import call, patch
 
 import pytest
 
@@ -38,99 +39,60 @@ class TestNpmPairs:
     """
 
     @pytest.mark.parametrize(
-        'group',
-        NPM_DEPENDENCY_GROUPS,
-    )
-    @pytest.mark.parametrize(
-        ('dependencies', 'message'),
+        ('manifest', 'lockfile', 'messages'),
         (
-            pytest.param([], '{group} must be an object', id='nonobject'),
-            pytest.param({'lib': '^2.0'}, None, id='floating-range'),
-            pytest.param(
-                {'lib': 123},
-                '{group} specifications must be strings',
-                id='numeric',
+            *(
+                pytest.param(
+                    json.dumps({group: dependencies}),
+                    json.dumps(
+                        {'lockfileVersion': 3, 'packages': {'': {group: dependencies}}},
+                    ),
+                    () if message is None else (message.format(group=group),),
+                    id=f'{group}-{label}',
+                )
+                for group in NPM_DEPENDENCY_GROUPS
+                for dependencies, message, label in (
+                    ([], '{group} must be an object', 'nonobject'),
+                    ({'lib': '^2.0'}, None, 'floating-range'),
+                    ({'lib': 123}, '{group} specifications must be strings', 'numeric'),
+                    ({'lib': ''}, '{group} specifications must be strings', 'empty'),
+                    ({'lib': ' '}, '{group} specifications must be strings', 'blank'),
+                )
             ),
             pytest.param(
-                {'lib': ''},
-                '{group} specifications must be strings',
-                id='empty',
+                '{}',
+                '[]',
+                ('npm documents must be objects',),
+                id='nonobject-lockfile',
             ),
+            pytest.param('{}', '{', None, id='invalid-json'),
             pytest.param(
-                {'lib': ' '},
-                '{group} specifications must be strings',
-                id='blank',
-            ),
-        ),
-    )
-    def test_dependency_shapes(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-        group: str,
-        dependencies: object,
-        message: str | None,
-    ) -> None:
-        """
-        Reject non-objects and permit matching non-exact specifications.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        write_file : FileWriter
-            Fixture writing UTF-8 files beneath the temporary consumer root.
-        group : str
-            Runtime, development or optional dependency group under inspection.
-        dependencies : object
-            Dependency declaration shape supplied to the scenario.
-        message : str | None
-            Exact diagnostic template, or None for a matching floating range.
-        """
-        write_file('package.json', json.dumps({group: dependencies}))
-        write_file(
-            'package-lock.json',
-            json.dumps(
-                {
-                    'lockfileVersion': 3,
-                    'packages': {'': {group: dependencies}},
-                },
-            ),
-        )
-        before = snapshot_files(tmp_path)
-        assert validate(
-            SafetyConfig(tmp_path, npm_pairs=(('package.json', 'package-lock.json'),)),
-        ) == (
-            []
-            if message is None
-            else [f'package.json -> package-lock.json: {message.format(group=group)}']
-        )
-        assert snapshot_files(tmp_path) == before
-
-    @pytest.mark.parametrize(
-        ('content', 'messages'),
-        (
-            pytest.param('[]', ('npm documents must be objects',), id='nonobject'),
-            pytest.param(
-                '{',
-                (
-                    'Expecting property name enclosed in double quotes: '
-                    'line 1 column 2 (char 1)',
-                ),
-                id='invalid-json',
-            ),
-            pytest.param(
+                '{}',
                 '{"lockfileVersion":1}',
                 ('only npm lockfile versions 2 and 3 are supported',),
                 id='unsupported-before-missing-root',
             ),
             pytest.param(
+                '{}',
                 '{"lockfileVersion":3}',
                 ('lockfile packages root is required',),
                 id='missing-root',
             ),
             *(
                 pytest.param(
+                    '{}',
+                    content,
+                    ('lockfile packages root is required',),
+                    id=label,
+                )
+                for content, label in (
+                    ('{"lockfileVersion":3,"packages":[]}', 'nonobject-packages'),
+                    ('{"lockfileVersion":3,"packages":{"":[]}}', 'nonobject-root'),
+                )
+            ),
+            *(
+                pytest.param(
+                    '{}',
                     json.dumps({'lockfileVersion': version, 'packages': {'': {}}}),
                     ()
                     if valid
@@ -148,18 +110,22 @@ class TestNpmPairs:
             ),
         ),
     )
-    def test_lockfile_contract(
+    def test_dependency_shapes_and_lockfile_contracts(
         self,
         tmp_path: Path,
         write_file: FileWriter,
-        content: str,
-        messages: tuple[str, ...],
+        manifest: str,
+        lockfile: str,
+        messages: tuple[str, ...] | None,
     ) -> None:
         """
-        Report malformed or unsupported lockfiles without running npm.
+        Validate dependency shapes and lockfile contracts without running npm.
 
-        Reject numeric lookalikes without rejecting either supported format.
-        Retain document, version and packages-root validation precedence.
+        Reject non-objects and malformed specifications even when root metadata
+        matches; permit matching floating ranges without resolving them.
+        Reject numeric version lookalikes while accepting both supported
+        formats. Preserve document/version/packages-root validation precedence,
+        complete diagnostics, ordered reads, and every consumer byte.
 
         Parameters
         ----------
@@ -167,17 +133,39 @@ class TestNpmPairs:
             Per-test temporary directory supplied by pytest.
         write_file : FileWriter
             Fixture writing UTF-8 files beneath the temporary consumer root.
-        content : str
-            Lockfile text with a malformed document, root or version value.
-        messages : tuple[str, ...]
-            Exact ordered diagnostic details, or an empty tuple for success.
+        manifest : str
+            Manifest text with runtime, development, or optional dependencies.
+        lockfile : str
+            Matching dependency declarations or malformed document, root,
+            or version data.
+        messages : tuple[str, ...] or None
+            Exact ordered diagnostic details, an empty tuple for success, or
+            None for a complete JSON error obtained independently from input.
         """
-        write_file('package.json', '{}')
-        write_file('package-lock.json', content)
+        paths = (
+            write_file('package.json', manifest),
+            write_file('package-lock.json', lockfile),
+        )
+        if messages is None:
+            with pytest.raises(json.JSONDecodeError) as error:
+                json.loads(lockfile)
+            messages = (str(error.value),)
         before = snapshot_files(tmp_path)
-        assert validate(
-            SafetyConfig(tmp_path, npm_pairs=(('package.json', 'package-lock.json'),)),
-        ) == [f'package.json -> package-lock.json: {message}' for message in messages]
+        with patch.object(
+            Path,
+            'read_text',
+            autospec=True,
+            side_effect=Path.read_text,
+        ) as read:
+            assert validate(
+                SafetyConfig(
+                    tmp_path,
+                    npm_pairs=(('package.json', 'package-lock.json'),),
+                ),
+            ) == [
+                f'package.json -> package-lock.json: {message}' for message in messages
+            ]
+        assert read.call_args_list == [call(path, 'utf-8') for path in paths]
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
@@ -189,8 +177,17 @@ class TestNpmPairs:
         ('2.0.0', '2.0.0-rc.1', '2.0.0+build.7', '2.0.0-rc.1+build.7'),
     )
     @pytest.mark.parametrize(
-        'root_matches,resolved_matches,problem',
-        ((True, True, ''), (False, True, 'root'), (True, False, 'resolved')),
+        ('root_matches', 'resolved_matches', 'messages'),
+        (
+            (True, True, ()),
+            (False, True, ('root {group} differs',)),
+            (True, False, ('resolved lib differs from {spec}',)),
+            (
+                False,
+                False,
+                ('root {group} differs', 'resolved lib differs from {spec}'),
+            ),
+        ),
     )
     def test_metadata_drift(
         self,
@@ -200,7 +197,7 @@ class TestNpmPairs:
         spec: str,
         root_matches: bool,
         resolved_matches: bool,
-        problem: str,
+        messages: tuple[str, ...],
     ) -> None:
         """
         Detect root and resolved drift across groups and literal pin forms.
@@ -219,8 +216,9 @@ class TestNpmPairs:
             Whether manifest and lockfile root metadata agree.
         resolved_matches : bool
             Whether the resolved npm package matches its exact pin.
-        problem : str
-            Malformed input or expected problem selected by the scenario.
+        messages : tuple[str, ...]
+            Independent complete diagnostic templates in required order,
+            including simultaneous root/resolved drift.
         """
         write_file(
             'source/package.json',
@@ -248,12 +246,9 @@ class TestNpmPairs:
             ),
         )
         label = 'source/package.json -> locked/package-lock.json'
-        expected = {
-            '': [],
-            'root': [f'{label}: root {group} differs'],
-            'resolved': [f'{label}: resolved lib differs from {spec}'],
-        }
-        assert failures == expected[problem]
+        assert failures == [
+            f'{label}: {message.format(group=group, spec=spec)}' for message in messages
+        ]
         assert snapshot_files(tmp_path) == before
 
 
