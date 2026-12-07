@@ -15,6 +15,7 @@ from popo.config import ConfigurationError, guardrails, selection
 from popo.config._common import read_popo
 from popo.config.guardrails import GuardrailsConfig, load_guardrails_config
 from tests.support.files import FileWriter, snapshot_files
+from tests.support.policies import PolicyWriter
 
 # SECTION: TESTS
 
@@ -50,29 +51,30 @@ class TestGuardrailConfiguration:
             profile='guardrails',
         )
 
+    @pytest.mark.parametrize('filename', ('popo.toml', 'pyproject.toml'))
     @pytest.mark.parametrize(
         'settings,message',
         (
             ('', 'guardrails must be a TOML table'),
-            ('guardrails=[]', 'guardrails must be a TOML table'),
-            ('[guardrails]\nunknown=true', 'unknown guardrails setting'),
+            ('[tool.popo]\nguardrails=[]', 'guardrails must be a TOML table'),
+            ('[tool.popo.guardrails]\nunknown=true', 'unknown guardrails setting'),
             (
-                '[guardrails]\ntarget="make check"',
+                '[tool.popo.guardrails]\ntarget="make check"',
                 'guardrails.target must be a literal identifier',
             ),
-            ('[guardrails]\nhook=""', 'hook must be a non-empty string'),
+            ('[tool.popo.guardrails]\nhook=""', 'hook must be a non-empty string'),
             (
-                '[guardrails]\nworkflow="../ci.yml"',
+                '[tool.popo.guardrails]\nworkflow="../ci.yml"',
                 'guardrails.workflow must stay inside the repository',
             ),
             (
-                '[guardrails]\nworkflow="/tmp/ci.yml"',
+                '[tool.popo.guardrails]\nworkflow="/tmp/ci.yml"',
                 'guardrails.workflow must stay inside the repository',
             ),
-            ('[guardrails]\nprofile="missing"', 'unknown profile: missing'),
+            ('[tool.popo.guardrails]\nprofile="missing"', 'unknown profile: missing'),
             *(
                 pytest.param(
-                    f'[guardrails]\n{field}="bad/name"',
+                    f'[tool.popo.guardrails]\n{field}="bad/name"',
                     f'guardrails.{field} must be a literal identifier',
                     id=f'invalid-{field}',
                 )
@@ -84,6 +86,7 @@ class TestGuardrailConfiguration:
         self,
         write_file: FileWriter,
         tmp_path: Path,
+        filename: str,
         settings: str,
         message: str,
     ) -> None:
@@ -96,22 +99,26 @@ class TestGuardrailConfiguration:
             Fixture writing UTF-8 files beneath the temporary consumer root.
         tmp_path : Path
             Per-test temporary directory supplied by pytest.
+        filename : str
+            Standalone or embedded policy source exercised independently.
         settings : str
             Consumer policy text inserted into the scenario.
         message : str
             Expected error message or scenario diagnostic.
         """
-        write_file('popo.toml', settings)
+        PolicyWriter(write_file, filename)(settings)
         before = snapshot_files(tmp_path)
         with pytest.raises(ConfigurationError) as raised:
             load_guardrails_config(tmp_path)
         assert str(raised.value) == message
         assert snapshot_files(tmp_path) == before
 
+    @pytest.mark.parametrize('filename', ('popo.toml', 'pyproject.toml'))
     def test_self_inspecting_profile(
         self,
         write_file: FileWriter,
         tmp_path: Path,
+        filename: str,
     ) -> None:
         """
         The delegated profile may inspect its own inert invocation contract.
@@ -122,15 +129,18 @@ class TestGuardrailConfiguration:
             Fixture writing UTF-8 files beneath the temporary consumer root.
         tmp_path : Path
             Per-test temporary directory supplied by pytest.
+        filename : str
+            Standalone or embedded policy source exercised independently.
         """
-        write_file(
-            'popo.toml',
-            '[profiles.guardrails]\nchecks=["check-guardrail-parity"]\n[guardrails]',
+        PolicyWriter(write_file, filename)(
+            '[tool.popo.profiles.guardrails]\n'
+            'checks=["check-guardrail-parity"]\n[tool.popo.guardrails]',
         )
         before = snapshot_files(tmp_path)
         assert load_guardrails_config(tmp_path).profile == 'guardrails'
         assert snapshot_files(tmp_path) == before
 
+    @pytest.mark.parametrize('filename', ('popo.toml', 'pyproject.toml'))
     @pytest.mark.parametrize('exists', (False, True), ids=('dangling', 'existing'))
     @pytest.mark.parametrize(
         'attribute,relative',
@@ -143,7 +153,7 @@ class TestGuardrailConfiguration:
     def test_symlink_escape(
         self,
         tmp_path: Path,
-        write_file: FileWriter,
+        filename: str,
         symlink: Callable[[Path, Path], None],
         attribute: str,
         relative: str,
@@ -156,8 +166,9 @@ class TestGuardrailConfiguration:
         ----------
         tmp_path : Path
             Isolated parent of consumer paths and outside targets.
-        write_file : FileWriter
-            UTF-8 writer creating only the guardrail parity expectations.
+        filename : str
+            Standalone or embedded policy source. A UTF-8 writer creates only
+            guardrail parity expectations inside the consumer directory.
         symlink : Callable[[Path, Path], None]
             Platform-aware fixture creating a symbolic link or skipping
             support.
@@ -169,9 +180,9 @@ class TestGuardrailConfiguration:
             Whether the outside target exists or the symlink is dangling.
         """
         root = tmp_path / 'consumer'
-        policy = write_file(
-            'consumer/popo.toml',
-            '[profiles.guardrails]\nchecks=["check-docs"]\n[guardrails]',
+        policy = PolicyWriter(FileWriter(root), filename)(
+            '[tool.popo.profiles.guardrails]\n'
+            'checks=["check-docs"]\n[tool.popo.guardrails]',
         )
         target = tmp_path / 'outside'
         if exists:
@@ -218,11 +229,9 @@ class TestGuardrailConfigurationSnapshot:
         write_file : FileWriter
             Shared UTF-8 writer creating the selected consumer policy.
         """
-        prefix = '' if filename == 'popo.toml' else 'tool.popo.'
-        write_file(
-            filename,
-            f'[{prefix}guardrails]\n'
-            f'[{prefix}profiles.guardrails]\nchecks=["check-docs"]',
+        PolicyWriter(write_file, filename)(
+            '[tool.popo.guardrails]\n'
+            '[tool.popo.profiles.guardrails]\nchecks=["check-docs"]',
         )
         original = read_popo(tmp_path)
         original_values = deepcopy(original)
