@@ -464,6 +464,10 @@ configuration suites inherit `meta`; shared fixtures remain available across lay
 may construct or load configuration to exercise a validator; configuration-only validation belongs
 in `config/`.
 
+Checker suites use comma-separated strings for multiple parameter names and tuples for literal outer
+case and ID collections.  Preserve payload types, including mutable lists used as invalid inputs,
+and single-argument unpacking semantics.  Generated tables may use comprehensions.
+
 ## Discovery and Selection
 
 Use `test_u_*.py` for unit modules, `test_i_*.py` for integration modules, `test_e_*.py` for e2e
