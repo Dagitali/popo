@@ -467,7 +467,7 @@ configuration suites inherit `meta`; shared fixtures remain available across lay
 may construct or load configuration to exercise a validator; configuration-only validation belongs
 in `config/`.
 
-Across `tests/unit/`, prefer strings for ordinary pytest parameter-name declarations, using
+Across `tests/`, prefer strings for ordinary pytest parameter-name declarations, using
 comma-separated names for multiple arguments.  Tuples are appropriate when they make long
 declarations easier to read.  This is a readability convention, not a performance optimization.
 Preserve single-argument unpacking semantics: `'value'` treats each case as its value, while
