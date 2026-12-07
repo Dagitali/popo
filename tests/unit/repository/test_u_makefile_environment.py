@@ -20,7 +20,7 @@ class TestMakeEnvironment:
     """Verify interpreter selection and non-destructive environment setup."""
 
     @pytest.mark.parametrize(
-        ('interpreter', 'overrides', 'expected'),
+        'interpreter,overrides,expected',
         [
             (None, (), 'python3'),
             ('.venv/bin/python', (), '".venv/bin/python"'),
@@ -85,7 +85,7 @@ class TestMakeEnvironment:
         assert snapshot_files(make.checkout) == before
 
     @pytest.mark.parametrize(
-        ('os_name', 'interpreter'),
+        'os_name,interpreter',
         (('fixture-posix', 'bin/python'), ('Windows_NT', 'Scripts/python.exe')),
     )
     @pytest.mark.parametrize(

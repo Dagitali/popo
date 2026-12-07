@@ -136,7 +136,7 @@ class TestWorkflowGuards:
     """
 
     @pytest.mark.parametrize(
-        ('rules', 'head', 'repository', 'event', 'success'),
+        'rules,head,repository,event,success',
         [
             ({}, 'topic/change', 'fork/project', 'pull_request', True),
             (
@@ -269,7 +269,7 @@ class TestWorkflowGuards:
             assert result.stderr
 
     @pytest.mark.parametrize(
-        ('case', 'event', 'head', 'success'),
+        'case,event,head,success',
         [
             ('valid', 'pull_request', 'release/1.2.3', True),
             ('valid', 'pull_request', 'release/prepare-1.2.3', True),

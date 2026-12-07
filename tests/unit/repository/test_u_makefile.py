@@ -26,7 +26,7 @@ class TestMakefile:
     """
 
     @pytest.mark.parametrize(
-        ('alias', 'target'),
+        'alias,target',
         [
             ('fmt', 'format'),
             ('check-pre-push', 'check'),
@@ -189,7 +189,7 @@ class TestMakefile:
         assert 'pip install' not in result.stdout
 
     @pytest.mark.parametrize(
-        ('target', 'prefix'),
+        'target,prefix',
         [('test-distribution', 'DISTRIBUTION'), ('test-installation', 'INSTALLATION')],
     )
     def test_distribution_paths_and_arguments_are_overridable(
@@ -294,7 +294,7 @@ class TestMakefile:
         assert result.stdout.splitlines() == ['build-tool', 'validate-tool']
 
     @pytest.mark.parametrize(
-        ('target', 'command'),
+        'target,command',
         [
             ('docs-markdown', 'check-docs'),
             ('github-actions-pins', 'check-github-actions-pins'),
@@ -330,7 +330,7 @@ class TestMakefile:
         assert result.returncode != 0
 
     @pytest.mark.parametrize(
-        ('target', 'command'),
+        'target,command',
         [
             ('python-policy', 'check-python-policy'),
             ('dependency-policy', 'check-dependency-boundaries'),
