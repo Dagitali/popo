@@ -7,7 +7,7 @@ Share input-name contracts with workflows while retaining native type rules.
 """
 
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import call, patch
 
 import pytest
 
@@ -23,6 +23,7 @@ from tests.support.files import FileWriter, snapshot_files
 class TestActionContracts:
     """Validate action metadata, composite steps, and directory targets."""
 
+    @pytest.mark.parametrize('extension', ('yml', 'yaml'))
     @pytest.mark.parametrize(
         ('source', 'message'),
         [
@@ -39,17 +40,41 @@ class TestActionContracts:
                 'runs: {using: composite, steps: [false]}',
                 'step must be a mapping',
             ),
+            *(
+                (
+                    'name: Test\ndescription: Test\nruns:\n'
+                    f'  using: composite\n  steps: [{step}]',
+                    message,
+                )
+                for step, message in [
+                    ('{run: echo ok, shell: bash}', None),
+                    ('{run: echo ok}', 'composite run step needs shell'),
+                    ('{run: echo ok, shell: ""}', 'composite run step needs shell'),
+                    ('{run: echo ok, shell: false}', 'composite run step needs shell'),
+                    (
+                        '{run: echo ok, uses: ./local, shell: bash}',
+                        'composite step needs exactly one of run/uses',
+                    ),
+                    ('{name: missing}', 'composite step needs exactly one of run/uses'),
+                    ('false', 'step must be a mapping'),
+                ]
+            ),
         ],
     )
-    def test_action_metadata(
+    def test_action_and_composite_contracts(
         self,
         tmp_path: Path,
         write_file: FileWriter,
         source: str,
         message: str | None,
+        extension: str,
     ) -> None:
         """
-        Validate action metadata while leaving other runtimes out of scope.
+        Validate action metadata and composite steps under either YAML suffix.
+
+        Leave other runtimes out of scope. Composite candidates must satisfy
+        step structure and shell requirements. Read each action once and
+        preserve the complete consumer fixture for successes and failures.
 
         Parameters
         ----------
@@ -58,72 +83,24 @@ class TestActionContracts:
         write_file : FileWriter
             UTF-8 fixture writer.
         source : str
-            Action document selected for structural validation.
+            Metadata or composite-step document for structural validation.
         message : str or None
-            Complete diagnostic, or None for a valid runtime.
+            Complete diagnostic, or None for a valid runtime or composite step.
+        extension : str
+            Supported action metadata suffix, yml or yaml.
         """
-        target = write_file('actions/test/action.yml', source)
+        target = write_file(f'actions/test/action.{extension}', source)
         config = AutomationConfig(
             tmp_path,
             workflow_globs=(),
-            action_globs=('actions/*/action.yml',),
+            action_globs=(f'actions/*/action.{extension}',),
         )
         before = snapshot_files(tmp_path)
-        assert validate(config) == ([] if message is None else [f'{target}: {message}'])
-        assert snapshot_files(tmp_path) == before
-
-    @pytest.mark.parametrize(
-        'step,message',
-        [
-            ('{run: echo ok, shell: bash}', None),
-            ('{run: echo ok}', 'composite run step needs shell'),
-            ('{run: echo ok, shell: ""}', 'composite run step needs shell'),
-            ('{run: echo ok, shell: false}', 'composite run step needs shell'),
-            (
-                '{run: echo ok, uses: ./local, shell: bash}',
-                'composite step needs exactly one of run/uses',
-            ),
-            ('{name: missing}', 'composite step needs exactly one of run/uses'),
-            ('false', 'step must be a mapping'),
-        ],
-    )
-    def test_composite_structure(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-        step: str,
-        message: str | None,
-    ) -> None:
-        """
-        Verify composite structure.
-
-        Verify composite step structure and shell requirements for each
-        candidate.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Temporary directory for isolated test inputs.
-        write_file : FileWriter
-            UTF-8 writer creating parent directories in ``tmp_path``.
-        step : str
-            YAML composite step inserted into an otherwise valid action
-            document.
-        message : str or None
-            Complete structural diagnostic, or None for an accepted step.
-        """
-        target = write_file(
-            'actions/test/action.yaml',
-            f'name: Test\ndescription: Test\nruns:\n'
-            f'  using: composite\n  steps: [{step}]',
-        )
-        config = AutomationConfig(
-            tmp_path,
-            workflow_globs=(),
-            action_globs=('actions/*/action.yaml',),
-        )
-        before = snapshot_files(tmp_path)
-        assert validate(config) == ([] if message is None else [f'{target}: {message}'])
+        with patch.object(automation, 'read_mapping', wraps=read_mapping) as read:
+            assert validate(config) == (
+                [] if message is None else [f'{target}: {message}']
+            )
+        read.assert_called_once_with(target)
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
@@ -228,12 +205,15 @@ class TestSharedTargetSnapshots:
         self,
         tmp_path: Path,
         write_file: FileWriter,
-        monkeypatch: pytest.MonkeyPatch,
         workflow: bool,
         invalid_input: bool,
     ) -> None:
         """
         Read each successful document once and retain per-caller checks.
+
+        Use a fresh read spy for each validation run. Editing the shared target
+        must refresh its contract and retain independent caller diagnostics;
+        both runs preserve every consumer byte.
 
         Parameters
         ----------
@@ -241,12 +221,10 @@ class TestSharedTargetSnapshots:
             Per-test temporary directory supplied by pytest.
         write_file : FileWriter
             Fixture writing UTF-8 files beneath the temporary consumer root.
-        monkeypatch : pytest.MonkeyPatch
-            Pytest fixture restoring patched attributes and environment values.
         workflow : bool
-            Workflow document or workflow-specific scenario selection.
+            Whether callers use a reusable workflow instead of a local action.
         invalid_input : bool
-            Whether the selected source is malformed.
+            Whether each caller supplies an undeclared input name.
         """
         target_name = 'shared.yml' if workflow else 'action.yml'
         inputs = 'inputs: {flag: {type: string}}'
@@ -271,24 +249,26 @@ class TestSharedTargetSnapshots:
             workflow_globs=paths,
             action_globs=() if workflow else (target_name,),
         )
-        read = Mock(wraps=read_mapping)
-        monkeypatch.setattr(automation, 'read_mapping', read)
-        before = snapshot_files(tmp_path)
-        assert validate(config) == (
-            [f"{path}: unknown inputs: ['unknown']" for path in callers]
-            if invalid_input
-            else []
-        )
-        assert read.call_count == 3
-        assert {call.args[0] for call in read.call_args_list} == {*callers, target}
-        assert snapshot_files(tmp_path) == before
-        target.write_text(target_text.replace(inputs, 'inputs: []'), encoding='utf-8')
-        before = snapshot_files(tmp_path)
-        assert validate(config) == [
-            f'{path}: inputs must be a mapping' for path in callers
-        ]
-        assert read.call_count == 6
-        assert snapshot_files(tmp_path) == before
+        for content, expected in (
+            (
+                target_text,
+                [f"{path}: unknown inputs: ['unknown']" for path in callers]
+                if invalid_input
+                else [],
+            ),
+            (
+                target_text.replace(inputs, 'inputs: []'),
+                [f'{path}: inputs must be a mapping' for path in callers],
+            ),
+        ):
+            target.write_text(content, encoding='utf-8')
+            before = snapshot_files(tmp_path)
+            with patch.object(automation, 'read_mapping', wraps=read_mapping) as read:
+                assert validate(config) == expected
+            assert sorted(read.call_args_list, key=lambda item: item.args[0]) == [
+                call(path) for path in sorted((*callers, target))
+            ]
+            assert snapshot_files(tmp_path) == before
 
 
 # !SECTION
