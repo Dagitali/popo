@@ -8,6 +8,7 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 from typing import Literal, NamedTuple
+from unittest.mock import patch
 
 import pytest
 
@@ -121,7 +122,7 @@ class TestReleaseInputs:
         assert snapshot_files(release_consumer) == before
 
     @pytest.mark.parametrize(
-        'contents,reason_kind',
+        ('contents', 'reason_kind'),
         (
             pytest.param('{', 'invalid', id='malformed-json'),
             pytest.param('{"key":1,"key":2}', 'duplicate', id='duplicate-key'),
@@ -130,17 +131,32 @@ class TestReleaseInputs:
             pytest.param('null', 'shape', id='null'),
             pytest.param('true', 'shape', id='boolean'),
             pytest.param('1', 'shape', id='integer'),
+            pytest.param('1.0', 'shape', id='float'),
+            pytest.param(b'private-value\xff', 'invalid', id='undecodable'),
+            pytest.param(b'\xef\xbb\xbf{}', 'invalid', id='utf8-bom'),
+            pytest.param(
+                '{"private":{"key":1,"key":2}}',
+                'duplicate',
+                id='nested-duplicate-key',
+            ),
+            pytest.param(float('nan'), 'invalid', id='nan'),
+            pytest.param(float('inf'), 'invalid', id='positive-infinity'),
+            pytest.param(float('-inf'), 'invalid', id='negative-infinity'),
         ),
     )
-    def test_malformed_inputs_are_redacted(
+    def test_invalid_inputs_are_read_once_and_redacted(
         self,
         release_consumer: Path,
         release_input: ReleaseInput,
-        contents: str,
-        reason_kind: str,
+        contents: str | bytes | float,
+        reason_kind: Literal['invalid', 'duplicate', 'shape'],
     ) -> None:
         """
-        Never expose raw malformed payloads through validation findings.
+        Reject malformed inputs and nonstandard constants without disclosure.
+
+        Never expose raw malformed payloads through validation findings. Reject
+        non-finite JSON constants even in unused metadata fields. Inspect the
+        selected report exactly once and preserve every consumer fixture byte.
 
         Parameters
         ----------
@@ -150,16 +166,20 @@ class TestReleaseInputs:
         release_input : ReleaseInput
             Named policy domain, input filename, validator, and independent
             diagnostic expectations.
-        contents : str
-            Raw replacement input exercising parsing, duplicate-key, or shape
-            boundaries.
-        reason_kind : str
+        contents : str, bytes or float
+            Raw JSON/undecodable bytes, or a non-finite constant inserted into
+            otherwise unused metadata of an accepted report.
+        reason_kind : {'invalid', 'duplicate', 'shape'}
             Independent expected error category, without inspecting the
             payload.
         """
-        (release_consumer / release_input.filename).write_text(
-            contents,
-            encoding='utf-8',
+        source = release_consumer / release_input.filename
+        if isinstance(contents, float):
+            record = json.loads(source.read_text(encoding='utf-8'))
+            record['unused'] = contents
+            contents = json.dumps(record)
+        source.write_bytes(
+            contents.encode('utf-8') if isinstance(contents, str) else contents,
         )
         config = load_release_config(release_consumer, release_input.domain)
         before = snapshot_files(release_consumer)
@@ -168,46 +188,11 @@ class TestReleaseInputs:
             'duplicate': 'duplicate JSON key',
             'shape': release_input.shape_reason,
         }[reason_kind]
-        assert release_input.validate(config) == [f'{release_input.domain}: {reason}']
-        assert snapshot_files(release_consumer) == before
-
-    @pytest.mark.parametrize(
-        'value',
-        (
-            pytest.param(float('nan'), id='nan'),
-            pytest.param(float('inf'), id='positive-infinity'),
-            pytest.param(float('-inf'), id='negative-infinity'),
-        ),
-    )
-    def test_nonfinite_reports_fail(
-        self,
-        release_consumer: Path,
-        release_input: ReleaseInput,
-        value: float,
-    ) -> None:
-        """
-        Reject nonstandard JSON constants even in unused metadata fields.
-
-        Parameters
-        ----------
-        release_consumer : pathlib.Path
-            Committed synthetic source tree with explicit evidence policy and
-            independent JSON reports.
-        release_input : ReleaseInput
-            Named policy domain, input filename, validator, and independent
-            diagnostic expectations.
-        value : float
-            Nonstandard JSON constant placed in otherwise unused metadata.
-        """
-        source = release_consumer / release_input.filename
-        record = json.loads(source.read_text(encoding='utf-8'))
-        record['unused'] = value
-        source.write_text(json.dumps(record), encoding='utf-8')
-        config = load_release_config(release_consumer, release_input.domain)
-        before = snapshot_files(release_consumer)
-        assert release_input.validate(config) == [
-            f'{release_input.domain}: {release_input.invalid_reason}',
-        ]
+        with patch.object(Path, 'open', autospec=True, side_effect=Path.open) as opened:
+            assert release_input.validate(config) == [
+                f'{release_input.domain}: {reason}',
+            ]
+        opened.assert_called_once_with(source, 'rb')
         assert snapshot_files(release_consumer) == before
 
     def test_required_discovery_cannot_silently_skip(
