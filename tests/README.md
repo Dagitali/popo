@@ -273,12 +273,14 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   (`checks/test_u_python_policy_workflows.py`).  Explicit and fallback runtime cases share one
   parameterized suite: conflicting simulated interpreters prove override precedence, while absent
   and empty overrides use the same boundary cases without changing process-wide version data.
-  Shared package/Ruff metadata is read once per run, refreshed after edits, and checked without
-  changing consumer bytes.  Legacy declaration cases share one parameterized test with explicit
-  outcomes for literals, comments, environment/matrix expressions, unresolved inputs, and bare
-  unsupported versions.  Observation tests compare complete provenance records.  Input-boundary
-  cases preserve legacy read/decode exceptions while requiring scoped readers to return sanitized
-  findings; neither reader rewrites existing files or creates missing workflows.
+  Shared package/Ruff metadata uses fresh per-run read spies across valid, malformed, and missing
+  inputs under both workflow parsers.  Exact read order and complete TOML diagnostics survive edits
+  and repairs without changing consumer bytes; independent workflow findings retain parser
+  semantics.  Legacy declaration cases share one parameterized test with explicit outcomes for
+  literals, comments, environment/matrix expressions, unresolved inputs, and bare unsupported
+  versions.  Observation tests compare complete provenance records.  Input-boundary cases preserve
+  legacy read/decode exceptions while requiring scoped readers to return sanitized findings; neither
+  reader rewrites existing files or creates missing workflows.
 - Release contract tests separate configuration policy (`config/test_u_release_contracts.py`) from
   source fingerprinting (`checks/test_u_release_evidence_fingerprint.py`), shared input rejection
   (`checks/test_u_release_evidence_inputs.py`), evidence records and readiness
