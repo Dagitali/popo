@@ -127,12 +127,14 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   Their shared acceptance/rejection matrix preserves multiline receiver annotations and covers
   synchronous/asynchronous Python 3.13 generic defaults without execution.  Swift callable cases
   share setup for rejected contracts and accepted Void/Never results, compare complete diagnostics,
-  preserve fixture bytes, and cover asynchronous result requirements.  Native-parameter tests retain
-  all node identities and AST locations without mutation; `checks/test_u_python_signatures.py`
-  checks native receiver/argument groups without AST mutation; `checks/test_u_source_validation.py`
-  shares the typed language fixture for ordered findings and deferred failures while preserving the
-  independent `source.py`/`source.swift` caller labels; `checks/test_u_source_validation_parity.py`
-  covers shared limits, guide checks, option names, diagnostics, and evaluation order;
+  preserve fixture bytes, and cover asynchronous result requirements.  Swift overview/declaration/
+  spacing cases compare complete ordered findings; guide repair stages preserve source bytes and
+  require exact relative source entries.  Native-parameter tests retain all node identities and AST
+  locations without mutation; `checks/test_u_python_signatures.py` checks native receiver/argument
+  groups without AST mutation; `checks/test_u_source_validation.py` shares the typed language
+  fixture for ordered findings and deferred failures while preserving the independent
+  `source.py`/`source.swift` caller labels; `checks/test_u_source_validation_parity.py` covers
+  shared limits, guide checks, option names, diagnostics, and evaluation order;
   `checks/test_u_source_declarations_collectors.py` isolates native collector conventions and syntax
   differences; `checks/test_u_source_declarations.py` covers callable requirements and physical
   parameter spans.  Span cases retain their expected layout decisions when declarations and
@@ -666,10 +668,10 @@ cases require exactly one source open and no target/anchor reads, including inde
 dots and separators.  Containment cases share independent link/image/reference templates and create
 only the selected symlink.  Explicit external Markdown destinations remain unopened when the source
 set is fixed, with consumer bytes and link identity preserved.  Separate discovery cases retain
-lexical source-symlink reads and propagate invalid UTF-8 errors, preserving the documented
-distinction between source selection and link-target confinement.  Reference/image cases live in
-`checks/test_u_docs_references.py`, where wrapped, titled and spaced destinations cross unused
-standalone definitions with explicit full link/image references.  Accepted and rejected
+exactly one lexical source-symlink read and propagate invalid UTF-8 errors, preserving the
+documented distinction between source selection and link-target confinement.  Reference/image cases
+live in `checks/test_u_docs_references.py`, where wrapped, titled and spaced destinations cross
+unused standalone definitions with explicit full link/image references.  Accepted and rejected
 reference/image syntax shares target setup, including full and collapsed image references with
 normalized or undefined labels.  Symlink cases require exactly one source-document open and verify
 unread existing and dangling external targets.  Fence/comment/anchor syntax lives in
