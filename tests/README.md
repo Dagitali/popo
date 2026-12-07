@@ -379,14 +379,16 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   malformed/missing inputs and diagnostic ordering (`checks/test_u_dependencies_inputs.py`).
   Comparison modes and trailing comments share one parameterized harness.  Exact-name comparisons
   cross spelling variants with matching declarations and version, extras, marker, and URL-hash
-  drift.  Tests assert complete Popo-owned diagnostics and source paths while allowing upstream
-  parser detail wording; rejected and undecodable inputs retain their bytes, and comparison cases
-  use descriptive IDs.  Shared `DependencyWriter` instances write raw metadata and requirements
-  without loading, parsing, or resolving declarations.  Exact read-call assertions preserve metadata
-  validation order: malformed TOML, project tables, and dependency arrays stop before reading an
-  undecodable requirements file; requirement-level errors still collect ordered diagnostics from
-  both files.  Missing-input cases prohibit reads of an existing partner.  UTF-8 URL cases retain
-  non-BMP characters instead of emitting invalid TOML surrogate escapes.
+  drift.  Tests assert complete Popo-owned diagnostics, source paths, and native parser details
+  supplied independently by `tomllib` and `packaging`.  Native wording may vary with the interpreter
+  or dependency version; truncated or altered details still fail.  Rejected and undecodable inputs
+  retain their bytes, and comparison cases use descriptive IDs.  Shared `DependencyWriter` instances
+  write raw metadata and requirements without loading, parsing, or resolving declarations.  Exact
+  read-call assertions preserve metadata validation order: malformed TOML, project tables, and
+  dependency arrays stop before reading an undecodable requirements file; requirement-level errors
+  still collect ordered diagnostics from both files.  Missing-input cases prohibit reads of an
+  existing partner.  UTF-8 URL cases retain non-BMP characters instead of emitting invalid TOML
+  surrogate escapes.
 - Simulator tests separate runtime/device selection (`test_u_simulators.py`) from JSON and inventory
   rejection (`test_u_simulators_inputs.py`).  Profile loading and standalone precedence live in
   `config/test_u_apple_simulators.py`: both policy sources compare complete models, retain literal
