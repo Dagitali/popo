@@ -6,6 +6,7 @@ Verify sanitized GitHub CLI GET responses without network access.
 
 import subprocess
 from collections.abc import Callable
+from contextlib import nullcontext
 from unittest.mock import Mock, patch
 
 import pytest
@@ -46,9 +47,24 @@ def runner_fixture(
 class TestGitHubReadAdapter:
     """Verify sanitized GitHub CLI GET responses without network access."""
 
+    #: Fixed expected argv, independent of production command construction.
+    GITHUB_GET_COMMAND = (
+        'gh',
+        'api',
+        '--hostname',
+        'github.com',
+        '--method',
+        'GET',
+        '-H',
+        'Accept: application/vnd.github+json',
+        '-H',
+        'X-GitHub-Api-Version: 2026-03-10',
+        'repos/example/library',
+    )
+
     @pytest.mark.parametrize(
         ('stdout', 'returncode', 'stderr', 'paginate', 'expected'),
-        [
+        (
             ('{}', 0, '', False, Response(data={})),
             (
                 '[[{"name":"first"}],[{"name":"last"}]]',
@@ -59,7 +75,13 @@ class TestGitHubReadAdapter:
             ),
             ('[]', 0, '', True, Response(data=[])),
             ('{}', 0, '', True, Response(error='unexpected paginated response')),
-            ('[[1],{}]', 0, '', True, Response(error='unexpected paginated response')),
+            (
+                '[[1],{}]',
+                0,
+                '',
+                True,
+                Response(error='unexpected paginated response'),
+            ),
             ('null', 0, '', False, Response()),
             ('not json', 0, '', False, Response(error='invalid JSON response')),
             (
@@ -94,12 +116,36 @@ class TestGitHubReadAdapter:
                 True,
                 Response(error='GitHub GET failed (HTTP 404)', status=404),
             ),
-        ],
+            pytest.param('[[],[]]', 0, '', True, Response(data=[]), id='empty-pages'),
+            pytest.param(
+                '[[],[{"name":"last"}]]',
+                0,
+                '',
+                True,
+                Response(data=[{'name': 'last'}]),
+                id='empty-first-page',
+            ),
+            *(
+                pytest.param(
+                    RecursionError('sensitive-value'),
+                    returncode,
+                    'sensitive-value (HTTP 503)',
+                    paginate,
+                    expected,
+                    id=f'parser-depth-{returncode}-{paginate}',
+                )
+                for returncode, expected in (
+                    (0, Response(error='invalid JSON response')),
+                    (1, Response(error='GitHub GET failed (HTTP 503)', status=503)),
+                )
+                for paginate in (False, True)
+            ),
+        ),
     )
     def test_adapter(
         self,
         runner: Mock,
-        stdout: str,
+        stdout: str | RecursionError,
         returncode: int,
         stderr: str,
         paginate: bool,
@@ -108,12 +154,17 @@ class TestGitHubReadAdapter:
         """
         Preserve GET boundaries and sanitize parsed or failed responses.
 
+        Restore the patched JSON reader before checking parser-depth failures
+        so injected errors cannot affect later assertions or other tests.
+        Exercise successful and failed HTTP paths with or without pagination.
+
         Parameters
         ----------
         runner : unittest.mock.Mock
             Fresh process runner preventing real subprocess execution.
-        stdout : str
-            Standard output supplied by the simulated process.
+        stdout : str or RecursionError
+            Process output, or a fresh injected JSON parser-depth failure.
+            Exception text supplies the simulated process output in that case.
         returncode : int
             Exit status returned by the simulated process.
         stderr : str
@@ -126,29 +177,27 @@ class TestGitHubReadAdapter:
         runner.return_value = subprocess.CompletedProcess(
             [],
             returncode,
-            stdout,
+            str(stdout),
             stderr,
         )
-        result = _github_get('repos/example/library', paginate)
+        with (
+            patch(
+                'popo.checks.hosted.json.loads',
+                side_effect=stdout,
+            )
+            if isinstance(stdout, RecursionError)
+            else nullcontext()
+        ) as parse:
+            result = _github_get('repos/example/library', paginate)
+        if parse is not None:
+            parse.assert_called_once_with(str(stdout))
         assert result == expected
         assert 'sensitive-value' not in result.error
-        command = [
-            'gh',
-            'api',
-            '--hostname',
-            'github.com',
-            '--method',
-            'GET',
-            '-H',
-            'Accept: application/vnd.github+json',
-            '-H',
-            'X-GitHub-Api-Version: 2026-03-10',
-            'repos/example/library',
-        ]
-        if paginate:
-            command.extend(['--paginate', '--slurp'])
         runner.assert_called_once_with(
-            command,
+            [
+                *self.GITHUB_GET_COMMAND,
+                *(['--paginate', '--slurp'] if paginate else []),
+            ],
             capture_output=True,
             text=True,
             timeout=60,
@@ -196,48 +245,15 @@ class TestGitHubReadAdapter:
         assert _github_get('repos/example/library', paginate) == Response(
             error='GitHub CLI unavailable, timed out, or undecodable',
         )
-        runner.assert_called_once()
-
-    @pytest.mark.parametrize('returncode', (0, 1))
-    def test_parser_depth_failure_remains_sanitized(
-        self,
-        returncode: int,
-        runner: Mock,
-    ) -> None:
-        """
-        Handle parser-depth failures on successful and failed HTTP paths.
-
-        Parameters
-        ----------
-        returncode : int
-            Exit status returned by the simulated process.
-        runner : unittest.mock.Mock
-            Fresh process runner preventing real subprocess execution.
-
-        Notes
-        -----
-        Restore the patched JSON reader before checking diagnostics so the
-        injected failure cannot affect later assertions or other tests.
-        """
-        runner.return_value = subprocess.CompletedProcess(
-            [],
-            returncode,
-            'sensitive-value',
-            'sensitive-value (HTTP 503)',
+        runner.assert_called_once_with(
+            [
+                *self.GITHUB_GET_COMMAND,
+                *(['--paginate', '--slurp'] if paginate else []),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=60,
         )
-        with patch(
-            'popo.checks.hosted.json.loads',
-            side_effect=RecursionError('sensitive-value'),
-        ) as parse:
-            result = _github_get('repos/example/library')
-        parse.assert_called_once_with('sensitive-value')
-        assert result.data is None
-        assert result.error == (
-            'GitHub GET failed (HTTP 503)' if returncode else 'invalid JSON response'
-        )
-        assert result.status == (503 if returncode else None)
-        assert 'sensitive-value' not in result.error
-        runner.assert_called_once()
 
 
 # !SECTION
