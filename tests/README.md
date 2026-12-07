@@ -652,12 +652,14 @@ Its case IDs stay independent of raw workflow text, and complete native YAML err
 separate safe parse.  Exception cases cross both privileged triggers, inclusive/future/expired
 reviews, trigger removal, and direct head checkout: approvals never authorize privileged checkout,
 and combined findings retain their order.  Escaping workflow targets remain unopened whether their
-bytes are readable or undecodable.  npm matrices share one immutable dependency-group list and
-require complete drift diagnostics.  Safety traversal cases reuse the scoped `DiscoveryFault` and
-cover empty and interrupted glob results with independent, same-named workflows.  Failed-pattern
-partial inventories are discarded; later workflows and npm pairs retain their ordered findings.
-Byte snapshots cover all workflow, manifest, and lockfile fixtures, including recursive and shared
-aliases.
+bytes are readable or undecodable.  npm shape/lockfile cases share one harness with exact ordered
+reads and independent native JSON error details.  Drift cases use explicit ordered diagnostics,
+including simultaneous root/resolved mismatches.  npm matrices share one immutable dependency-group
+list and require complete drift diagnostics.  Safety traversal cases reuse the scoped
+`DiscoveryFault` and cover empty and interrupted glob results with independent, same-named
+workflows.  Failed-pattern partial inventories are discarded; later workflows and npm pairs retain
+their ordered findings.  Byte snapshots cover all workflow, manifest, and lockfile fixtures,
+including recursive and shared aliases.
 
 Shared YAML traversal tests cover deep parsed containers, depth-first order, caller-supplied visited
 sets, and repeated aliases.  Checker tests separately verify cyclic YAML input, retained policy
