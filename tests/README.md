@@ -111,9 +111,10 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   Git tool.  Python and Swift source suites use `checks/test_u_python_source.py` and
   `checks/test_u_swift_source.py`; Python callable-documentation and definition-time scope cases
   live in `checks/test_u_python_declarations.py`.  Required-file cases verify ordered inspection
-  after failures, exact diagnostics, and unchanged bytes.  Internal file links pass without decoding
-  their targets; directory, dangling, and escaping links retain their distinct outcomes and stay
-  within their owning pytest fixture directories.  Python rule tests assert complete relative
+  after failures, exact diagnostics, and unchanged bytes.  Required-file links share one
+  internal/external target-kind matrix and prohibit text/binary opens.  Internal file links pass
+  without decoding their targets; directory, dangling, and escaping links retain distinct outcomes
+  and stay within their owning pytest fixture directories.  Python rule tests assert complete relative
   diagnostics, and native-parameter tests retain all node identities and AST locations without
   mutation; `checks/test_u_python_signatures.py` checks native receiver/argument groups without AST
   mutation; `checks/test_u_source_validation_parity.py` covers shared limits, guide checks, option
