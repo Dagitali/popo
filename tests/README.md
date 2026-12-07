@@ -202,9 +202,12 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   `config/test_u_project.py`, dependency-layout priority and derived Python defaults in
   `config/test_u_project_discovery.py`, shared calendar parsing in `config/test_u_common.py`, and
   domain-specific modules for automation, files, guardrails, hosted audits, safety, and selection.
-  Project cases isolate domain failures through independently parameterized loaders, compare
-  complete project and automation models, and preserve consumer bytes.  Override and
-  domain-isolation cases cover both standalone and embedded policy sources using `PolicyWriter`;
+  Release-contract rejection cases cover standalone and embedded policy with complete diagnostics;
+  standalone precedence remains an independent check against valid embedded policy.  Non-finite
+  artifact literals reach JSON compatibility validation, while unknown evidence fields fail schema
+  validation first.  Project cases isolate domain failures through independently parameterized
+  loaders, compare complete project and automation models, and preserve consumer bytes.  Override
+  and domain-isolation cases cover both standalone and embedded policy sources using `PolicyWriter`;
   shared TOML parser diagnostics retain runtime flexibility.  A config-scoped
   `expected_project_config` fixture supplies fresh independent project defaults to loader and
   discovery suites.  Discovery cases compare complete models and distinguish malformed or missing
@@ -464,9 +467,9 @@ configuration suites inherit `meta`; shared fixtures remain available across lay
 may construct or load configuration to exercise a validator; configuration-only validation belongs
 in `config/`.
 
-Checker suites use comma-separated strings for multiple parameter names and tuples for literal outer
-case and ID collections.  Preserve payload types, including mutable lists used as invalid inputs,
-and single-argument unpacking semantics.  Generated tables may use comprehensions.
+Checker and configuration suites use comma-separated strings for multiple parameter names and tuples
+for literal outer case and ID collections.  Preserve payload types, including mutable lists used as
+invalid inputs, and single-argument unpacking semantics.  Generated tables may use comprehensions.
 
 ## Discovery and Selection
 
