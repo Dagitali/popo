@@ -9,13 +9,13 @@ from unittest.mock import Mock, call
 
 import pytest
 
-from popo.checks import _python_declarations, _source_validation, _swift_declarations
+from popo.checks import _source_validation
 from popo.config.source_checks import SourceCheckConfig
+from tests.support.source_checks import SourceCase
 
 # SECTION: TESTS
 
 
-@pytest.mark.parametrize('language', ('python', 'swift'))
 class TestParsedSourceFindings:
     """Preserve limit, documentation and convention evaluation contracts."""
 
@@ -24,7 +24,7 @@ class TestParsedSourceFindings:
         self,
         tmp_path: Path,
         single_pass: bool,
-        language: str,
+        source_case: SourceCase,
     ) -> None:
         """
         Collect list or iterator findings after physical source limits.
@@ -35,15 +35,18 @@ class TestParsedSourceFindings:
             Lexical consumer root; no files are read or written.
         single_pass : bool
             Supply single-pass iterators instead of reusable lists.
-        language : str
-            Native Python or Swift front end supplying source facts.
+        source_case : SourceCase
+            Native Python or Swift policy, filename and source collector.
         """
-        source = '"""Overview."""' if language == 'python' else '/// Overview.'
-        frontend = _python_declarations if language == 'python' else _swift_declarations
-        parsed = frontend.parse(source)
-        filename = 'source.py' if language == 'python' else 'source.swift'
+        source = (
+            '"""Overview."""'
+            if source_case.domain == 'python-source'
+            else '/// Overview.'
+        )
+        parsed = source_case.parse(source)
+        filename = Path(source_case.filename).with_stem('source').name
         settings: dict[str, object] = {'documentation-width': 5, 'max-file-lines': 0}
-        config = SourceCheckConfig(tmp_path, f'{language}-source', (), (), settings)
+        config = SourceCheckConfig(tmp_path, source_case.domain, (), (), settings)
         inspectors = Mock()
         documentation = ['documentation', 'documentation']
         conventions = ['convention']
@@ -80,7 +83,7 @@ class TestParsedSourceFindings:
         self,
         tmp_path: Path,
         stage: str,
-        language: str,
+        source_case: SourceCase,
     ) -> None:
         """
         Propagate deferred inspector failures before invoking later stages.
@@ -91,15 +94,14 @@ class TestParsedSourceFindings:
             Lexical consumer root used without filesystem access.
         stage : str
             Inspector whose iterator fails after yielding one finding.
-        language : str
-            Native Python or Swift front end supplying source facts.
+        source_case : SourceCase
+            Native Python or Swift policy, filename and source collector.
         """
-        frontend = _python_declarations if language == 'python' else _swift_declarations
-        parsed = frontend.parse('')
-        filename = 'source.py' if language == 'python' else 'source.swift'
+        parsed = source_case.parse('')
+        filename = Path(source_case.filename).with_stem('source').name
         config = SourceCheckConfig(
             tmp_path,
-            f'{language}-source',
+            source_case.domain,
             (),
             (),
             {'documentation-width': 79, 'max-file-lines': 1000},
