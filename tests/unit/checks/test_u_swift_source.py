@@ -22,24 +22,30 @@ class TestSwiftDocumentation:
     @pytest.mark.parametrize(
         'source,expected',
         (
-            ('struct Rule {}', 'missing file overview'),
+            (
+                'struct Rule {}',
+                (
+                    'Rule.swift: missing file overview',
+                    'Rule.swift:1: missing declaration documentation',
+                ),
+            ),
             (
                 '/// File overview.\nimport Foundation\nstruct Rule {}',
-                'missing declaration documentation',
+                ('Rule.swift:3: missing declaration documentation',),
             ),
             (
                 '/// File overview.\nimport Foundation\n/// Rule.\nstruct Rule {}',
-                'missing blank line',
+                ('Rule.swift:3: missing blank line before documentation',),
             ),
             (
                 '/// File overview.\nimport Foundation\n\n/// Rule.\n'
                 '@MainActor\nstruct Rule {}',
-                '',
+                (),
             ),
             (
                 '/// File overview.\nlet text = #"""\nstruct Fake {}\n"""#\n'
                 '/* outer /* nested */ struct Fake {} */',
-                '',
+                (),
             ),
         ),
     )
@@ -47,10 +53,13 @@ class TestSwiftDocumentation:
         self,
         tmp_path: Path,
         source: str,
-        expected: str,
+        expected: tuple[str, ...],
     ) -> None:
         """
-        Verify documentation rules.
+        Compare complete ordered overview, declaration and spacing findings.
+
+        Comments and strings cannot add declarations. Preserve every fixture
+        byte for accepted sources and all independently expected diagnostics.
 
         Parameters
         ----------
@@ -58,27 +67,27 @@ class TestSwiftDocumentation:
             Per-test temporary directory supplied by pytest.
         source : str
             Decoded input text to inspect without executing it.
-        expected : str
-            Expected result for the selected parameterized scenario.
+        expected : tuple[str, ...]
+            Complete ordered diagnostics; an empty tuple denotes acceptance.
         """
         (tmp_path / 'popo.toml').write_text(
             '[swift-source]\ninclude = ["*.swift"]',
+            encoding='utf-8',
         )
-        (tmp_path / 'Rule.swift').write_text(source)
+        (tmp_path / 'Rule.swift').write_text(source, encoding='utf-8')
+        before = snapshot_files(tmp_path)
         findings = swift_source.validate(
             load_source_check(tmp_path, 'swift-source'),
         )
-        if expected:
-            assert any(expected in finding for finding in findings)
-        else:
-            assert findings == []
+        assert findings == list(expected)
+        assert snapshot_files(tmp_path) == before
 
     def test_guide_requires_exact_relative_source_entry(
         self,
         tmp_path: Path,
     ) -> None:
         """
-        Verify guide requires exact relative source entry.
+        Require an exact relative source-guide entry and preserve input bytes.
 
         Parameters
         ----------
@@ -87,18 +96,24 @@ class TestSwiftDocumentation:
         """
         (tmp_path / 'popo.toml').write_text(
             '[swift-source]\ninclude = ["*.swift"]\nsource-guide = "Guide.md"',
+            encoding='utf-8',
         )
         (tmp_path / 'Rule.swift').write_text(
             '/// File and rule overview.\nstruct Rule {}',
+            encoding='utf-8',
         )
         guide = tmp_path / 'Guide.md'
-        guide.write_text('`Other/Rule.swift`')
+        guide.write_text('`Other/Rule.swift`', encoding='utf-8')
         config = load_source_check(tmp_path, 'swift-source')
-        assert 'missing source-guide entry' in '\n'.join(
-            swift_source.validate(config),
-        )
-        guide.write_text('`Rule.swift`')
-        assert swift_source.validate(config) == []
+        for replacement, expected in (
+            (None, ('Rule.swift: missing source-guide entry',)),
+            ('`Rule.swift`', ()),
+        ):
+            if replacement is not None:
+                guide.write_text(replacement, encoding='utf-8')
+            before = snapshot_files(tmp_path)
+            assert swift_source.validate(config) == list(expected)
+            assert snapshot_files(tmp_path) == before
 
 
 class TestSwiftSource:

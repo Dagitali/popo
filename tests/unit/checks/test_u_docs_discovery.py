@@ -258,7 +258,7 @@ class TestMarkdownSourceSelection:
                     validate(root)
             else:
                 assert validate(root) == []
-        assert {call.args[0] for call in opened.call_args_list} == {source}
+        assert [call.args[0] for call in opened.call_args_list] == [source]
         assert source.is_symlink()
         assert source.resolve() == target
         assert snapshot_files(tmp_path) == before
