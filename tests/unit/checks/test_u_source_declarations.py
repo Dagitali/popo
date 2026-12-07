@@ -71,6 +71,7 @@ class TestParameterLayout:
     Evaluate comparable spans while preserving native parameter discovery.
     """
 
+    @pytest.mark.parametrize('declaration_line', (1, 7, 100))
     @pytest.mark.parametrize(
         'spans,expected',
         (
@@ -86,26 +87,31 @@ class TestParameterLayout:
     )
     def test_distinct_single_line_spans_follow_the_declaration(
         self,
+        declaration_line: int,
         spans: tuple[tuple[int, int | None], ...],
         expected: bool,
     ) -> None:
         """
         Accept unordered iterators and reject each physical-layout failure.
 
+        Preserve layout decisions when the declaration and all spans move
+        together, including missing endpoints and invalid earlier positions.
+
         Parameters
         ----------
+        declaration_line : int
+            One-based declaration location to which each case is translated.
         spans : tuple[tuple[int, int | None], ...]
-            Physical parameter spans used in layout validation.
+            Physical parameter spans relative to a declaration on line one.
         expected : bool
             Expected result for the selected parameterized scenario.
         """
-        assert (
-            parameter_lines(
-                1,
-                (ParameterSpan(start, end) for start, end in spans),
-            )
-            is expected
+        offset = declaration_line - 1
+        parameters = (
+            ParameterSpan(start + offset, None if end is None else end + offset)
+            for start, end in spans
         )
+        assert parameter_lines(declaration_line, parameters) is expected
 
 
 # !SECTION
