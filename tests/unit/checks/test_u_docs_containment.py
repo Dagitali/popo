@@ -15,6 +15,7 @@ exclusions, and containment rules. Symlink scenarios skip when the platform
 cannot create them; external destinations are not fetched.
 """
 
+import os
 from collections.abc import Callable
 from pathlib import Path
 from unittest.mock import patch
@@ -102,8 +103,7 @@ class TestMarkdownContainment:
                 f'{source}:1: link escapes repository: {target}',
             ]
         anchors.assert_not_called()
-        opened.assert_called_once()
-        assert opened.call_args.args[0] == source
+        assert [call.args[0] for call in opened.call_args_list] == [source]
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
@@ -115,7 +115,10 @@ class TestMarkdownContainment:
         ),
     )
     @pytest.mark.parametrize('syntax', DESTINATION_FORMS)
-    @pytest.mark.parametrize('data', (b'# Secret\n', b'\xffPRIVATE'))
+    @pytest.mark.parametrize(
+        'data',
+        (b'# Secret\n', b'\xffPRIVATE', pytest.param(None, id='dangling-target')),
+    )
     def test_rejects_symlinked_targets_outside_root(
         self,
         write_file: FileWriter,
@@ -124,7 +127,7 @@ class TestMarkdownContainment:
         syntax: str,
         link_path: str,
         directory: bool,
-        data: bytes,
+        data: bytes | None,
     ) -> None:
         """
         Resolve links and directory README targets before anchor inspection.
@@ -143,8 +146,9 @@ class TestMarkdownContainment:
             Only the root-relative link needed by the selected destination.
         directory : bool
             Link to the external parent directory rather than its file.
-        data : bytes
-            Valid Markdown or invalid UTF-8 that must remain unread.
+        data : bytes or None
+            Valid Markdown or invalid UTF-8 that must remain unread, or None
+            to remove the target and its parent after creating the link.
 
         Notes
         -----
@@ -152,15 +156,22 @@ class TestMarkdownContainment:
         inspected as a destination. Only the selected source may be opened,
         exactly once. Lexical source discovery has a separate
         contract and is not a resolved-target filesystem sandbox.
+        Dangling targets still fail containment before missing-file checks;
+        native link target text must remain unchanged in every case.
         """
         outside = write_file('outside/private.md', '')
-        outside.write_bytes(data)
+        if data is not None:
+            outside.write_bytes(data)
         source = write_file('repo/README.md', syntax.format(target=target) + '\n')
         root = source.parent
         link = root / link_path
         link.parent.mkdir(parents=True, exist_ok=True)
         linked_target = outside.parent if directory else outside
         symlink(link, linked_target)
+        link_target = os.readlink(link)
+        if data is None:
+            outside.unlink()
+            outside.parent.rmdir()
         before = snapshot_files(root.parent)
         with (
             patch.object(docs, '_markdown_paths', return_value=[source]) as sources,
@@ -172,9 +183,9 @@ class TestMarkdownContainment:
             ]
         sources.assert_called_once_with(root)
         anchors.assert_not_called()
-        opened.assert_called_once()
-        assert opened.call_args.args[0] == source
+        assert [call.args[0] for call in opened.call_args_list] == [source]
         assert link.is_symlink()
+        assert os.readlink(link) == link_target
         assert link.resolve() == linked_target
         assert snapshot_files(root.parent) == before
 
