@@ -74,7 +74,7 @@ class TestSafetyConfiguration:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        ('content', 'configured'),
+        'content,configured',
         (
             ('', False),
             ('[tool.popo.safety]', True),
@@ -160,7 +160,7 @@ class TestSafetyConfiguration:
 
     @pytest.mark.parametrize(
         'field,value,message',
-        [
+        (
             ('expires', '"2026-13-01"', 'exception expires must be a quoted ISO date'),
             ('expires', '"20261008"', 'exception expires must be a quoted ISO date'),
             ('expires', '"2026-W41-4"', 'exception expires must be a quoted ISO date'),
@@ -172,7 +172,7 @@ class TestSafetyConfiguration:
             ('expires', '2026-10-08', 'exception details must be nonempty strings'),
             ('workflow', '"*.yml"', 'exception workflow must be an exact path'),
             ('trigger', '"push"', 'exception trigger must be privileged'),
-        ],
+        ),
     )
     def test_invalid_exception_fields(
         self,
@@ -224,14 +224,14 @@ class TestSafetyConfiguration:
 
     @pytest.mark.parametrize(
         'content,message',
-        [
+        (
             ('unknown = true', 'unknown tool.popo.safety setting'),
             (
                 'npm-pairs = [{manifest = "x"}]',
                 'npm-pairs requires manifest and lockfile',
             ),
             ('exceptions = [{}]', 'safety exception requires exact scope and approval'),
-        ],
+        ),
     )
     def test_invalid_policy(
         self,

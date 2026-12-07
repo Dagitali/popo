@@ -27,8 +27,8 @@ class TestProjectDiscovery:
     """
 
     @pytest.mark.parametrize(
-        ('metadata', 'requirements', 'mode', 'shadowed'),
-        [
+        'metadata,requirements,mode,shadowed',
+        (
             ('infra/pyproject.toml', 'infra/requirements.txt', 'exact', ()),
             ('pyproject.toml', 'requirements.txt', 'exact', ()),
             ('pyproject.toml', 'requirements/lowest.txt', 'minimum-constraints', ()),
@@ -62,7 +62,7 @@ class TestProjectDiscovery:
                 'exact',
                 ('pyproject.toml',),
             ),
-        ],
+        ),
     )
     def test_detects_layout(
         self,

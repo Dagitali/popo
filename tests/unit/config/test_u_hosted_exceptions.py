@@ -28,9 +28,9 @@ class TestHostedExceptionConfiguration:
 
     @pytest.mark.parametrize(
         'repository',
-        ['owner/first', 'owner/second', 'OWNER/first'],
+        ('owner/first', 'owner/second', 'OWNER/first'),
     )
-    @pytest.mark.parametrize('check', ['label:bug', 'label:docs'])
+    @pytest.mark.parametrize('check', ('label:bug', 'label:docs'))
     def test_exception_scope_uses_own_repository(
         self,
         tmp_path: Path,
@@ -92,8 +92,8 @@ class TestHostedExceptionConfiguration:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        ('original', 'replacement', 'message'),
-        [
+        'original,replacement,message',
+        (
             (
                 'owner = "owner"',
                 'owner = ""',
@@ -169,7 +169,7 @@ class TestHostedExceptionConfiguration:
                 'https://user:secret@example.com/review',
                 'exception approval must be an HTTPS evidence URL',
             ),
-        ],
+        ),
     )
     def test_invalid_exception(
         self,

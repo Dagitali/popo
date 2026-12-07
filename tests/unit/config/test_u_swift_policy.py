@@ -282,7 +282,7 @@ class TestSwiftVersionSyntax:
 
     @pytest.mark.parametrize(
         'version,expected',
-        [
+        (
             ('6.1', (6, 1, 0)),
             ('6.1.0', (6, 1, 0)),
             (' \t6.1\n', (6, 1, 0)),
@@ -302,7 +302,7 @@ class TestSwiftVersionSyntax:
                     '6.1-rc.1',
                 )
             ),
-        ],
+        ),
     )
     def test_version_syntax(
         self,

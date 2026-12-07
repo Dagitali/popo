@@ -52,7 +52,7 @@ class TestGuardrailConfiguration:
 
     @pytest.mark.parametrize(
         'settings,message',
-        [
+        (
             ('', 'guardrails must be a TOML table'),
             ('guardrails=[]', 'guardrails must be a TOML table'),
             ('[guardrails]\nunknown=true', 'unknown guardrails setting'),
@@ -78,7 +78,7 @@ class TestGuardrailConfiguration:
                 )
                 for field in ('target', 'hook', 'job', 'step', 'profile')
             ),
-        ],
+        ),
     )
     def test_invalid_settings(
         self,

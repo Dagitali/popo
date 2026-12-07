@@ -30,11 +30,11 @@ class TestHostedConfiguration:
     """Reject malformed hosted configuration and ambiguous approval scopes."""
 
     @pytest.mark.parametrize(
-        ('section', 'message'),
-        [
+        'section,message',
+        (
             ('repositories', 'duplicate repository policy'),
             ('exceptions', 'duplicate exception scope'),
-        ],
+        ),
     )
     def test_duplicate_scopes(
         self,
@@ -80,8 +80,8 @@ class TestHostedConfiguration:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        ('config', 'message'),
-        [
+        'config,message',
+        (
             ('', 'tool.popo.hosted must be a TOML table'),
             (REPOSITORY_TOML, 'each repository needs at least one expectation'),
             (
@@ -114,7 +114,7 @@ class TestHostedConfiguration:
                 REPOSITORY_TOML + 'settings={secret-scanning=1}',
                 'settings must contain supported boolean expectations',
             ),
-        ],
+        ),
     )
     def test_invalid_config(
         self,

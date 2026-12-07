@@ -143,8 +143,8 @@ class TestProjectLoaderContracts:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        ('loader', 'content', 'message'),
-        [
+        'loader,content,message',
+        (
             *(
                 pytest.param(loader, content, message, id=f'{domain}-{case}')
                 for domain, loader in (
@@ -187,7 +187,7 @@ class TestProjectLoaderContracts:
                     ('project-table', 'project = []', 'project must be a TOML table'),
                 )
             ),
-        ],
+        ),
     )
     def test_loaders_reject_invalid_configuration(
         self,
@@ -227,7 +227,7 @@ class TestProjectLoaderContracts:
     @pytest.mark.parametrize('loader', (load_config, load_automation_config))
     @pytest.mark.parametrize(
         'content,project_error,automation_error',
-        [
+        (
             pytest.param(
                 (
                     '[tool.popo.dependencies]\n'
@@ -263,7 +263,7 @@ class TestProjectLoaderContracts:
                 'unknown tool.popo.automation setting',
                 id='unknown-keys-by-domain',
             ),
-        ],
+        ),
     )
     def test_loaders_validate_only_their_domains(
         self,

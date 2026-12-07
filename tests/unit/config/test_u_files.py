@@ -74,7 +74,7 @@ class TestFilePolicyConfig:
 
     @pytest.mark.parametrize(
         'overrides,message',
-        [
+        (
             ({'format': 'unsupported'}, 'unsupported header format'),
             *(
                 ({'prefix': prefix}, 'invalid header prefix template')
@@ -98,7 +98,7 @@ class TestFilePolicyConfig:
             ),
             ({'required-text': [False]}, 'required-text must be an array'),
             ({'preamble-prefixes': 'schema'}, 'preamble-prefixes must be an array'),
-        ],
+        ),
     )
     def test_invalid_header_rules(
         self,
@@ -143,7 +143,7 @@ class TestFilePolicyConfig:
 
     @pytest.mark.parametrize(
         'overrides,message',
-        [
+        (
             ({'unknown': 'true'}, 'unknown tool.popo.headers setting'),
             ({'project': 'false'}, 'project must be a non-empty string'),
             (
@@ -156,7 +156,7 @@ class TestFilePolicyConfig:
             ),
             ({'exceptions': '"skip"'}, 'headers.exceptions must be an array'),
             ({'rules': '[]'}, 'headers.rules must be a nonempty array'),
-        ],
+        ),
     )
     def test_invalid_header_tables(
         self,
@@ -195,7 +195,7 @@ class TestFilePolicyConfig:
 
     @pytest.mark.parametrize(
         'entry,message',
-        [
+        (
             ('patterns = ["*.bin"]', 'requires patterns and reason'),
             (
                 'patterns = []\nreason = "Binary"',
@@ -210,7 +210,7 @@ class TestFilePolicyConfig:
                 'patterns = ["*.bin"]\nreason = "Binary"\nunknown = true',
                 'requires patterns and reason',
             ),
-        ],
+        ),
     )
     def test_invalid_preservation_exceptions(
         self,
@@ -252,7 +252,7 @@ prefix = "HEADER"
 
     @pytest.mark.parametrize(
         'setting,message',
-        [
+        (
             ('required = []', 'files.required must not be empty'),
             ('required = "README.md"', 'files.required must be an array'),
             ('other = []', 'requires only required'),
@@ -273,7 +273,7 @@ prefix = "HEADER"
             ),
             ('required = ["same", "same"]', 'files.required contains duplicates'),
             ('required = [1]', 'files.required must be an array'),
-        ],
+        ),
     )
     def test_invalid_required_policy(
         self,

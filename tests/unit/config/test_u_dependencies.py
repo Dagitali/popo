@@ -18,14 +18,14 @@ from tests.support.files import FileWriter, snapshot_files
 # SECTION: TESTS
 
 
-class TestProjectDiscovery:
+class TestDependencyDiscovery:
     """
     Verify dependency selection and Python defaults without input mutation.
     """
 
     @pytest.mark.parametrize(
         'metadata,requirements,mode,uninspected',
-        [
+        (
             (
                 'pyproject.toml',
                 'requirements/lowest.txt',
@@ -44,7 +44,7 @@ class TestProjectDiscovery:
                 'exact',
                 ('requirements/lowest.txt', 'requirements.txt'),
             ),
-        ],
+        ),
         ids=('minimum-first', 'root-exact-before-infra', 'missing-root-metadata'),
     )
     def test_dependency_discovery_skips_unneeded_probes(

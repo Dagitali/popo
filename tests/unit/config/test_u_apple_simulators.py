@@ -41,7 +41,7 @@ class TestSimulatorProfileConfiguration:
     """Validate complete simulator rules without inventory or native tools."""
 
     @pytest.mark.parametrize(
-        ('before', 'after', 'cause'),
+        'before,after,cause',
         (
             ('"latest"', '"oldest"', 'invalid simulator profile schema'),
             ('"26.0"', '"26"', 'invalid simulator version'),

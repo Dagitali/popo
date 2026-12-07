@@ -20,7 +20,7 @@ class TestAppleMetadataConfiguration:
     """Check explicit selectors, typed expectations and rule requirements."""
 
     @pytest.mark.parametrize(
-        ('content', 'message'),
+        'content,message',
         (
             pytest.param(
                 '[tool.popo.apple-metadata]\nrules=[]',

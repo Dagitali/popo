@@ -5,7 +5,7 @@ Test validation of consumer automation configuration.
 """
 
 import json
-from dataclasses import replace
+from copy import replace
 from pathlib import Path
 
 import pytest
@@ -220,8 +220,8 @@ class TestAutomationConfiguration:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        ('setting', 'message'),
-        [
+        'setting,message',
+        (
             ('unknown = []', 'unknown tool.popo.automation setting'),
             (
                 'local-repositories = ["owner"]',
@@ -231,7 +231,7 @@ class TestAutomationConfiguration:
                 'template-placeholder-refs = ["a/b"]',
                 'template placeholders must be exact ref tokens',
             ),
-        ],
+        ),
     )
     def test_invalid_configuration(
         self,
@@ -284,8 +284,8 @@ class TestAutomationConfiguration:
         )
         assert snapshot_files(tmp_path) == before
 
-    @pytest.mark.parametrize('separator', [' ', '\t', '\r', '\n', '\u00a0', '\u2028'])
-    @pytest.mark.parametrize('trailing', [False, True])
+    @pytest.mark.parametrize('separator', (' ', '\t', '\r', '\n', '\u00a0', '\u2028'))
+    @pytest.mark.parametrize('trailing', (False, True))
     def test_placeholder_rejects_all_whitespace(
         self,
         tmp_path: Path,
@@ -317,7 +317,7 @@ class TestAutomationConfiguration:
         assert str(raised.value) == 'template placeholders must be exact ref tokens'
         assert snapshot_files(tmp_path) == before
 
-    @pytest.mark.parametrize('token', ['RELEASE_SHA', 'vNext-1.0', '_template_'])
+    @pytest.mark.parametrize('token', ('RELEASE_SHA', 'vNext-1.0', '_template_'))
     def test_placeholder_retains_literal_token(
         self,
         tmp_path: Path,

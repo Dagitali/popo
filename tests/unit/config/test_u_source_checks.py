@@ -166,7 +166,7 @@ class TestSourceSelectionPolicy:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        ('setting', 'value', 'message'),
+        'setting,value,message',
         (
             *(
                 pytest.param(setting, value, message, id=f'{setting}-{label}')
@@ -254,12 +254,12 @@ class TestSourceSelectionPolicy:
 
     @pytest.mark.parametrize(
         'exclusions',
-        [
+        (
             pytest.param(None, id='omitted'),
             pytest.param((), id='explicit-empty'),
             pytest.param(('second/*', 'first/*'), id='ordered-patterns'),
             pytest.param(('second/😀*', 'first/é*'), id='unicode-patterns'),
-        ],
+        ),
     )
     def test_optional_exclusions_preserve_order(
         self,

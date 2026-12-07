@@ -117,7 +117,7 @@ class TestCheckSelection:
 
     @pytest.mark.parametrize(
         'settings,profile,message',
-        [
+        (
             ('checks=[]', None, 'checks must select at least one check'),
             (
                 'checks="check-docs"',
@@ -167,7 +167,7 @@ class TestCheckSelection:
                 None,
                 'unknown offline checks: check-a, check-z',
             ),
-        ],
+        ),
     )
     def test_invalid_selection(
         self,

@@ -21,8 +21,8 @@ class TestAppleCIConfiguration:
     """Reject invalid paths, selector namespaces, and group references."""
 
     @pytest.mark.parametrize(
-        ('before', 'after', 'message'),
-        [
+        'before,after,message',
+        (
             (
                 'policy = "ci.toml"',
                 'policy = "../ci.toml"',
@@ -73,7 +73,7 @@ class TestAppleCIConfiguration:
                 '"bad\\n" = "iOS"',
                 'apple-ci-policy: invalid contract settings',
             ),
-        ],
+        ),
     )
     def test_invalid_config(
         self,

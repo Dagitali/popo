@@ -21,7 +21,7 @@ from tests.support.files import FileWriter, snapshot_files
 class TestConsumerConfiguration:
     """Keep standalone precedence deterministic and configuration read-only."""
 
-    @pytest.mark.parametrize('content', ['[', 'checks = 1\nchecks = 2'])
+    @pytest.mark.parametrize('content', ('[', 'checks = 1\nchecks = 2'))
     def test_invalid_standalone(
         self,
         write_file: FileWriter,
@@ -80,7 +80,7 @@ class TestConsumerConfiguration:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize('loader', (read_popo, load_plan), ids=('settings', 'plan'))
-    @pytest.mark.parametrize('kind', ['directory', 'dangling'])
+    @pytest.mark.parametrize('kind', ('directory', 'dangling'))
     def test_unreadable_standalone(
         self,
         tmp_path: Path,

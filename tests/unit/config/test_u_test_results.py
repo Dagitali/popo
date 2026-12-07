@@ -39,7 +39,7 @@ class TestResultPolicy:
     """Keep adapter selection explicit and counts strongly typed."""
 
     @pytest.mark.parametrize(
-        ('settings', 'message'),
+        'settings,message',
         (
             pytest.param(
                 '',
