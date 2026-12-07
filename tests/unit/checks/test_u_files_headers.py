@@ -5,6 +5,8 @@ Verify header syntax, directives, identity, and preservation rules.
 """
 
 from dataclasses import replace
+from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -22,122 +24,110 @@ class TestHeaderPolicies:
     """Check header syntax and rule order with independent consumer inputs."""
 
     @pytest.mark.parametrize(
-        ('kind', 'content'),
-        [
-            ('hash', '# sample\n# Sample\n#\n# Copyright Sample\n#\n# Purpose.\n'),
-            (
-                'slash',
-                '// sample\n// Sample\n//\n// Copyright Sample\n//\n// Purpose.\n',
+        ('kind', 'content', 'message'),
+        (
+            *(
+                (kind, content, None)
+                for kind, content in [
+                    (
+                        'hash',
+                        '# sample\n# Sample\n#\n# Copyright Sample\n#\n# Purpose.\n',
+                    ),
+                    (
+                        'slash',
+                        '// sample\n// Sample\n//\n'
+                        '// Copyright Sample\n//\n// Purpose.\n',
+                    ),
+                    (
+                        'html',
+                        '<!--\nsample\nSample\n\nCopyright Sample\n\nPurpose.\n-->',
+                    ),
+                    (
+                        'xml',
+                        '<?xml version="1.0"?>\n<!DOCTYPE sample>\n'
+                        '<!--\nsample\nSample\n\nCopyright Sample\n\nPurpose.\n-->',
+                    ),
+                    ('block', '/*\nsample\nSample\n\nCopyright Sample\n\nPurpose.\n*/'),
+                    (
+                        'python',
+                        '"""sample\nSample\n\nCopyright Sample\n\nPurpose."""\n',
+                    ),
+                    ('raw', 'sample\nSample\n\nCopyright Sample\n\nPurpose.\n'),
+                ]
             ),
-            ('html', '<!--\nsample\nSample\n\nCopyright Sample\n\nPurpose.\n-->'),
             (
-                'xml',
-                '<?xml version="1.0"?>\n<!DOCTYPE sample>\n'
-                '<!--\nsample\nSample\n\nCopyright Sample\n\nPurpose.\n-->',
+                'raw',
+                'wrong identity',
+                'header does not match configured identity/prefix',
             ),
-            ('block', '/*\nsample\nSample\n\nCopyright Sample\n\nPurpose.\n*/'),
-            ('python', '"""sample\nSample\n\nCopyright Sample\n\nPurpose."""\n'),
-            ('raw', 'sample\nSample\n\nCopyright Sample\n\nPurpose.\n'),
-        ],
+            (
+                'raw',
+                'sample\nSample\n\nCopyright Sample\n\n',
+                'file purpose is missing',
+            ),
+            ('raw', 'ÿ', 'header does not match configured identity/prefix'),
+            *(
+                pytest.param(
+                    kind,
+                    content,
+                    'required leading comment is missing',
+                    id=label,
+                )
+                for kind, content, label in (
+                    ('html', 'not a leading comment', 'missing-html-comment'),
+                    ('block', '/*\nunterminated', 'unterminated-block-comment'),
+                    ('html', '<!--\nunterminated', 'unterminated-html-comment'),
+                    ('block', 'not a leading comment', 'missing-block-comment'),
+                    (
+                        'xml',
+                        '<?xml version="1.0"?>\n<!DOCTYPE sample>\nnot a comment',
+                        'missing-xml-comment',
+                    ),
+                )
+            ),
+        ),
     )
-    def test_comment_formats(
+    def test_header_formats_and_failures_are_read_only(
         self,
         headers: HeadersConfig,
         kind: str,
         content: str,
+        message: str | None,
     ) -> None:
         """
-        Verify comment formats.
+        Accept documented syntax and report precise header-shape failures.
 
         Accept each documented header syntax without changing file bytes.
+        Report missing identity or purpose independently of filename selection;
+        reject missing or unterminated leading comment delimiters. Read the
+        selected source exactly once on both acceptance and rejection.
 
         Parameters
         ----------
         headers : HeadersConfig
             Synthetic identity, formats and source-discovery policy.
         kind : str
-            Comment syntax selected for this parameterized scenario.
+            Comment syntax selected for the parameterized scenario.
         content : str
-            Synthetic source contents whose observable result is checked.
+            Valid header text or malformed identity, purpose, or delimiters.
+        message : str or None
+            Exact owned failure reason, or None for an accepted header.
         """
         source = headers.root / 'sample'
         source.write_text(content, encoding='utf-8')
         rule = replace(headers.rules[0], format=kind)
-        original = snapshot_files(headers.root)
-        assert validate_headers(replace(headers, rules=(rule,))) == []
-        assert snapshot_files(headers.root) == original
-
-    @pytest.mark.parametrize(
-        ('content', 'message'),
-        [
-            (
-                'wrong identity',
-                'sample: header does not match configured identity/prefix',
-            ),
-            (
-                'sample\nSample\n\nCopyright Sample\n\n',
-                'sample: file purpose is missing',
-            ),
-            ('\xff', 'sample: header does not match configured identity/prefix'),
-        ],
-    )
-    def test_malformed_headers(
-        self,
-        headers: HeadersConfig,
-        content: str,
-        message: str,
-    ) -> None:
-        """
-        Verify malformed headers.
-
-        Report missing identity or purpose independently of filename selection.
-
-        Parameters
-        ----------
-        headers : HeadersConfig
-            Synthetic identity, formats and source-discovery policy.
-        content : str
-            Synthetic source contents whose observable result is checked.
-        message : str
-            Expected diagnostic identifying the failed policy boundary.
-        """
-        (headers.root / 'sample').write_text(content, encoding='utf-8')
-        config = replace(headers, rules=(replace(headers.rules[0], format='raw'),))
+        config = replace(headers, rules=(rule,))
         before = snapshot_files(headers.root)
-        assert validate_headers(config) == [message]
-        assert snapshot_files(headers.root) == before
-
-    @pytest.mark.parametrize(
-        ('kind', 'content'),
-        [
-            ('html', 'not a leading comment'),
-            ('block', '/*\nunterminated'),
-        ],
-    )
-    def test_missing_comment_delimiters(
-        self,
-        headers: HeadersConfig,
-        kind: str,
-        content: str,
-    ) -> None:
-        """
-        Reject missing or unterminated leading comment delimiters.
-
-        Parameters
-        ----------
-        headers : HeadersConfig
-            Synthetic consumer root and header policy.
-        kind : str
-            Comment syntax selected for the scenario.
-        content : str
-            Invalid leading-comment source contents.
-        """
-        (headers.root / 'sample').write_text(content, encoding='utf-8')
-        rule = replace(headers.rules[0], format=kind)
-        before = snapshot_files(headers.root)
-        assert validate_headers(replace(headers, rules=(rule,))) == [
-            'sample: required leading comment is missing',
-        ]
+        with patch.object(
+            Path,
+            'read_text',
+            autospec=True,
+            side_effect=Path.read_text,
+        ) as read:
+            assert validate_headers(config) == (
+                [] if message is None else [f'sample: {message}']
+            )
+        read.assert_called_once_with(source, encoding='utf-8')
         assert snapshot_files(headers.root) == before
 
     @pytest.mark.parametrize(
