@@ -116,30 +116,32 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   internal/external target-kind matrix and prohibit text/binary opens.  Internal file links pass
   without decoding their targets; directory, dangling, and escaping links retain distinct outcomes
   and stay within their owning pytest fixture directories.  Python rule tests assert complete
-  relative diagnostics, and native-parameter tests retain all node identities and AST locations
-  without mutation; `checks/test_u_python_signatures.py` checks native receiver/argument groups
-  without AST mutation; `checks/test_u_source_validation_parity.py` covers shared limits, guide
-  checks, option names, diagnostics, and evaluation order;
-  `checks/test_u_source_declarations_collectors.py` isolates native collector conventions and syntax
-  differences; `checks/test_u_source_declarations.py` covers callable requirements and physical
-  parameter spans; `checks/test_u_source_inputs.py` covers shared discovery/reads, lazy inspector
-  consumption, and unchanged exception propagation before or after partial output.  Its
-  overlapping-pattern cases use real literal/stem/suffix globs and the shared `DiscoveryFault`,
-  retain partial matches after a traversal failure, and still discover independent files.
-  Lazy-consumption cases include zero requested findings and requests beyond iterator exhaustion;
-  `checks/test_u_source_documentation_guides.py` shares readable/failed guide setup, preserves exact
-  Unicode/space/regex-like paths and diagnostic order, and requires one guide read without opening
-  selected sources.  Their language cases share the fixture in `tests/support/source_checks.py`.
-  Its frozen `SourceCase` class names the domain, filename, validator, and native collector instead
-  of relying on positional tuple unpacking.  Shared collection tests use its typed
-  `SourceFacts[DeclarationRecord]` return contract; native-only observations stay in concrete
-  collector tests.  Shared policy cases assert complete diagnostics and unchanged consumer bytes.
-  `checks/test_u_source_documentation.py` covers callable contracts and exact-case parameter
-  coverage; `checks/test_u_source_documentation_markup.py` covers comparable NumPy/DocC evidence and
-  intentional markup differences; `checks/test_u_source_documentation_presence.py` covers native
-  presence switches, optional-documentation spacing, and diagnostic precedence.  Swift spacing
-  crosses explicit presence expectations with blank-line and spacing-policy states, including tabs,
-  spaces, and newlines, while preserving configuration/declaration object graphs;
+  relative diagnostics.  Their shared acceptance/rejection matrix preserves multiline receiver
+  annotations and covers synchronous/asynchronous Python 3.13 generic defaults without execution.
+  Native-parameter tests retain all node identities and AST locations without mutation;
+  `checks/test_u_python_signatures.py` checks native receiver/argument groups without AST mutation;
+  `checks/test_u_source_validation_parity.py` covers shared limits, guide checks, option names,
+  diagnostics, and evaluation order; `checks/test_u_source_declarations_collectors.py` isolates
+  native collector conventions and syntax differences; `checks/test_u_source_declarations.py` covers
+  callable requirements and physical parameter spans; `checks/test_u_source_inputs.py` covers shared
+  discovery/reads, lazy inspector consumption, and unchanged exception propagation before or after
+  partial output.  Its overlapping-pattern cases use real literal/stem/suffix globs and the shared
+  `DiscoveryFault`, retain partial matches after a traversal failure, and still discover independent
+  files.  Lazy-consumption cases include zero requested findings and requests beyond iterator
+  exhaustion; `checks/test_u_source_documentation_guides.py` shares readable/failed guide setup,
+  preserves exact Unicode/space/regex-like paths and diagnostic order, and requires one guide read
+  without opening selected sources.  Their language cases share the fixture in
+  `tests/support/source_checks.py`.  Its frozen `SourceCase` class names the domain, filename,
+  validator, and native collector instead of relying on positional tuple unpacking.  Shared
+  collection tests use its typed `SourceFacts[DeclarationRecord]` return contract; native-only
+  observations stay in concrete collector tests.  Shared policy cases assert complete diagnostics
+  and unchanged consumer bytes.  `checks/test_u_source_documentation.py` covers callable contracts
+  and exact-case parameter coverage; `checks/test_u_source_documentation_markup.py` covers
+  comparable NumPy/DocC evidence and intentional markup differences;
+  `checks/test_u_source_documentation_presence.py` covers native presence switches,
+  optional-documentation spacing, and diagnostic precedence.  Swift spacing crosses explicit
+  presence expectations with blank-line and spacing-policy states, including tabs, spaces, and
+  newlines, while preserving configuration/declaration object graphs;
   `checks/test_u_source_documentation_evaluation.py` covers evaluation, dialect mapping, and reader
   contracts.  The runner matrix crosses callable/nominal inputs with enabled/disabled overview and
   declaration policies while retaining Swift's independent member switch.
