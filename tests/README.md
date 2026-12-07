@@ -85,7 +85,9 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   Every case reads its caller; only full validation of a safe existing target reads action metadata.
   Escaping-link targets stay inside each test's temporary directory, remain unread by validation,
   and retain their bytes and link text.  Template companion discovery, orphan findings, and
-  containment have their own `checks/test_u_automation_template_discovery.py` class suite.
+  containment have their own `checks/test_u_automation_template_discovery.py` class suite.  Existing
+  escaping templates and undiscovered dangling links retain distinct findings in full and pins-only
+  modes; neither may open target contents, and link text and all fixture bytes are retained.
   Discovery suites share the frozen `DiscoveryFault` in `support/discovery.py`: it preserves real
   filesystem results, injects exact-path inspection errors or errors after partial glob results, and
   restores both Path methods on scope exit.  Same-named independent inputs retain their own
@@ -93,11 +95,11 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   retain all consumer bytes.  Metadata success/failure cases share an ASCII-default UTF-8 harness,
   assert exact reads, and prohibit companion reads in pins-only mode.  Owned diagnostics and native
   JSON/regex errors are compared completely using independent parser oracles; missing-companion OS
-  errors retain portable diagnostic matching.  Placeholder aliases must match their complete
-  namespace, and full validation requires callable target workflows.  File-policy coverage separates
-  required files and inspection failures (`checks/test_u_files.py`), header syntax/rules
-  (`checks/test_u_files_headers.py`), source inspection/containment
-  (`checks/test_u_files_inputs.py`), and Git/filesystem discovery
+  errors are compared completely against an independent native read on the current platform.
+  Placeholder aliases must match their complete namespace, and full validation requires callable
+  target workflows.  File-policy coverage separates required files and inspection failures
+  (`checks/test_u_files.py`), header syntax/rules (`checks/test_u_files_headers.py`), source
+  inspection/containment (`checks/test_u_files_inputs.py`), and Git/filesystem discovery
   (`checks/test_u_files_discovery.py`).  Header format, identity/purpose, and delimiter cases share
   one read-only harness with exact diagnostics and one source read for successes and failures.
   Header input cases preserve consumer bytes and reject escaping links before reading or applying
