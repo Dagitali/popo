@@ -7,6 +7,7 @@ Verify read failures, explicit exceptions, ignored inputs, and containment.
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
+from typing import Literal
 from unittest.mock import patch
 
 import pytest
@@ -134,62 +135,76 @@ class TestHeaderInputs:
         assert outside.exists() is target_exists
 
     @pytest.mark.parametrize(
-        ('content', 'message'),
+        'content,header_format,message,error_type',
         [
-            pytest.param(b'def invalid:', 'invalid Python source', id='invalid-python'),
-            pytest.param(b'\xff\xfe', None, id='undecodable-source'),
+            pytest.param(
+                b'def invalid:',
+                'python',
+                'invalid Python source',
+                None,
+                id='invalid-python',
+            ),
+            pytest.param(b'\xff\xfe', 'python', None, None, id='undecodable-source'),
+            pytest.param(
+                b'source',
+                'hash',
+                'unreadable source',
+                PermissionError,
+                id='read-failure',
+            ),
         ],
     )
-    def test_invalid_python_and_binary_without_exception(
+    def test_invalid_and_unreadable_sources(
         self,
         headers: HeadersConfig,
         content: bytes,
+        header_format: Literal['hash', 'python'],
         message: str | None,
+        error_type: type[OSError] | None,
     ) -> None:
         """
-        Reject malformed Python and undecodable sources without exemptions.
+        Reject malformed, undecodable or unreadable sources without exemptions.
 
         Fail malformed Python and undecodable source instead of skipping it.
+        Keep unreadable source files from passing header validation; preserve
+        their bytes and read each selected input exactly once as UTF-8.
 
         Parameters
         ----------
         headers : HeadersConfig
             Synthetic identity, formats and source-discovery policy.
         content : bytes
-            Malformed or undecodable source written independently per case.
+            Malformed, undecodable or valid bytes for a forced read failure.
+        header_format : {'hash', 'python'}
+            Header syntax selected independently of the injected I/O failure.
         message : str or None
             Complete owned error, or None to compare the native codec error
             obtained independently from the supplied bytes.
+        error_type : type[OSError] or None
+            Fresh I/O exception type, or None to use the native text reader.
         """
         source = headers.root / 'sample'
         source.write_bytes(content)
-        config = replace(headers, rules=(replace(headers.rules[0], format='python'),))
+        config = replace(
+            headers,
+            rules=(replace(headers.rules[0], format=header_format),),
+        )
         if message is None:
             with pytest.raises(UnicodeDecodeError) as raised:
                 content.decode('utf-8')
             message = str(raised.value)
         before = snapshot_files(headers.root)
-        assert validate_headers(config) == [f'sample: {message}']
+        with patch.object(
+            Path,
+            'read_text',
+            autospec=True,
+            side_effect=error_type(message)
+            if error_type is not None
+            else Path.read_text,
+        ) as read:
+            assert validate_headers(config) == [f'sample: {message}']
+        read.assert_called_once_with(source, encoding='utf-8')
         assert source.read_bytes() == content
-        assert snapshot_files(headers.root) == before
-
-    def test_read_failures_are_reported(
-        self,
-        headers: HeadersConfig,
-    ) -> None:
-        """
-        Keep unreadable source files from passing header validation.
-
-        Parameters
-        ----------
-        headers : HeadersConfig
-            Synthetic consumer root and header policy.
-        """
-        (headers.root / 'sample').write_text('source', encoding='utf-8')
-        error = PermissionError('unreadable source')
-        before = snapshot_files(headers.root)
-        with patch.object(Path, 'read_text', side_effect=error):
-            assert validate_headers(headers) == ['sample: unreadable source']
         assert snapshot_files(headers.root) == before
 
 
