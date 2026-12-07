@@ -89,6 +89,12 @@ class TestAppleMetadataReads:
         failure : str
             Missing input, malformed serialization, non-dictionary root, or
             undecodable bytes rejected before rule evaluation.
+
+        Notes
+        -----
+        Repeat rejection and repair after a successful run so cached successes
+        cannot hide later damage or deletion. Each stage starts a fresh read
+        spy and preserves the selected input's current bytes or absence.
         """
         path = tmp_path / rule.path
         damaged = {
@@ -102,8 +108,10 @@ class TestAppleMetadataReads:
             replace(rule, identity=name) for name in ('first', 'second', 'third')
         )
         failures = [f'{item.identity}: {METADATA_FAILURE}' for item in rules]
-        for content, expected in ((damaged, failures), (repaired, [])):
-            if content is not None:
+        for content, expected in ((damaged, failures), (repaired, [])) * 2:
+            if content is None:
+                path.unlink(missing_ok=True)
+            else:
                 path.write_bytes(content)
             before = snapshot_files(tmp_path)
             with patch.object(
