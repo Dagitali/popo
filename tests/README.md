@@ -269,11 +269,13 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   (`config/test_u_apple_ci.py`).  Independent output models cover ordinary, expanded, and reduced
   coverage without inferring group size.  One acceptance matrix crosses ordinary/expanded coverage
   with compiler/alias updates and optional-row omissions, preserving complete outputs, rules, and
-  input bytes.  Configuration cases exercise both policy sources; rejected files share parameterized
-  malformed, undecodable, oversized, and missing-input cases with exact redacted diagnostics and
-  unchanged remaining bytes.  Symlink cases prohibit opening either the linked input or its in-root
-  target, including undecodable targets.  Rule snapshots remain unchanged during resolution, and
-  optional-row acceptance is separate from invalid cases.
+  input bytes.  Configuration cases exercise both policy sources using policy-only fixtures, compare
+  complete matrix models and native boolean types, and require exactly one policy open on success
+  and rejection.  Standalone precedence also prohibits embedded-policy reads.  Rejected files share
+  parameterized malformed, undecodable, oversized, and missing-input cases with exact redacted
+  diagnostics and unchanged remaining bytes.  Symlink cases prohibit opening either the linked input
+  or its in-root target, including undecodable targets.  Rule snapshots remain unchanged during
+  resolution, and optional-row acceptance is separate from invalid cases.
 - Apple native contracts separate project selection boundaries
   (`checks/test_u_apple_project_inputs.py`), bounded byte/XML readers
   (`checks/test_u_apple_inputs.py`), policy loading (`config/test_u_apple_contracts.py`), project
