@@ -30,6 +30,7 @@ XML_DECLARATION_ERROR = 'XML declarations are not permitted'
 class TestAppleByteInputs:
     """Keep the eight-MiB boundary inclusive and input bytes unchanged."""
 
+    @pytest.mark.parametrize('read_failure', (False, True))
     @pytest.mark.parametrize(
         'size,accepted',
         (
@@ -44,6 +45,7 @@ class TestAppleByteInputs:
         tmp_path: Path,
         size: int,
         accepted: bool,
+        read_failure: bool,
     ) -> None:
         """
         Bound byte reads and close streams on both acceptance and rejection.
@@ -60,20 +62,38 @@ class TestAppleByteInputs:
             Byte count below, at, or immediately beyond the inspection limit.
         accepted : bool
             Independent expectation for the inclusive eight-MiB boundary.
+        read_failure : bool
+            Whether the bounded stream read raises an independent OSError.
+
+        Notes
+        -----
+        Read failures propagate as the original exception even for oversized
+        inputs. Streams close after success, size rejection, and read failure;
+        every path preserves the original fixture bytes.
         """
         path = tmp_path / 'input.bin'
         data = b'x' * size
         path.write_bytes(data)
         stream = BytesIO(data)
+        failure = OSError('PRIVATE read failure') if read_failure else None
         result: bytes | None = None
         with (
-            patch.object(stream, 'read', wraps=stream.read) as read,
+            patch.object(
+                stream,
+                'read',
+                wraps=stream.read,
+                side_effect=failure,
+            ) as read,
             patch.object(Path, 'open', autospec=True, return_value=stream) as opened,
-            nullcontext() if accepted else pytest.raises(ValueError) as error,
+            nullcontext()
+            if accepted and failure is None
+            else pytest.raises(OSError if failure is not None else ValueError) as error,
         ):
             result = read_bytes(tmp_path, path.name)
         if error is None:
             assert result == data
+        elif failure is not None:
+            assert error.value is failure
         else:
             assert str(error.value) == 'input exceeds eight MiB inspection limit'
         opened.assert_called_once_with(path, 'rb')
