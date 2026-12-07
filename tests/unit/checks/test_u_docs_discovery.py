@@ -50,7 +50,14 @@ EXPECTED_IGNORED_DIRECTORIES = (
 
 
 class TestMarkdownDiscovery:
-    """Prune ignored trees while preserving lexical source discovery."""
+    """
+    Prune ignored trees while preserving lexical source discovery.
+
+    Notes
+    -----
+    Scan each eligible directory exactly once without imposing filesystem
+    enumeration order. Preserve fixture bytes and every symlink's target text.
+    """
 
     @pytest.mark.parametrize('ignored', EXPECTED_IGNORED_DIRECTORIES)
     def test_ignored_directories_are_not_scanned(
@@ -84,12 +91,14 @@ class TestMarkdownDiscovery:
         scanned = [
             Path(call.args[0]).relative_to(tmp_path) for call in scan.call_args_list
         ]
-        assert set(scanned) == {
-            Path('.'),
-            Path('docs'),
-            Path('docs') / f'{ignored}-guide',
-            Path('.github'),
-        }
+        assert sorted(scanned) == sorted(
+            (
+                Path('.'),
+                Path('docs'),
+                Path('docs') / f'{ignored}-guide',
+                Path('.github'),
+            ),
+        )
         assert snapshot_files(tmp_path) == before
 
     def test_ignored_directory_contract(self) -> None:
@@ -122,10 +131,15 @@ class TestMarkdownDiscovery:
         external.mkdir()
         target = external / 'README.md'
         target.write_text('', encoding='utf-8')
-        symlink(root / 'file.md', target)
-        symlink(root / 'directory.md', external)
-        symlink(root / 'other-directory', external)
-        symlink(root / 'missing.md', external / 'missing')
+        links = {
+            'file.md': target,
+            'directory.md': external,
+            'other-directory': external,
+            'missing.md': external / 'missing',
+        }
+        for name, destination in links.items():
+            symlink(root / name, destination)
+        link_targets = {name: os.readlink(root / name) for name in links}
         before = snapshot_files(tmp_path)
         with patch.object(os, 'scandir', wraps=os.scandir) as scan:
             assert docs._markdown_paths(root) == sorted(
@@ -137,10 +151,10 @@ class TestMarkdownDiscovery:
                     root / 'missing.md',
                 ),
             )
-        assert {Path(call.args[0]).resolve() for call in scan.call_args_list} == {
-            root.resolve(),
-            directory.resolve(),
-        }
+        assert sorted(
+            Path(call.args[0]).resolve() for call in scan.call_args_list
+        ) == sorted((root.resolve(), directory.resolve()))
+        assert {name: os.readlink(root / name) for name in links} == link_targets
         assert snapshot_files(tmp_path) == before
 
 
