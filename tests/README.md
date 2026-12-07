@@ -158,23 +158,25 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   prohibit markup reads for non-callables, unsupported signatures, and disabled rules.  The runner
   matrix crosses callable/nominal inputs with enabled/disabled overview and declaration policies
   while retaining Swift's independent member switch.  `checks/test_u_python_documentation.py` covers
-  NumPy section selection/offsets, while `checks/test_u_swift_documentation.py` retains native
-  parameter notation.  Shared markup cases vary result and exception content independently, with and
-  without a required result.  These suites share a unit-only `documentation_case` fixture with a
-  frozen `DocumentationCase` containing named markup, policy-domain, and interpreter fields.
-  `checks/test_u_logs.py` covers log diagnostics, artifact roots, exact root selection under
-  resolution failures, and unchanged undecodable inputs under both repository and explicit log
-  roots.  Readable, missing, and undecodable logs share one literal-rule policy and require exact
-  read counts.  Overlapping rules retain their configured order under both declaration orders,
-  independently of sorted filenames and line order.  `checks/test_u_test_results.py` verifies result
-  schemas, thresholds, and unchanged native mappings; a shared schema/arithmetic matrix rejects
-  every invalid case under both default and relaxed thresholds while preserving reports and both
-  policies.  `checks/test_u_test_results_inputs.py` covers pre-discovery failures and missing,
-  malformed, undecodable, or escaping evidence under configured roots, explicit roots, and
-  single-summary selection.  Mixed passing/failing reports require sorted, once-only reads whether
-  the failure comes first or last; explicit single-summary reads leave siblings untouched.  They
-  share the unit-only `passing_result_summary` and `native_result_config` fixtures.  Escaping-report
-  fixtures stay within their own pytest directory and must be rejected before reading.
+  NumPy section selection/offsets, including unrequested results and complete evidence records.
+  Shared boundary fixtures cover Returns/Yields with original indentation and first-section
+  semantics.  `checks/test_u_swift_documentation.py` retains native parameter notation.  Shared
+  markup cases vary result and exception content independently, with and without a required result.
+  These suites share a unit-only `documentation_case` fixture with a frozen `DocumentationCase`
+  containing named markup, policy-domain, and interpreter fields.  `checks/test_u_logs.py` covers
+  log diagnostics, artifact roots, exact root selection under resolution failures, and unchanged
+  undecodable inputs under both repository and explicit log roots.  Readable, missing, and
+  undecodable logs share one literal-rule policy and require exact read counts.  Overlapping rules
+  retain their configured order under both declaration orders, independently of sorted filenames and
+  line order.  `checks/test_u_test_results.py` verifies result schemas, thresholds, and unchanged
+  native mappings; a shared schema/arithmetic matrix rejects every invalid case under both default
+  and relaxed thresholds while preserving reports and both policies.
+  `checks/test_u_test_results_inputs.py` covers pre-discovery failures and missing, malformed,
+  undecodable, or escaping evidence under configured roots, explicit roots, and single-summary
+  selection.  Mixed passing/failing reports require sorted, once-only reads whether the failure
+  comes first or last; explicit single-summary reads leave siblings untouched.  They share the
+  unit-only `passing_result_summary` and `native_result_config` fixtures.  Escaping-report fixtures
+  stay within their own pytest directory and must be rejected before reading.
   `checks/test_u_changelog.py` covers calendar boundaries, first-matching-heading semantics and
   version validation before filesystem inspection.  Its shared input matrix crosses dated/missing
   changelogs with both version-prefix forms, requiring one UTF-8 read for present files and no read
