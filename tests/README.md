@@ -73,24 +73,26 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   reference inside the cycle before a later independent failure, with generic-YAML and workflow
   cases validated independently and all fixture bytes retained.  Action and workflow input-name
   contracts share a parameterized class in the action suite; workflow type/expression checks remain
-  in the workflow suite.  Both suites assert complete diagnostics and unchanged fixture bytes,
-  including unknown input precedence and sorted unknown names.  Self-reference syntax belongs in
-  `checks/test_u_actions.py`, where direct helper results and scanned quoted/unquoted references
-  share expectations.  `checks/test_u_automation_self_references.py` covers full and pins-only
-  target safety and input contracts with exact findings.  Escaping-link targets stay inside each
-  test's temporary directory, remain unread by validation, and retain their bytes and link text.
-  Template companion discovery, orphan findings, and containment have their own
-  `checks/test_u_automation_template_discovery.py` class suite.  Discovery suites share the frozen
-  `DiscoveryFault` in `support/discovery.py`: it preserves real filesystem results, injects
-  exact-path inspection errors or errors after partial glob results, and restores both Path methods
-  on scope exit.  Same-named independent inputs retain their own findings.  Metadata and placeholder
-  cases run full and pins-only validation independently, retain all consumer bytes, and require
-  exact checker-owned diagnostics.  JSON/regex parser errors and missing-companion OS errors retain
-  portable diagnostic matching.  Placeholder aliases must match their complete namespace, and full
-  validation requires callable target workflows.  File-policy coverage separates required files and
-  inspection failures (`checks/test_u_files.py`), header syntax/rules
-  (`checks/test_u_files_headers.py`), source inspection/containment
-  (`checks/test_u_files_inputs.py`), and Git/filesystem discovery
+  in the workflow suite.  Action metadata/composite cases share one harness across both YAML
+  suffixes and require one document read.  Shared-target snapshots use fresh spies per run and
+  require exactly one read of each caller and target before and after a target edit.  Both suites
+  assert complete diagnostics and unchanged fixture bytes, including unknown input precedence and
+  sorted unknown names.  Self-reference syntax belongs in `checks/test_u_actions.py`, where direct
+  helper results and scanned quoted/unquoted references share expectations.
+  `checks/test_u_automation_self_references.py` covers full and pins-only target safety and input
+  contracts with exact findings.  Escaping-link targets stay inside each test's temporary directory,
+  remain unread by validation, and retain their bytes and link text.  Template companion discovery,
+  orphan findings, and containment have their own `checks/test_u_automation_template_discovery.py`
+  class suite.  Discovery suites share the frozen `DiscoveryFault` in `support/discovery.py`: it
+  preserves real filesystem results, injects exact-path inspection errors or errors after partial
+  glob results, and restores both Path methods on scope exit.  Same-named independent inputs retain
+  their own findings.  Metadata and placeholder cases run full and pins-only validation
+  independently, retain all consumer bytes, and require exact checker-owned diagnostics.  JSON/regex
+  parser errors and missing-companion OS errors retain portable diagnostic matching.  Placeholder
+  aliases must match their complete namespace, and full validation requires callable target
+  workflows.  File-policy coverage separates required files and inspection failures
+  (`checks/test_u_files.py`), header syntax/rules (`checks/test_u_files_headers.py`), source
+  inspection/containment (`checks/test_u_files_inputs.py`), and Git/filesystem discovery
   (`checks/test_u_files_discovery.py`).  Header input cases preserve consumer bytes and reject
   escaping links before reading or applying exceptions.  Existing and dangling targets stay within
   their own pytest fixture directory; malformed headers require complete owned diagnostics.  Header
