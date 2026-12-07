@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 import pytest
 
-from popo.config import ConfigurationError, load_config
+from popo.config import ConfigurationError, ProjectConfig, load_config
 from popo.config.python_policy import PythonPolicyConfig, load_python_policy_config
 from tests.support.files import FileWriter, snapshot_files
 from tests.support.policies import PolicyWriter
@@ -32,32 +32,26 @@ PARSER_VALUE_ERROR = 'workflow-parser must be text or scoped'
 
 @pytest.fixture(name='expected_python_policy')
 def expected_python_policy_fixture(
-    tmp_path: Path,
+    expected_project_config: ProjectConfig,
 ) -> PythonPolicyConfig:
     """
     Specify complete Python defaults independently of either loader.
 
     Parameters
     ----------
-    tmp_path : Path
-        Isolated consumer root containing explicit compatibility metadata.
+    expected_project_config : ProjectConfig
+        Independent defaults for the isolated consumer root, supplied without
+        invoking either loader. This suite supplies explicit compatibility
+        metadata rather than relying on the empty-consumer requirement.
 
     Returns
     -------
     PythonPolicyConfig
         Expected metadata, local declarations, tooling and workflow settings.
     """
-    root = tmp_path.resolve()
-    return PythonPolicyConfig(
-        metadata=root / 'pyproject.toml',
+    return replace(
+        expected_project_config.python_policy,
         requires_python='>=3.13,<3.15',
-        python_version='3.13',
-        python_version_file=root / '.python-version',
-        ruff_config=root / 'pyproject.toml',
-        ruff_target_version='py313',
-        mypy_python_version='3.13',
-        workflow_directory=root / '.github/workflows',
-        workflow_parser='text',
     )
 
 
@@ -107,6 +101,13 @@ def policy_root_fixture(
 
 
 @pytest.mark.parametrize(
+    'loader',
+    (
+        pytest.param(load_python_policy_config, id='independent-loader'),
+        pytest.param(load_config, id='aggregate-loader'),
+    ),
+)
+@pytest.mark.parametrize(
     'filename',
     ('popo.toml', 'pyproject.toml'),
     ids=('standalone', 'embedded'),
@@ -114,13 +115,6 @@ def policy_root_fixture(
 class TestPythonPolicyConfiguration:
     """Preserve aggregate defaults while validating the optional parser."""
 
-    @pytest.mark.parametrize(
-        'loader',
-        (
-            pytest.param(load_python_policy_config, id='independent-loader'),
-            pytest.param(load_config, id='aggregate-loader'),
-        ),
-    )
     @pytest.mark.parametrize(
         'mode,message',
         (
@@ -170,6 +164,7 @@ class TestPythonPolicyConfiguration:
         self,
         policy_root: Path,
         filename: str,
+        loader: Callable[[Path], PythonPolicyConfig | ProjectConfig],
         expected_python_policy: PythonPolicyConfig,
         expected: Literal['text', 'scoped'],
     ) -> None:
@@ -182,20 +177,39 @@ class TestPythonPolicyConfiguration:
             Fresh standalone or embedded policy with a valid parser setting.
         filename : str
             Selected standalone or embedded policy source.
+        loader : collections.abc.Callable
+            Independent Python-policy or aggregate project loader under test.
         expected_python_policy : PythonPolicyConfig
             Complete independent model for metadata and tooling defaults.
         expected : {'text', 'scoped'}
             Workflow parser selected explicitly or supplied by the default.
+
+        Notes
+        -----
+        Each loader reads the selected policy before reading dependency
+        metadata for defaults. Embedded policy and metadata share a path but
+        remain two ordered UTF-8 reads. No other file may be read, and all
+        consumer bytes remain unchanged.
         """
         before = snapshot_files(policy_root)
         model = replace(expected_python_policy, workflow_parser=expected)
-        with patch.object(Path, 'open', autospec=True, side_effect=Path.open) as opened:
-            assert load_python_policy_config(policy_root) == model
-            assert load_config(policy_root).python_policy == model
-        assert {args[0].resolve() for args, _ in opened.call_args_list} == {
-            (policy_root / 'pyproject.toml').resolve(),
-            (policy_root / filename).resolve(),
-        }
+        with patch.object(
+            Path,
+            'open',
+            autospec=True,
+            side_effect=Path.open,
+        ) as opened:
+            loaded = loader(policy_root)
+        assert (
+            loaded.python_policy if isinstance(loaded, ProjectConfig) else loaded
+        ) == model
+        assert [
+            (args[0].resolve(), options.get('mode'), options.get('encoding'))
+            for args, options in opened.call_args_list
+        ] == [
+            ((policy_root / filename).resolve(), 'r', 'utf-8'),
+            ((policy_root / 'pyproject.toml').resolve(), 'r', 'utf-8'),
+        ]
         assert snapshot_files(policy_root) == before
 
 
