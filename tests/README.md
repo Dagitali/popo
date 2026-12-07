@@ -149,7 +149,9 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   presence expectations with blank-line and spacing-policy states, including tabs, spaces, and
   newlines, while preserving configuration/declaration object graphs;
   `checks/test_u_source_documentation_evaluation.py` covers evaluation, dialect mapping, and reader
-  contracts.  The runner matrix crosses callable/nominal inputs with enabled/disabled overview and
+  contracts.  Inapplicable-contract guards run with both Python and Swift policy defaults and
+  prohibit markup reads for non-callables, unsupported signatures, and disabled rules.  The runner
+  matrix crosses callable/nominal inputs with enabled/disabled overview and
   declaration policies while retaining Swift's independent member switch.
   `checks/test_u_python_documentation.py` covers NumPy section selection/offsets, while
   `checks/test_u_swift_documentation.py` retains native parameter notation.  Shared markup cases
