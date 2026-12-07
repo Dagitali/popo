@@ -91,7 +91,7 @@ class TestAppleMetadataDiscoveryCLI:
     """Keep discovery and all-configuration checks private and read-only."""
 
     @pytest.mark.parametrize(
-        ('mutation', 'identities'),
+        'mutation,identities',
         (
             ('baseline', ()),
             ('optional-absent', ()),

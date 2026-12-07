@@ -114,7 +114,7 @@ class TestAppleMetadataCLI:
         assert snapshot_files(apple_project) == before
 
     @pytest.mark.parametrize(
-        ('case', 'identities'),
+        'case,identities',
         (
             pytest.param('missing', ('privacy',), id='missing'),
             pytest.param('malformed', ('privacy',), id='malformed'),

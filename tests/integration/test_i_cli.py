@@ -96,7 +96,7 @@ reason = "Synthetic metadata"
         assert 'no automation files match: absent.yml' in capsys.readouterr().out
 
     @pytest.mark.parametrize(
-        ('arguments', 'path', 'content', 'status', 'message'),
+        'arguments,path,content,status,message',
         [
             (['check-docs'], 'README.md', '# Project\n', 0, 'PASS:'),
             (['audit-github-settings'], None, '', 1, 'configuration:'),
@@ -334,7 +334,7 @@ reason = "Synthetic metadata"
         assert __version__ in capsys.readouterr().out
 
     @pytest.mark.parametrize(
-        ('arguments', 'status', 'message'),
+        'arguments,status,message',
         [
             (['--version'], 0, __version__),
             (['--help'], 0, 'check-all'),
@@ -378,7 +378,7 @@ class TestHeaderPolicyCommand:
     """Exercise configured header dispatch through public CLI reporting."""
 
     @pytest.mark.parametrize(
-        ('content', 'status'),
+        'content,status',
         [('HEADER Purpose.', 0), ('missing', 1)],
     )
     def test_configured_header_check(

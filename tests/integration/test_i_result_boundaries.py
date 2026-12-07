@@ -190,7 +190,7 @@ class TestValidationCommands:
         assert '--results-root' in output.err
 
     @pytest.mark.parametrize(
-        ('source', 'message'),
+        'source,message',
         (
             pytest.param('struct Rule {}', None, id='allowed'),
             pytest.param(
