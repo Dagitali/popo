@@ -681,6 +681,10 @@ for that example. The latter install the example's pinned pre-commit runner alon
 or sdist under test, put installed commands on PATH, and clear inherited Make/Git/hook
 overrides. Each case owns a disposable consumer.
 
+Integration example cases share a function-scoped guardrails/JSON argument fixture.  It returns a
+fresh list for the CLI contract; command execution, diagnostics and byte snapshots remain explicit
+in each test.
+
 Consumer adoption tests execute Make, a Git commit through an actually installed pre-commit
 hook, and the workflow step's command locally. Matching cases pass; documentation failures fail
 every caller; recipe, hook-argument, CI-command and working-directory drift fail Make and
