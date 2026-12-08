@@ -4,6 +4,7 @@
 Test project loader defaults, overrides, exports, and domain validation.
 """
 
+import tomllib
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
@@ -152,7 +153,7 @@ class TestProjectLoaderContracts:
                     ('automation', load_automation_config),
                 )
                 for case, content, message in (
-                    ('invalid-toml', '[', 'invalid TOML'),
+                    ('invalid-toml', '[', None),
                     ('invalid-tool', 'tool = 1', 'tool must be a TOML table'),
                     (
                         'invalid-popo',
@@ -172,7 +173,7 @@ class TestProjectLoaderContracts:
                     (
                         'dependency-mode',
                         '[tool.popo.dependencies]\nmode = "unknown"',
-                        'dependency mode must be',
+                        'dependency mode must be minimum-constraints or exact',
                     ),
                     (
                         'empty-metadata',
@@ -182,7 +183,7 @@ class TestProjectLoaderContracts:
                     (
                         'python-version',
                         '[tool.popo.python-policy]\npython-version = 313',
-                        'python-version must be',
+                        'python-version must be a non-empty string',
                     ),
                     ('project-table', 'project = []', 'project must be a TOML table'),
                 )
@@ -195,7 +196,7 @@ class TestProjectLoaderContracts:
         write_file: FileWriter,
         loader: ConfigLoader,
         content: str,
-        message: str,
+        message: str | None,
     ) -> None:
         """
         Reject shared root errors and project-specific policy errors.
@@ -214,13 +215,25 @@ class TestProjectLoaderContracts:
             Project or automation loader under test.
         content : str
             Invalid project configuration supplied to the loader.
-        message : str
-            Regular expression matching the expected configuration error.
+        message : str or None
+            Complete owned configuration error, or None for malformed TOML
+            whose complete diagnostic comes from an independent native parser.
+
+        Notes
+        -----
+        Native TOML wording may vary with Python versions. Compare the exact
+        current parser detail and selected source path without permitting
+        truncated diagnostics or unrelated prefix/suffix text.
         """
-        write_file('pyproject.toml', content)
+        policy = write_file('pyproject.toml', content)
         before = snapshot_files(tmp_path)
-        with pytest.raises(ConfigurationError, match=message):
+        if message is None:
+            with pytest.raises(tomllib.TOMLDecodeError) as native:
+                tomllib.loads(content)
+            message = f'{policy}: invalid TOML: {native.value}'
+        with pytest.raises(ConfigurationError) as raised:
             loader(tmp_path)
+        assert str(raised.value) == message
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize('filename', ('popo.toml', 'pyproject.toml'))
