@@ -1,4 +1,8 @@
-"""Normalize version text in the Python consumer example."""
+"""
+:mod:`guardrail_example` package.
+
+Normalize version text in the Python consumer example.
+"""
 
 from packaging.version import Version
 

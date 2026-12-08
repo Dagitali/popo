@@ -60,12 +60,14 @@ guide] defines required-check activation.
 
 ### CI
 
-CI runs the default quality gate and artifact checks on Python 3.13 and 3.14, exercises both
-lowest/newest dependency boundaries, reports coverage, and tests installations on macOS and Windows.
-Artifact tests on Linux/macOS also exercise the [consumer examples] for Swift, Python and Python CDK
-through Make, an installed Git hook, and each workflow's command using wheel and sdist
-installations. Windows keeps native installed-CLI coverage and skips these POSIX examples. Executing
-the workflow command locally does not establish that the consumer workflow ran on GitHub.
+The default gate includes deterministic repository meta-tests; artifact builds and clean
+installations remain separate explicit steps.  CI runs the default quality gate and artifact checks
+on Python 3.13 and 3.14, exercises both lowest/newest dependency boundaries, reports coverage, and
+tests installations on macOS and Windows.  Artifact tests on Linux/macOS also exercise the
+[consumer examples] for Swift, Python and Python CDK through Make, an installed Git hook, and each
+workflow's command using wheel and sdist installations.  Windows keeps native installed-CLI coverage
+and skips these POSIX examples.  Executing the workflow command locally does not establish that the
+consumer workflow ran on GitHub.
 
 CI may download dependencies; it does not deploy resources or publish packages. Local validation
 does not establish hosted platform success.

@@ -6,7 +6,6 @@ Inspect installed result/boundary commands outside the source checkout.
 
 import json
 from pathlib import Path
-from typing import Self
 
 import pytest
 
@@ -29,7 +28,7 @@ class TestInstalledValidation:
         ('check-test-results', 'check-swift-boundaries', 'check-python-boundaries'),
     )
     def test_installed_checks_are_read_only_and_redacted(
-        self: Self,
+        self,
         installation: Installation,
         tmp_path: Path,
         module: bool,

@@ -1,7 +1,8 @@
 """
 :mod:`popo.checks.apple_artifact` module.
 
-Inspect explicitly supplied signed-export reports, never signatures or archives.
+Inspect explicitly supplied signed-export reports, never signatures or
+archives.
 """
 
 import json

@@ -7,14 +7,14 @@ Reject ambiguous optional expectations, key patterns and discovery selectors.
 """
 
 from pathlib import Path
-from typing import Self
+from unittest.mock import patch
 
 import pytest
 
 from popo.config import ConfigurationError
 from popo.config.apple_metadata import load_apple_metadata_config
-from tests.support.apple_metadata import POLICY
 from tests.support.files import FileWriter, snapshot_files
+from tests.support.policies import PolicyWriter
 
 # SECTION: CONSTANTS
 
@@ -35,229 +35,46 @@ rule-ids = ["local"]
 # !SECTION
 
 
+# SECTION: FIXTURES
+
+
+@pytest.fixture(name='write_policy', params=('popo.toml', 'pyproject.toml'))
+def write_policy_fixture(
+    request: pytest.FixtureRequest,
+    write_file: FileWriter,
+) -> PolicyWriter:
+    """
+    Write metadata policy under either supported consumer namespace.
+
+    Parameters
+    ----------
+    request : pytest.FixtureRequest
+        Standalone or embedded policy source selected for this scenario.
+    write_file : FileWriter
+        UTF-8 writer rooted in the isolated consumer directory.
+
+    Returns
+    -------
+    PolicyWriter
+        Writer preserving literal values while transforming table headers,
+        without reading configuration or native metadata inputs.
+    """
+    return PolicyWriter(write_file, str(request.param))
+
+
+# !SECTION
+
+
 # SECTION: TESTS
-
-
-class TestAppleMetadataConfiguration:
-    """Check explicit selectors, typed expectations and rule requirements."""
-
-    @pytest.mark.parametrize(
-        ('content', 'message'),
-        (
-            pytest.param(
-                '[tool.popo.apple-metadata]\nrules=[]',
-                'apple-metadata: requires nonempty rules',
-                id='empty-rules',
-            ),
-            pytest.param(
-                '[[tool.popo.apple-metadata.rules]]\n'
-                'id="empty"\nkind="plist"\npath="Info.plist"',
-                'apple-metadata: empty rule requirements',
-                id='empty-requirements',
-            ),
-        ),
-    )
-    def test_empty_rules_or_requirements_are_rejected(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-        content: str,
-        message: str,
-    ) -> None:
-        """
-        Reject policies with no rules or rules with no assertions to perform.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Isolated consumer root without native metadata files.
-        write_file : FileWriter
-            UTF-8 writer creating only the malformed policy.
-        content : str
-            Explicit empty rule collection or otherwise valid empty plist rule.
-        message : str
-            Exact loader diagnostic identifying the missing requirements.
-        """
-        write_file('pyproject.toml', content)
-        before = snapshot_files(tmp_path)
-        with pytest.raises(ConfigurationError) as raised:
-            load_apple_metadata_config(tmp_path)
-        assert str(raised.value) == message
-        assert snapshot_files(tmp_path) == before
-
-    @pytest.mark.parametrize(
-        ('before', 'after', 'message'),
-        (
-            *(
-                pytest.param(before, after, message, id=label)
-                for label, before, after, message in (
-                    (
-                        'invalid-kind',
-                        'kind = "plist"',
-                        'kind = "json"',
-                        'kind must be plist or xcode',
-                    ),
-                    (
-                        'invalid-id',
-                        'id = "privacy"',
-                        'id = "invalid id"',
-                        'invalid rule id',
-                    ),
-                    (
-                        'duplicate-id',
-                        'id = "identity"',
-                        'id = "privacy"',
-                        'duplicate rule id',
-                    ),
-                    (
-                        'parent-path',
-                        'path = "Info.plist"',
-                        'path = "../Info.plist"',
-                        'requires a confined literal path',
-                    ),
-                    (
-                        'absolute-path',
-                        'path = "Info.plist"',
-                        'path = "/Info.plist"',
-                        'requires a confined literal path',
-                    ),
-                    (
-                        'dot-path',
-                        'path = "Info.plist"',
-                        'path = "./Info.plist"',
-                        'requires a confined literal path',
-                    ),
-                    (
-                        'empty-path',
-                        'path = "Info.plist"',
-                        'path = ""',
-                        'requires a confined literal path',
-                    ),
-                    (
-                        'nonstring-path',
-                        'path = "Info.plist"',
-                        'path = 1',
-                        'requires a confined literal path',
-                    ),
-                    (
-                        'unknown-setting',
-                        'absent = ["PrivateKey"]',
-                        'unknown = true',
-                        'unknown rule setting',
-                    ),
-                    (
-                        'nonstring-list-member',
-                        'absent = ["PrivateKey"]',
-                        'absent = [1]',
-                        'expected a list of nonblank strings',
-                    ),
-                    (
-                        'duplicate-list-member',
-                        'absent = ["PrivateKey"]',
-                        'absent = ["a", "a"]',
-                        'duplicate list entry',
-                    ),
-                    (
-                        'contradictory-keys',
-                        'absent = ["PrivateKey"]',
-                        'absent = ["ITSAppUsesNonExemptEncryption"]',
-                        'contradictory key requirements',
-                    ),
-                    (
-                        'plist-target',
-                        'absent = ["PrivateKey"]',
-                        'target = "not-allowed"',
-                        'plist rules cannot select targets',
-                    ),
-                    (
-                        'invalid-scope',
-                        'target = "Example"',
-                        'scope = "invalid"',
-                        'invalid xcode scope',
-                    ),
-                    (
-                        'project-scope-target',
-                        'target = "Example"',
-                        'scope = "project"\ntarget = "Example"',
-                        'xcode needs target, configurations and string values',
-                    ),
-                    (
-                        'nonstring-target',
-                        'target = "Example"',
-                        'target = 1',
-                        'target must be a string',
-                    ),
-                    (
-                        'empty-target',
-                        'target = "Example"',
-                        'target = ""',
-                        'xcode needs target, configurations and string values',
-                    ),
-                    (
-                        'empty-configurations',
-                        'target = "Example"\nconfigurations = ["Debug", "Release"]',
-                        'target = "Example"\nconfigurations = []',
-                        'xcode needs target, configurations and string values',
-                    ),
-                    (
-                        'nonstring-xcode-value',
-                        'PRODUCT_BUNDLE_IDENTIFIER = "com.example.app"',
-                        'S = false',
-                        'xcode needs target, configurations and string values',
-                    ),
-                    (
-                        'nonfinite-value',
-                        'ITSAppUsesNonExemptEncryption = false',
-                        'Value = inf',
-                        'unsupported expected values',
-                    ),
-                    (
-                        'date-value',
-                        'ITSAppUsesNonExemptEncryption = false',
-                        'Value = 2026-11-03',
-                        'unsupported expected values',
-                    ),
-                )
-            ),
-        ),
-    )
-    def test_invalid_policy_is_rejected(
-        self: Self,
-        tmp_path: Path,
-        before: str,
-        after: str,
-        message: str,
-    ) -> None:
-        """
-        Reject unsafe selectors, contradictory keys and unsupported values.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Disposable policy root.
-        before, after : str
-            Literal mutation isolating one invalid policy field.
-        message : str
-            Exact diagnostic detail following the Apple-metadata prefix.
-        """
-        assert POLICY.count(before) == 1
-        (tmp_path / 'pyproject.toml').write_text(
-            POLICY.replace(before, after, 1),
-            encoding='utf-8',
-        )
-        original = snapshot_files(tmp_path)
-        with pytest.raises(ConfigurationError) as raised:
-            load_apple_metadata_config(tmp_path)
-        assert str(raised.value) == f'apple-metadata: {message}'
-        assert snapshot_files(tmp_path) == original
 
 
 class TestAppleMetadataCoverageConfiguration:
     """Reject unsafe discovery selectors and ambiguous coverage references."""
 
     def test_invalid_coverage_collection_is_rejected(
-        self: Self,
+        self,
         tmp_path: Path,
+        write_policy: PolicyWriter,
     ) -> None:
         """
         Reject a table where a coverage array is required.
@@ -266,36 +83,82 @@ class TestAppleMetadataCoverageConfiguration:
         ----------
         tmp_path : pathlib.Path
             Disposable consumer root.
+        write_policy : PolicyWriter
+            Writer selecting standalone or embedded policy independently.
         """
-        (tmp_path / 'pyproject.toml').write_text(
+        write_policy(
             '[tool.popo.apple-metadata]\ncoverage = {}\n' + RULE,
-            encoding='utf-8',
         )
-        with pytest.raises(ConfigurationError, match='coverage must be a list'):
+        original = snapshot_files(tmp_path)
+        with pytest.raises(ConfigurationError) as raised:
             load_apple_metadata_config(tmp_path)
+        assert str(raised.value) == 'apple-metadata: coverage must be a list'
+        assert snapshot_files(tmp_path) == original
 
     @pytest.mark.parametrize(
-        ('before', 'after'),
+        'before,after,message',
         (
-            ('id = "local-scope"', 'id = "local"'),
-            ('id = "local-scope"', 'id = 1'),
-            ('id = "local-scope"', 'id = "invalid id"'),
-            ('rule-ids = ["local"]', 'rule-ids = ["unknown"]'),
-            ('rule-ids = ["local"]', 'rule-ids = []'),
-            ('include = ["Config/Local*.plist"]', 'include = []'),
-            ('include = ["Config/Local*.plist"]', 'include = ["../*.plist"]'),
-            ('include = ["Config/Local*.plist"]', 'include = ["/Config/*.plist"]'),
-            ('include = ["Config/Local*.plist"]', 'include = ["Config/**/*.plist"]'),
-            ('include = ["Config/Local*.plist"]', 'include = ["*/Local.plist"]'),
-            ('include = ["Config/Local*.plist"]', 'include = ["Config/./*.plist"]'),
-            ('include = ["Config/Local*.plist"]', 'unknown = true'),
+            ('id = "local-scope"', 'id = "local"', 'invalid or duplicate coverage id'),
+            ('id = "local-scope"', 'id = 1', 'invalid or duplicate coverage id'),
+            (
+                'id = "local-scope"',
+                'id = "invalid id"',
+                'invalid or duplicate coverage id',
+            ),
+            (
+                'rule-ids = ["local"]',
+                'rule-ids = ["unknown"]',
+                'coverage needs patterns and plist rules',
+            ),
+            (
+                'rule-ids = ["local"]',
+                'rule-ids = []',
+                'coverage needs patterns and plist rules',
+            ),
+            (
+                'include = ["Config/Local*.plist"]',
+                'include = []',
+                'coverage needs patterns and plist rules',
+            ),
+            (
+                'include = ["Config/Local*.plist"]',
+                'include = ["../*.plist"]',
+                'requires a confined literal path',
+            ),
+            (
+                'include = ["Config/Local*.plist"]',
+                'include = ["/Config/*.plist"]',
+                'requires a confined literal path',
+            ),
+            (
+                'include = ["Config/Local*.plist"]',
+                'include = ["Config/**/*.plist"]',
+                'coverage needs literal directories and filename globs',
+            ),
+            (
+                'include = ["Config/Local*.plist"]',
+                'include = ["*/Local.plist"]',
+                'coverage needs literal directories and filename globs',
+            ),
+            (
+                'include = ["Config/Local*.plist"]',
+                'include = ["Config/./*.plist"]',
+                'requires a confined literal path',
+            ),
+            (
+                'include = ["Config/Local*.plist"]',
+                'unknown = true',
+                'invalid coverage settings',
+            ),
         ),
     )
     def test_invalid_file_coverage_is_rejected(
-        self: Self,
+        self,
         tmp_path: Path,
+        write_policy: PolicyWriter,
         before: str,
         after: str,
+        message: str,
     ) -> None:
         """
         Reject unconfined discovery, unknown references and reused identifiers.
@@ -304,40 +167,64 @@ class TestAppleMetadataCoverageConfiguration:
         ----------
         tmp_path : pathlib.Path
             Disposable consumer root.
+        write_policy : PolicyWriter
+            Writer selecting standalone or embedded policy independently.
         before, after : str
             Independent coverage mutation.
+        message : str
+            Exact diagnostic detail following the Apple-metadata prefix.
         """
-        (tmp_path / 'pyproject.toml').write_text(
-            RULE + COVERAGE.replace(before, after),
-            encoding='utf-8',
+        assert COVERAGE.count(before) == 1
+        write_policy(
+            RULE + COVERAGE.replace(before, after, 1),
         )
-        with pytest.raises(ConfigurationError, match='apple-metadata:'):
+        original = snapshot_files(tmp_path)
+        with pytest.raises(ConfigurationError) as raised:
             load_apple_metadata_config(tmp_path)
+        assert str(raised.value) == f'apple-metadata: {message}'
+        assert snapshot_files(tmp_path) == original
 
 
 class TestAppleMetadataRuleAssertions:
     """Keep new contracts opt-in and reject unsafe or contradictory policy."""
 
     @pytest.mark.parametrize(
-        'extra',
+        'extra,message',
         (
-            'optional-expected = []',
-            'optional-expected = {Value = inf}',
-            'optional-expected = {Secret = "value"}',
-            'expected = {Value = "a"}\noptional-expected = {Value = "a"}',
-            'required-anywhere = ["Secret"]',
-            'required-anywhere = [1]',
-            'absent-patterns = ["["]',
-            'absent-patterns = [" "]',
-            'absent-patterns = ["Value"]\nexpected = {Value = "value"}',
-            'absent-patterns = ["Value"]\nrequired-anywhere = ["Value"]',
-            'absent-patterns = ["Value"]\noptional-expected = {Value = "v"}',
+            ('optional-expected = []', 'unsupported optional values'),
+            ('optional-expected = {Value = inf}', 'unsupported optional values'),
+            (
+                'optional-expected = {Secret = "value"}',
+                'contradictory key requirements',
+            ),
+            (
+                'expected = {Value = "a"}\noptional-expected = {Value = "a"}',
+                'contradictory key requirements',
+            ),
+            ('required-anywhere = ["Secret"]', 'contradictory key requirements'),
+            ('required-anywhere = [1]', 'expected a list of nonblank strings'),
+            ('absent-patterns = ["["]', 'invalid key pattern'),
+            ('absent-patterns = [" "]', 'expected a list of nonblank strings'),
+            (
+                'absent-patterns = ["Value"]\nexpected = {Value = "value"}',
+                'contradictory key requirements',
+            ),
+            (
+                'absent-patterns = ["Value"]\nrequired-anywhere = ["Value"]',
+                'contradictory key requirements',
+            ),
+            (
+                'absent-patterns = ["Value"]\noptional-expected = {Value = "v"}',
+                'contradictory key requirements',
+            ),
         ),
     )
     def test_invalid_extensions_are_rejected(
-        self: Self,
+        self,
         tmp_path: Path,
+        write_policy: PolicyWriter,
         extra: str,
+        message: str,
     ) -> None:
         """
         Reject invalid values, regular expressions and conflicting assertions.
@@ -346,18 +233,39 @@ class TestAppleMetadataRuleAssertions:
         ----------
         tmp_path : pathlib.Path
             Disposable consumer root.
+        write_policy : PolicyWriter
+            Writer selecting standalone or embedded policy independently.
         extra : str
             Malformed or contradictory rule fields.
+        message : str
+            Exact diagnostic detail following the Apple-metadata prefix.
         """
-        (tmp_path / 'pyproject.toml').write_text(RULE + extra, encoding='utf-8')
-        with pytest.raises(ConfigurationError, match='apple-metadata:'):
+        write_policy(RULE + extra)
+        original = snapshot_files(tmp_path)
+        with pytest.raises(ConfigurationError) as raised:
             load_apple_metadata_config(tmp_path)
+        assert str(raised.value) == f'apple-metadata: {message}'
+        assert snapshot_files(tmp_path) == original
 
-    @pytest.mark.parametrize('value', ('false', '0', '[]', '{Enabled = true}'))
+    @pytest.mark.parametrize(
+        'value,expected',
+        (
+            pytest.param('false', False, id='false'),
+            pytest.param('0', 0, id='zero'),
+            pytest.param('[]', [], id='array'),
+            pytest.param('{Enabled = true}', {'Enabled': True}, id='table'),
+            pytest.param('true', True, id='true'),
+            pytest.param('""', '', id='empty-string'),
+            pytest.param('1.5', 1.5, id='finite-float'),
+            pytest.param('[{Enabled = false}]', [{'Enabled': False}], id='nested'),
+        ),
+    )
     def test_optional_plist_values_remain_typed(
-        self: Self,
+        self,
         tmp_path: Path,
+        write_policy: PolicyWriter,
         value: str,
+        expected: object,
     ) -> None:
         """
         Load typed optional plist expectations without reading metadata.
@@ -366,16 +274,29 @@ class TestAppleMetadataRuleAssertions:
         ----------
         tmp_path : pathlib.Path
             Disposable consumer root.
+        write_policy : PolicyWriter
+            Writer selecting standalone or embedded policy independently.
         value : str
             Supported native value represented in TOML.
+        expected : object
+            Independent decoded value, including its exact native type.
         """
-        (tmp_path / 'pyproject.toml').write_text(
+        policy = write_policy(
             RULE + f'optional-expected = {{Value = {value}}}\n' + COVERAGE,
-            encoding='utf-8',
         )
-        config = load_apple_metadata_config(tmp_path)
-        assert config.rules[0].optional_expected
+        original = snapshot_files(tmp_path)
+        with patch.object(
+            Path,
+            'read_text',
+            autospec=True,
+            side_effect=Path.read_text,
+        ) as read:
+            config = load_apple_metadata_config(tmp_path)
+        read.assert_called_once_with(policy, encoding='utf-8')
+        assert config.rules[0].optional_expected == {'Value': expected}
+        assert type(config.rules[0].optional_expected['Value']) is type(expected)
         assert config.coverage[0].rule_ids == ('local',)
+        assert snapshot_files(tmp_path) == original
 
 
 class TestAppleMetadataSelectionConfiguration:
@@ -390,8 +311,9 @@ class TestAppleMetadataSelectionConfiguration:
         ),
     )
     def test_invalid_global_selection_is_rejected(
-        self: Self,
+        self,
         tmp_path: Path,
+        write_policy: PolicyWriter,
         fields: str,
     ) -> None:
         """
@@ -401,16 +323,23 @@ class TestAppleMetadataSelectionConfiguration:
         ----------
         tmp_path : pathlib.Path
             Disposable consumer root.
+        write_policy : PolicyWriter
+            Writer selecting standalone or embedded policy independently.
         fields : str
             Invalid global selector or non-string setting expectation.
         """
-        policy = RULE.replace('kind = "plist"', 'kind = "xcode"')
-        (tmp_path / 'pyproject.toml').write_text(
+        assert RULE.count('kind = "plist"') == 1
+        policy = RULE.replace('kind = "plist"', 'kind = "xcode"', 1)
+        write_policy(
             policy + 'scope = "all-configurations"\n' + fields,
-            encoding='utf-8',
         )
-        with pytest.raises(ConfigurationError, match='apple-metadata:'):
+        original = snapshot_files(tmp_path)
+        with pytest.raises(ConfigurationError) as raised:
             load_apple_metadata_config(tmp_path)
+        assert str(raised.value) == (
+            'apple-metadata: xcode needs target, configurations and string values'
+        )
+        assert snapshot_files(tmp_path) == original
 
 
 # !SECTION

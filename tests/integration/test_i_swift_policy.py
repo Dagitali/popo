@@ -24,7 +24,7 @@ class TestSwiftPolicyCommands:
     """
 
     @pytest.mark.parametrize(
-        ('observed', 'message'),
+        'observed,message',
         (
             pytest.param('6.2.0', None, id='supported'),
             pytest.param(

@@ -84,8 +84,8 @@ class TestHostedCommandLine:
 
     @pytest.mark.parametrize(
         'denied',
-        [False, True],
-        ids=['verified', 'inaccessible'],
+        (False, True),
+        ids=('verified', 'inaccessible'),
     )
     def test_policy_reporting(
         self,

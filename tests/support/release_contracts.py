@@ -6,7 +6,6 @@ Provide disposable consumer records, source repositories, and artifact reports.
 
 import json
 import plistlib
-import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +13,7 @@ import pytest
 
 from popo.checks.release_evidence import fingerprint
 from popo.config.release_contracts import load_release_config
+from tests.support.git import GitRunner
 
 # SECTION: CONSTANTS
 
@@ -152,24 +152,7 @@ def git(
     subprocess.SubprocessError, OSError
         Fixture Git setup fails or exceeds its deadline.
     """
-    return subprocess.check_output(
-        [
-            'git',
-            '-C',
-            str(root),
-            '-c',
-            'core.hooksPath=/dev/null',
-            '-c',
-            'commit.gpgsign=false',
-            '-c',
-            'user.name=Fixture',
-            '-c',
-            'user.email=fixture@example.invalid',
-            *arguments,
-        ],
-        timeout=30,
-        stderr=subprocess.DEVNULL,
-    )
+    return GitRunner()(root, *arguments)
 
 
 # !SECTION

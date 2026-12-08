@@ -94,8 +94,8 @@ def artifact_directory_fixture(
 @pytest.fixture(
     name='artifact',
     scope='module',
-    params=['*.whl', '*.tar.gz'],
-    ids=['wheel', 'sdist'],
+    params=('*.whl', '*.tar.gz'),
+    ids=('wheel', 'sdist'),
 )
 def artifact_fixture(
     request: pytest.FixtureRequest,

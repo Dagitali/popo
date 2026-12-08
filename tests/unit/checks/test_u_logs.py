@@ -5,8 +5,7 @@ Exercise redacted log diagnostics and artifact boundaries.
 """
 
 from pathlib import Path
-from typing import Self
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import pytest
 
@@ -57,30 +56,37 @@ class TestRedactedLogs:
     """Keep private lines out of both rule findings and read errors."""
 
     @pytest.mark.parametrize(
-        ('content', 'expected'),
+        'content,expected',
         (
             pytest.param(
-                'Normal\nInvalid frame dimension: PRIVATE BALANCE\n',
+                b'Normal\nInvalid frame dimension: PRIVATE BALANCE\n',
                 ('private.log:2: layout',),
                 id='redacted-finding',
             ),
-            pytest.param('Normal\n', (), id='clean'),
+            pytest.param(b'Normal\n', (), id='clean'),
             pytest.param(None, ('no inputs match: **/*.log',), id='missing'),
+            pytest.param(
+                b'PRIVATE\xff',
+                ('private.log: cannot read UTF-8 input',),
+                id='undecodable',
+            ),
         ),
     )
-    def test_named_literal_findings_and_clean_inputs(
-        self: Self,
+    def test_selected_inputs_remain_read_only_and_redacted(
+        self,
         tmp_path: Path,
         artifact_root: Path | None,
         write_file: FileWriter,
-        content: str | None,
+        content: bytes | None,
         expected: tuple[str, ...],
     ) -> None:
         """
-        Report named findings, clean logs and missing inputs independently.
+        Report named findings, clean, missing, and undecodable logs.
 
         Literal matches report rule names and line numbers without revealing
-        private log text; validation leaves consumer and artifact bytes intact.
+        private log text. Decode failures also suppress private contents.
+        Read each selected file exactly once; validation leaves consumer and
+        artifact bytes intact and does not read when discovery finds nothing.
 
         Parameters
         ----------
@@ -90,8 +96,8 @@ class TestRedactedLogs:
             Explicit artifact directory, or None to use the consumer root.
         write_file : FileWriter
             Shared UTF-8 writer creating the consumer policy.
-        content : str | None
-            Log contents, or None to leave the selected input absent.
+        content : bytes or None
+            Readable or undecodable bytes, or None to leave the log absent.
         expected : tuple[str, ...]
             Exact ordered diagnostics; an empty tuple denotes a clean log.
         """
@@ -102,17 +108,37 @@ class TestRedactedLogs:
         )
         artifact = artifact_root or tmp_path
         if content is not None:
-            (artifact / 'private.log').write_text(content, encoding='utf-8')
+            (artifact / 'private.log').write_bytes(content)
         config = load_source_check(tmp_path, 'logs')
         before = snapshot_files(tmp_path)
-        assert logs.validate(config, artifact_root) == list(expected)
+        with patch.object(
+            Path,
+            'read_text',
+            autospec=True,
+            side_effect=Path.read_text,
+        ) as read:
+            assert logs.validate(config, artifact_root) == list(expected)
+        assert read.call_args_list == (
+            [call(artifact / 'private.log', encoding='utf-8')]
+            if content is not None
+            else []
+        )
         assert snapshot_files(tmp_path) == before
 
+    @pytest.mark.parametrize(
+        'patterns,rules',
+        (
+            ('warning="WARN", broad="WAR"', ('warning', 'broad')),
+            ('broad="WAR", warning="WARN"', ('broad', 'warning')),
+        ),
+    )
     def test_overlapping_rules_preserve_redacted_order(
-        self: Self,
+        self,
         tmp_path: Path,
         artifact_root: Path | None,
         write_file: FileWriter,
+        patterns: str,
+        rules: tuple[str, ...],
     ) -> None:
         """
         Report each matching rule once per line, in declaration order.
@@ -125,10 +151,14 @@ class TestRedactedLogs:
             Explicit artifact directory, or None to use the consumer root.
         write_file : FileWriter
             Shared UTF-8 writer creating the consumer policy.
+        patterns : str
+            TOML assignments whose declaration order must be retained.
+        rules : tuple[str, ...]
+            Independent expected rule names, deliberately not sorted.
         """
         write_file(
             'popo.toml',
-            '[logs]\ninclude=["**/*.log"]\npatterns={warning="WARN", broad="WAR"}',
+            f'[logs]\ninclude=["**/*.log"]\npatterns={{{patterns}}}',
         )
         boundary = artifact_root or tmp_path
         for filename in ('z.log', 'a.log'):
@@ -142,16 +172,16 @@ class TestRedactedLogs:
             f'{filename}:{line}: {rule}'
             for filename in ('a.log', 'z.log')
             for line in (1, 3)
-            for rule in ('warning', 'broad')
+            for rule in rules
         ]
         assert snapshot_files(tmp_path) == before
 
-    @pytest.mark.parametrize('error', [OSError, ValueError])
+    @pytest.mark.parametrize('error', (OSError, ValueError))
     def test_root_resolution_failures_are_redacted(
-        self: Self,
+        self,
         tmp_path: Path,
         write_file: FileWriter,
-        error: type[Exception],
+        error: type[OSError | ValueError],
         artifact_root: Path | None,
     ) -> None:
         """
@@ -163,7 +193,7 @@ class TestRedactedLogs:
             Per-test temporary directory supplied by pytest.
         write_file : FileWriter
             Shared UTF-8 writer creating the consumer policy.
-        error : type[Exception]
+        error : type[OSError] or type[ValueError]
             Error value or exception class injected by the scenario.
         artifact_root : Path | None
             Explicit artifact directory, or None to use the consumer root.

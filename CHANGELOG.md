@@ -176,6 +176,26 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+- Normalize unit-test filenames to single underscores, including focused suite aspect separators,
+  and update module references and source-ownership checks.
+- Mirror every Python source module under `tests/unit/`, retain source names in split suites, keep
+  `checks/`, `config/`, and `schemas/` directly under the unit root, separate repository behavior
+  tests, and enforce source-to-unit ownership during validation.
+- Classify static repository structure, hook, and workflow policy as meta-tests, preserve their
+  default execution, and add `make test-repository` without enabling artifact builds by default.
+- Fix heading anchors for angle-wrapped Markdown link and image destinations, including titled
+  links, by parsing inline labels before stripping HTML-like text.
+- Encapsulate Python callable signature analysis in an immutable class, separating annotation,
+  receiver, and parameter-layout rules from declaration/body collection.
+- Separate argument construction into a command-family parser builder, preserving CLI help,
+  defaults, command order, handlers, and the `popo.cli.create_parser` entry point.
+- Reuse one CommonMark parser per inspected Markdown document while preserving document-local
+  references, visible heading labels, and duplicate anchors.
+- Simplify output-command dispatch through a shared handler lookup without
+  changing command-specific error handling or reports.
+- Organize the remaining standalone unit tests into fixture-driven class suites
+  without changing their scenarios or parameterization.
+
 ## [0.24.3] - 2026-12-03
 
 ### Fixed

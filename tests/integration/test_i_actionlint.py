@@ -41,7 +41,7 @@ class TestActionlintCommandLine:
         (False, True),
         ids=('real-temp', 'aliased-temp'),
     )
-    @pytest.mark.parametrize('status', [0, 17])
+    @pytest.mark.parametrize('status', (0, 17))
     def test_actionlint_compatibility(
         self,
         tmp_path: Path,
@@ -113,12 +113,12 @@ class TestActionlintCommandLine:
 
     @pytest.mark.parametrize(
         'source,expected',
-        [
+        (
             ('uses: "$/actions/test@main"', 'invalid self-repository'),
             ('uses: "$/actions/missing"', 'missing local'),
             ('uses: "$/../outside"', 'invalid self-repository'),
             ('uses: one\nuses: two', 'duplicate YAML key'),
-        ],
+        ),
     )
     def test_actionlint_rejects_invalid_source(
         self,
@@ -150,7 +150,7 @@ class TestActionlintCommandLine:
         write_file('.github/workflows/probe.yml', source)
         before = snapshot_files(tmp_path)
         runner = Mock(side_effect=AssertionError('invalid source must not launch'))
-        monkeypatch.setattr(subprocess, 'run', runner)
+        monkeypatch.setattr(subprocess, 'Popen', runner)
         assert (
             main(
                 [

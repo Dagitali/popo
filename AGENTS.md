@@ -52,13 +52,16 @@ system-level instructions take precedence.
 
 ## Repository Map
 
-- `src/popo/cli.py` owns command parsing, dispatch, and exit behavior.
+- `src/popo/cli.py` owns dispatch and exit behavior; `src/popo/_parser.py` owns argument
+  construction behind the existing `create_parser` entry point.
 - `src/popo/_commands.py` owns native offline adapters, defaults, and their shared registry.
 - `src/popo/config/` owns configuration models, shared parsing, and domain defaults.
 - `src/popo/checks/` owns read-only validators; `src/popo/support.py` owns discovery and text reporting.
 - `src/popo/reporting.py` owns structured native-check results and text/JSON output.
-- `tests/unit/` and `tests/integration/` cover the default deterministic suite.
-- `tests/meta/` and `tests/e2e/` cover opt-in artifacts and installed commands.
+- `tests/unit/`, `tests/integration/`, and `tests/meta/repository/` cover default deterministic
+  checks.
+- Repository meta-tests inspect structure/configuration; isolated Make/guard behavior remains unit.
+- `tests/meta/test_m_package_artifacts.py` and `tests/e2e/` cover opt-in artifacts and installed commands.
 - `tests/support/` contains shared fixtures, not another test layer.
 - Root Markdown provides project-wide entry points; `docs/` contains detailed guides and records.
 - `.github/actions/` and `.github/workflows/` define setup, validation, and delivery automation.
@@ -75,7 +78,7 @@ Validate schema-copy provenance and installed wheel/sdist behavior when changing
 
 - Add or update tests whenever command behavior or configuration changes.
 - Organize tests by unit, integration, meta, and e2e scope; keep shared fixtures in tests/support.
-  Default checks run unit and integration tests; artifact layers are opt-in.
+  Default checks run unit, integration, and repository meta-tests; artifact layers are opt-in.
 - Use single-quoted Python strings, an 88-character line length, and strict typing.
 - Limit Python docstring lines to 79 characters, including indentation.
 - Use NumPy-style public docstrings with meaningful parameter, return, and exception contracts.
@@ -112,11 +115,11 @@ then run the default quality gate when practical:
 | Markdown documentation | `make docs-markdown` |
 | Release candidate | `make release-changelog RELEASE_VERSION=vMAJOR.MINOR.PATCH` and `make check-release` |
 
-`make check` covers lint, formatting, typing, unit/integration tests, and repository policy. It does
-not build distributions or exercise clean installations. Changes to shared artifact fixtures must
-also exercise their build-on-demand path without supplying `--artifact-dir`; the focused
-distribution and installation targets do this by default. A passing prebuilt-artifact test does not
-validate artifact creation.
+`make check` covers lint, formatting, typing, unit/integration/repository meta-tests, and policy.
+It does not build distributions or exercise clean installations.  Changes to shared artifact
+fixtures must also exercise their build-on-demand path without supplying `--artifact-dir`; the
+focused distribution and installation targets do this by default.  A passing prebuilt-artifact test
+does not validate artifact creation.
 
 Artifact checks may download dependencies and use temporary environments; they do not publish. For
 release validation, use a fresh `PYTHON_DIST_DIR` rather than deleting unrelated artifacts, and

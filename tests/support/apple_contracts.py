@@ -127,7 +127,7 @@ def apple_consumer(
     tmp_path: Path,
 ) -> Path:
     """
-        Build real synthetic project, icon, SVG, plist, and packaged inputs.
+    Build real synthetic project, icon, SVG, plist, and packaged inputs.
 
     Parameters
     ----------
@@ -201,8 +201,14 @@ minimum-os = {keys = ["MinimumOSVersion", "LSMinimumSystemVersion"], expected = 
         },
         'PRODUCT': {'isa': 'PBXFileReference'},
         'TESTPRODUCT': {'isa': 'PBXFileReference'},
-        'SOURCES': {'isa': 'PBXFileSystemSynchronizedRootGroup', 'path': 'Sources'},
-        'TESTS': {'isa': 'PBXFileSystemSynchronizedRootGroup', 'path': 'UITests'},
+        'SOURCES': {
+            'isa': 'PBXFileSystemSynchronizedRootGroup',
+            'path': 'Sources',
+        },
+        'TESTS': {
+            'isa': 'PBXFileSystemSynchronizedRootGroup',
+            'path': 'UITests',
+        },
         'CONFIGS': {
             'isa': 'XCConfigurationList',
             'buildConfigurations': ['LOCAL', 'CLOUD'],

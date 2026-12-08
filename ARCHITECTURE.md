@@ -59,14 +59,15 @@ independently confined; no native tool execution or built-in consumer identity i
 
 | Component | Source | Responsibility |
 | --- | --- | --- |
-| Entry points | `src/popo/__main__.py`, `src/popo/cli.py` | Parse commands, select roots, dispatch checks, and return statuses |
+| Entry points | `src/popo/__main__.py`, `src/popo/cli.py` | Dispatch commands and return statuses; retain the `create_parser` import |
+| Argument construction | `src/popo/_parser.py` | Build isolated parsers by command family, capture root defaults, and share the native adapter registry without executing checks |
 | Native commands | `src/popo/_commands.py` | Adapt offline checks and share their handler registry between individual and aggregate dispatch |
 | Configuration | `src/popo/config/` | Load consumer settings and domain-specific defaults; separate Python/Swift policy loading from parsing |
 | Validators | `src/popo/checks/` | Inspect files and return findings; automation contracts reuse successful YAML reads within a run while validating each caller independently |
 | Source and artifact inputs | `src/popo/checks/_source_inputs.py` | Confine opt-in discovery, deduplicate selections and share redacted UTF-8 inspection across source/log/result checks |
 | Toolchain declarations | `src/popo/checks/_toolchain_policy.py` | Share scoped workflow observations; Python separates local/workflow findings, while Swift collects typed observations before comparison |
 | Source validation | `src/popo/checks/_source_validation.py` | Share discovery, guide checks and file reads; language-specific `_source_findings` owns parsing and convention checks |
-| Source declarations | `src/popo/checks/_source_declarations.py`, `_python_declarations.py`, `_swift_declarations.py`, `_python_syntax.py`, `_swift_syntax.py` | Collect immutable shared facts through Python AST and Tree-sitter Swift syntax with bounded contract/recovery rules |
+| Source declarations | `src/popo/checks/_source_declarations.py`, `_python_declarations.py`, `_python_signatures.py`, `_swift_declarations.py`, `_python_syntax.py`, `_swift_syntax.py` | Collect immutable shared facts through Python AST and Tree-sitter Swift syntax with bounded contract/recovery rules |
 | Source documentation | `src/popo/checks/_python_documentation.py`, `_swift_documentation.py`, `_source_documentation.py` | Interpret NumPy/DocC notation into immutable callable evidence and share contract, width, file-limit and guide checks |
 | Actionlint compatibility | `src/popo/checks/actionlint.py` | Share per-run source snapshots and reference resolution across normalization/dependency collection; validate afresh on later runs |
 | Shared YAML | `src/popo/checks/_yaml.py` | Parse restricted safe YAML and traverse mappings once for automation, actionlint, and safety checks |
@@ -77,8 +78,12 @@ independently confined; no native tool execution or built-in consumer identity i
 | Verification | `tests/` | Unit, CLI integration, distribution, and clean-install contracts |
 | Documentation | Root Markdown and `docs/` | Public guidance, examples, runbooks, and historical records |
 
-The [test layout] defines the precise layer boundaries. Package metadata, dependencies, supported
-Python versions, and tool configuration belong in `pyproject.toml`.
+Unit suites mirror `src/popo/` beneath `tests/unit/`, with one or more source-owned suites per
+Python module.  The `checks/`, `config/`, and `schemas/` directories sit directly under that unit
+root.  Isolated Make/workflow-guard behavior lives in `tests/unit/repository/`; repository structure
+and configuration contracts live in `tests/meta/repository/` and run by default.  The [test layout]
+defines the naming contract, its automatic guard, and precise layer boundaries.  Package metadata,
+dependencies, supported Python versions, and tool configuration belong in `pyproject.toml`.
 
 ## Execution Flow
 

@@ -1,4 +1,8 @@
-"""Exercise the Python consumer independently of its repository guardrails."""
+"""
+:mod:`test_versions` module.
+
+Exercise the Python consumer independently of its repository guardrails.
+"""
 
 from unittest import TestCase
 

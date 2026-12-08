@@ -6,15 +6,30 @@ Exercise Swift declaration drift without launching tools or manifests.
 
 import subprocess
 from collections.abc import Callable, Iterator
+from contextlib import nullcontext
 from dataclasses import replace
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import pytest
 
 from popo.checks.swift_policy import validate
 from popo.config.swift_policy import load_swift_policy_config
 from tests.support.files import snapshot_files
+
+# SECTION: CONSTANTS
+
+
+UNSUPPORTED_COMPILER = 'compiler version is not supported by policy'
+CI_MISSING_PREFERRED = 'Swift CI declarations do not include the preferred compiler'
+CI_UNSUPPORTED = (
+    '.github/workflows/ci.yml: jobs.swift.steps[0].with.swift-version: '
+    + UNSUPPORTED_COMPILER
+)
+
+
+# !SECTION
+
 
 # SECTION: FIXTURES
 
@@ -51,56 +66,83 @@ def reject_tool_execution_fixture() -> Iterator[None]:
 
 class TestSwiftPolicy:
     """
-    Cover swift policy.
+    Validate Swift declarations without executing native tools.
 
     Keep package minimums, preferred compilers and observed versions distinct.
     """
 
     @pytest.mark.parametrize(
         'observed,message',
-        [
-            ('6.3.0', 'compiler version is not supported by policy'),
-            ('6.1-SNAPSHOT', 'invalid stable Swift version'),
-        ],
+        (
+            *(
+                pytest.param(version, None, id=f'accepted-{version}')
+                for version in (None, '6.1.2', '6.2.0')
+            ),
+            ('6.3.0', UNSUPPORTED_COMPILER),
+            *(
+                (version, 'invalid stable Swift version')
+                for version in ('6.1-SNAPSHOT', '', '6', '6.01.2')
+            ),
+        ),
     )
-    def test_bad_observed_compiler(
+    def test_observed_compiler(
         self,
         swift_policy_consumer: Path,
-        observed: str,
-        message: str,
+        observed: str | None,
+        message: str | None,
     ) -> None:
         """
-        Verify bad observed compiler.
+        Check declarations and compiler evidence without Python metadata.
+
+        Accept supported observations without requiring the preferred compiler;
+        omission selects declaration checking only. Unsupported or malformed
+        stable versions produce exactly one compiler-version diagnostic.
+        Preserve every input byte and never create Python project metadata.
 
         Parameters
         ----------
-        swift_policy_consumer : Path
+        swift_policy_consumer : pathlib.Path
             Isolated Swift consumer with explicit compiler policy.
-        observed : str
-            Observed version or evidence value supplied by the scenario.
-        message : str
-            Expected error message or scenario diagnostic.
+        observed : str or None
+            Optional caller observation, including malformed stable versions.
+        message : str or None
+            Exact diagnostic after the compiler-version label, or None for
+            consistent declarations and an absent or supported observation.
         """
         before = snapshot_files(swift_policy_consumer)
-        failures = validate(
+        assert validate(
             load_swift_policy_config(swift_policy_consumer),
             compiler_version=observed,
-        )
-        assert failures == [f'--compiler-version: {message}']
+        ) == ([] if message is None else [f'--compiler-version: {message}'])
         assert snapshot_files(swift_policy_consumer) == before
+        assert not (swift_policy_consumer / 'pyproject.toml').exists()
 
-    @pytest.mark.parametrize('require_preferred', [False, True])
-    @pytest.mark.parametrize('ci_version', ['6.2.0', '6.3.0'])
-    @pytest.mark.parametrize('observed', [None, '6.1.2'])
+    @pytest.mark.parametrize(
+        'ci_version,require_preferred,messages',
+        (
+            ('6.1.2', False, ()),
+            ('6.1.2', True, ()),
+            ('6.2.0', False, ()),
+            ('6.2.0', True, (CI_MISSING_PREFERRED,)),
+            ('6.3.0', False, (CI_UNSUPPORTED,)),
+            ('6.3.0', True, (CI_UNSUPPORTED, CI_MISSING_PREFERRED)),
+        ),
+    )
+    @pytest.mark.parametrize('observed', (None, '6.1.2'))
     def test_ci_policy_is_independent_of_caller_observations(
         self,
         swift_policy_consumer: Path,
         require_preferred: bool,
         ci_version: str,
         observed: str | None,
+        messages: tuple[str, ...],
     ) -> None:
         """
         Keep caller observations distinct from actual workflow declarations.
+
+        Explicit compiler evidence cannot satisfy preferred-version coverage
+        in CI or conceal an unsupported CI declaration. Retain diagnostic order
+        when both policy rules fail.
 
         Parameters
         ----------
@@ -112,6 +154,8 @@ class TestSwiftPolicy:
             Compiler or runtime version declared by CI.
         observed : str | None
             Observed version or evidence value supplied by the scenario.
+        messages : tuple[str, ...]
+            Complete ordered CI diagnostics, independent of caller evidence.
         """
         root = swift_policy_consumer
         workflow = root / '.github/workflows/ci.yml'
@@ -126,45 +170,13 @@ class TestSwiftPolicy:
             load_swift_policy_config(root),
             require_preferred_in_ci=require_preferred,
         )
-        expected = []
-        if ci_version == '6.3.0':
-            expected.append(
-                '.github/workflows/ci.yml: jobs.swift.steps[0].with.swift-version: '
-                'compiler version is not supported by policy',
-            )
-        if require_preferred:
-            expected.append(
-                'Swift CI declarations do not include the preferred compiler',
-            )
         before = snapshot_files(root)
-        assert validate(config, compiler_version=observed) == expected
+        assert validate(config, compiler_version=observed) == list(messages)
         assert snapshot_files(root) == before
-
-    @pytest.mark.parametrize('observed', [None, '6.1.2', '6.2.0'])
-    def test_consistent_declarations(
-        self,
-        swift_policy_consumer: Path,
-        observed: str | None,
-    ) -> None:
-        """
-        Verify consistent declarations.
-
-        Parameters
-        ----------
-        swift_policy_consumer : Path
-            Isolated Swift consumer with explicit compiler policy.
-        observed : str | None
-            Observed version or evidence value supplied by the scenario.
-        """
-        root = swift_policy_consumer
-        before = snapshot_files(root)
-        assert validate(load_swift_policy_config(root), compiler_version=observed) == []
-        assert snapshot_files(root) == before
-        assert not (root / 'pyproject.toml').exists()
 
     @pytest.mark.parametrize(
         'filename,content,message',
-        [
+        (
             (
                 '.swift-version',
                 '6.2.0',
@@ -196,7 +208,7 @@ class TestSwiftPolicy:
                 '[',
                 'cannot read a valid workflow version declaration',
             ),
-        ],
+        ),
     )
     def test_drift(
         self,
@@ -228,11 +240,11 @@ class TestSwiftPolicy:
 
     @pytest.mark.parametrize(
         'path,message',
-        [
+        (
             ('.swift-version', 'Swift policy input escapes repository root'),
             ('Package.swift', 'Swift policy input escapes repository root'),
             ('.github/workflows/ci.yml', 'workflow escapes repository root'),
-        ],
+        ),
     )
     def test_escaping_links(
         self,
@@ -256,26 +268,37 @@ class TestSwiftPolicy:
         message : str
             Expected error message or scenario diagnostic.
         """
-        root = swift_policy_consumer
-        outside = root.parent / 'outside-toolchain-input'
+        root = swift_policy_consumer / 'consumer'
+        for relative, content in snapshot_files(swift_policy_consumer).items():
+            selected = root / relative
+            selected.parent.mkdir(parents=True, exist_ok=True)
+            selected.write_bytes(content)
+        outside = swift_policy_consumer / 'outside-toolchain-input'
         outside.write_bytes(b'\xffPRIVATE')
         target = root / path
         target.unlink()
         symlink(target, outside)
-        before = snapshot_files(root)
-        assert validate(load_swift_policy_config(root)) == [f'{path}: {message}']
-        assert snapshot_files(root) == before
-        assert outside.read_bytes() == b'\xffPRIVATE'
+        config = load_swift_policy_config(root)
+        before = snapshot_files(swift_policy_consumer)
+        with patch.object(Path, 'open', autospec=True, side_effect=Path.open) as opened:
+            assert validate(config) == [f'{path}: {message}']
+        expected = [
+            root / name
+            for name in ('.swift-version', 'Package.swift', '.github/workflows/ci.yml')
+            if name != path
+        ]
+        assert [args[0] for args, _ in opened.call_args_list] == expected
+        assert target.is_symlink() and target.resolve() == outside.resolve()
+        assert snapshot_files(swift_policy_consumer) == before
 
     @pytest.mark.parametrize(
         'path',
-        ['.swift-version', 'Package.swift', '.github/workflows/ci.yml'],
+        ('.swift-version', 'Package.swift', '.github/workflows/ci.yml'),
     )
-    @pytest.mark.parametrize('state', ['missing', 'decode', 'permission'])
+    @pytest.mark.parametrize('state', ('missing', 'decode', 'permission'))
     def test_missing_and_unreadable_inputs(
         self,
         swift_policy_consumer: Path,
-        monkeypatch: pytest.MonkeyPatch,
         path: str,
         state: str,
     ) -> None:
@@ -286,12 +309,19 @@ class TestSwiftPolicy:
         ----------
         swift_policy_consumer : Path
             Isolated Swift consumer with explicit compiler policy.
-        monkeypatch : pytest.MonkeyPatch
-            Pytest fixture restoring patched attributes and environment values.
         path : str
             Input path inspected by the operation.
         state : str
             Observed audit state or scenario condition.
+
+        Notes
+        -----
+        Inject the selected permission failure with private details while
+        unaffected inputs retain their original decoded contents. These
+        reads use explicit UTF-8 and the native default decoding-error policy;
+        native errors from unaffected setup reads propagate. Permission cases
+        require every declaration to be read once in local/manifest/CI order,
+        even after the injected error becomes a redacted diagnostic.
         """
         root = swift_policy_consumer
         config = load_swift_policy_config(root)
@@ -300,45 +330,6 @@ class TestSwiftPolicy:
             target.unlink()
         elif state == 'decode':
             target.write_bytes(b'PRIVATE\xff')
-        else:
-            original = Path.read_text
-
-            def read(
-                selected: Path,
-                encoding: str | None = None,
-                errors: str | None = None,
-            ) -> str:
-                """
-                Inject the selected permission failure.
-
-                Read unaffected inputs and inject a private permission failure
-                for the target.
-
-                Parameters
-                ----------
-                selected : Path
-                    Selected input path or paths to inspect.
-                encoding : str | None
-                    Explicit text encoding, or None to use the reader default.
-                errors : str | None
-                    Text decoding error policy, or None for the reader default.
-
-                Returns
-                -------
-                str
-                    Original decoded contents for an unaffected input.
-
-                Raises
-                ------
-                PermissionError
-                    If the selected target is read; unaffected reads retain
-                    native errors.
-                """
-                if selected == target:
-                    raise PermissionError('PRIVATE PERMISSION DETAILS')
-                return original(selected, encoding=encoding, errors=errors)
-
-            monkeypatch.setattr(Path, 'read_text', read)
         if path.startswith('.github/'):
             expected = (
                 'no Swift policy workflows match: .github/workflows/ci.yml'
@@ -349,11 +340,35 @@ class TestSwiftPolicy:
         else:
             expected = f'{path}: cannot read Swift policy input'
         before = snapshot_files(root)
-        assert validate(config) == [expected]
+        inputs = (
+            config.version_file,
+            config.manifest,
+            root / '.github/workflows/ci.yml',
+        )
+        with (
+            patch.object(
+                Path,
+                'read_text',
+                autospec=True,
+                side_effect=[
+                    PermissionError('PRIVATE PERMISSION DETAILS')
+                    if selected == target
+                    else selected.read_text(encoding='utf-8')
+                    for selected in inputs
+                ],
+            )
+            if state == 'permission'
+            else nullcontext()
+        ) as reader:
+            assert validate(config) == [expected]
+            if reader is not None:
+                assert reader.call_args_list == [
+                    call(selected, encoding='utf-8') for selected in inputs
+                ]
         assert snapshot_files(root) == before
 
-    @pytest.mark.parametrize('operation', ['resolve', 'glob'])
-    @pytest.mark.parametrize('error', [OSError, ValueError])
+    @pytest.mark.parametrize('operation', ('resolve', 'glob'))
+    @pytest.mark.parametrize('error', (OSError, ValueError))
     def test_root_and_workflow_inspection_errors_are_redacted(
         self,
         swift_policy_consumer: Path,

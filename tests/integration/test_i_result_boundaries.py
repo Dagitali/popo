@@ -6,13 +6,13 @@ Exercise result and architecture commands through public CLI selection.
 
 import json
 from pathlib import Path
-from typing import Self
 from unittest.mock import Mock
 
 import pytest
 
 from popo.cli import main
 from tests.support.files import snapshot_files
+from tests.support.python_boundaries import PythonBoundaryCase
 
 # SECTION: TESTS
 
@@ -32,7 +32,7 @@ class TestValidationCommands:
         ),
     )
     def test_absent_configuration_fails(
-        self: Self,
+        self,
         tmp_path: Path,
         capsys: pytest.CaptureFixture[str],
         command: str,
@@ -69,7 +69,7 @@ class TestValidationCommands:
 
     @pytest.mark.parametrize(
         'policy,expected',
-        [
+        (
             pytest.param(
                 'checks=["check-test-results","check-swift-boundaries"]\n'
                 '[test-results]\nadapter="unknown"\ninclude=["*.json"]',
@@ -98,10 +98,10 @@ class TestValidationCommands:
                 ),
                 id='source-and-logs',
             ),
-        ],
+        ),
     )
     def test_aggregate_continues_after_domain_configuration_failure(
-        self: Self,
+        self,
         tmp_path: Path,
         capsys: pytest.CaptureFixture[str],
         policy: str,
@@ -145,7 +145,7 @@ class TestValidationCommands:
 
     @pytest.mark.parametrize(
         'options',
-        [
+        (
             pytest.param(
                 ('--summary', 'one.json', '--results-root', '.'),
                 id='summary-first',
@@ -154,10 +154,10 @@ class TestValidationCommands:
                 ('--results-root', '.', '--summary', 'one.json'),
                 id='root-first',
             ),
-        ],
+        ),
     )
     def test_artifact_overrides_are_mutually_exclusive(
-        self: Self,
+        self,
         tmp_path: Path,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
@@ -178,8 +178,7 @@ class TestValidationCommands:
             Additional arguments passed to the operation.
         """
         reader = Mock(side_effect=AssertionError('unexpected input read'))
-        monkeypatch.setattr(Path, 'read_text', reader)
-        monkeypatch.setattr(Path, 'read_bytes', reader)
+        monkeypatch.setattr(Path, 'open', reader)
         with pytest.raises(SystemExit, check=lambda error: error.code == 2):
             main(['check-test-results', '--root', str(tmp_path), *options])
         reader.assert_not_called()
@@ -190,7 +189,7 @@ class TestValidationCommands:
         assert '--results-root' in output.err
 
     @pytest.mark.parametrize(
-        ('source', 'message'),
+        'source,message',
         (
             pytest.param('struct Rule {}', None, id='allowed'),
             pytest.param(
@@ -201,7 +200,7 @@ class TestValidationCommands:
         ),
     )
     def test_boundary_profile_and_negative_reference(
-        self: Self,
+        self,
         tmp_path: Path,
         capsys: pytest.CaptureFixture[str],
         source: str,
@@ -270,7 +269,7 @@ class TestValidationCommands:
     @pytest.mark.parametrize('command', ('check-python-boundaries', 'check-all'))
     def test_python_boundary_selection_and_reporting(
         self,
-        python_boundary_case: tuple[Path, str | None],
+        python_boundary_case: PythonBoundaryCase,
         capsys: pytest.CaptureFixture[str],
         command: str,
     ) -> None:
@@ -279,34 +278,41 @@ class TestValidationCommands:
 
         Parameters
         ----------
-        python_boundary_case : tuple[Path, str | None]
-            Isolated Python consumer and its expected boundary failure.
+        python_boundary_case : PythonBoundaryCase
+            Isolated Python consumer and complete expected ordered findings.
         capsys : pytest.CaptureFixture[str]
             Pytest fixture capturing standard output and error streams.
         command : str
             Command selected for invocation in the scenario.
         """
-        root, expected = python_boundary_case
+        root = python_boundary_case.root
+        passed = not python_boundary_case.findings
         before = snapshot_files(root)
         assert main([command, '--root', str(root), '--format', 'json']) == int(
-            expected is not None,
+            not passed,
         )
-        report = json.loads(capsys.readouterr().out)
-        assert report['command'] == command
-        assert report['passed'] is (expected is None)
-        assert len(report['checks']) == 1
-        check = report['checks'][0]
-        assert check['check'] == 'check-python-boundaries'
-        assert check['passed'] is (expected is None)
-        if expected is None:
-            assert check['diagnostics'] == []
-        else:
-            assert any(expected in item['message'] for item in check['diagnostics'])
-            assert all(item['severity'] == 'error' for item in check['diagnostics'])
+        output = capsys.readouterr()
+        assert output.err == ''
+        assert json.loads(output.out) == {
+            'schema_version': 1,
+            'command': command,
+            'passed': passed,
+            'checks': [
+                {
+                    'check': 'check-python-boundaries',
+                    'passed': passed,
+                    'diagnostics': [
+                        {'severity': 'error', 'message': message}
+                        for message in python_boundary_case.findings
+                    ],
+                    'summary': 'configured Python boundaries passed' if passed else '',
+                },
+            ],
+        }
         assert snapshot_files(root) == before
 
     def test_results_use_explicit_artifacts_and_json_reporting(
-        self: Self,
+        self,
         tmp_path: Path,
         capsys: pytest.CaptureFixture[str],
     ) -> None:
