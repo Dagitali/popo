@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from popo.config._common import ConfigurationError
+from popo.config import ConfigurationError
 from popo.config.source_checks import SourceCheckConfig
 from popo.config.test_results import TestResultsConfig as ResultConfig
 from popo.config.test_results import load_test_results_config
@@ -75,6 +75,7 @@ class TestResultPolicy:
                 for field, _ in EXPECTED_THRESHOLDS
                 for label, value in (
                     ('boolean', 'true'),
+                    ('false-boolean', 'false'),
                     ('negative', '-1'),
                     ('string', '"1"'),
                     ('float', '1.0'),
@@ -95,6 +96,7 @@ class TestResultPolicy:
 
         Every count rejects boolean, negative, string and float values; valid
         adapter and selection settings isolate each threshold failure.
+        False boolean inputs must not silently select default counts.
 
         Parameters
         ----------
@@ -118,7 +120,7 @@ class TestResultPolicy:
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize('field', tuple(name for name, _ in EXPECTED_THRESHOLDS))
-    @pytest.mark.parametrize('value', (0, 1))
+    @pytest.mark.parametrize('value', (0, 1, 2))
     def test_nonnegative_thresholds_preserve_other_defaults(
         self,
         tmp_path: Path,
@@ -129,6 +131,10 @@ class TestResultPolicy:
     ) -> None:
         """
         Accept zero and positive thresholds without replacing other defaults.
+
+        Counts above one remain supported, and all thresholds retain native
+        integer types. Boolean equality with zero or one must not conceal an
+        incorrectly converted value in either explicit settings or defaults.
 
         Parameters
         ----------
@@ -147,7 +153,8 @@ class TestResultPolicy:
             f'{RESULT_SETTINGS}\n{field}={value}',
         )
         before = snapshot_files(tmp_path)
-        assert load_test_results_config(tmp_path) == ResultConfig(
+        config = load_test_results_config(tmp_path)
+        assert config == ResultConfig(
             inputs=SourceCheckConfig(
                 tmp_path.resolve(),
                 'test-results',
@@ -158,6 +165,7 @@ class TestResultPolicy:
             adapter='xcode-summary',
             thresholds=dict(EXPECTED_THRESHOLDS) | {field: value},
         )
+        assert all(type(count) is int for count in config.thresholds.values())
         assert snapshot_files(tmp_path) == before
 
 
