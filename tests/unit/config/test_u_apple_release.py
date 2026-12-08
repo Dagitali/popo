@@ -116,9 +116,11 @@ class TestAppleReleaseConfiguration:
             text = POLICY + after
         policy = PolicyWriter(write_file, filename)(text)
         snapshot = snapshot_files(tmp_path)
-        with patch.object(Path, 'open', autospec=True, side_effect=Path.open) as opened:
-            with pytest.raises(ConfigurationError) as raised:
-                load_apple_release_config(tmp_path)
+        with (
+            patch.object(Path, 'open', autospec=True, side_effect=Path.open) as opened,
+            pytest.raises(ConfigurationError) as raised,
+        ):
+            load_apple_release_config(tmp_path)
         assert str(raised.value) == message
         assert [args[0].resolve() for args, _ in opened.call_args_list] == [
             policy.resolve(),

@@ -191,9 +191,11 @@ class TestGuardrailConfiguration:
         path.parent.mkdir(parents=True, exist_ok=True)
         symlink(path, target)
         before = snapshot_files(tmp_path)
-        with patch.object(Path, 'open', autospec=True, side_effect=Path.open) as opened:
-            with pytest.raises(ConfigurationError) as raised:
-                load_guardrails_config(root)
+        with (
+            patch.object(Path, 'open', autospec=True, side_effect=Path.open) as opened,
+            pytest.raises(ConfigurationError) as raised,
+        ):
+            load_guardrails_config(root)
         assert str(raised.value) == (
             f'guardrails.{attribute} must stay inside the repository'
         )

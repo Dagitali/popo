@@ -134,40 +134,28 @@ class TestHostedExceptionConfiguration:
                 'expires = 2026-10-31',
                 'exceptions require all documented string fields',
             ),
-            (
-                'https://example.com/review',
-                'http://example.com/review',
-                'exception approval must be an HTTPS evidence URL',
-            ),
-            (
-                'https://example.com/review',
-                'https://',
-                'exception approval must be an HTTPS evidence URL',
-            ),
-            (
-                'https://example.com/review',
-                'https://[broken',
-                'invalid exception approval URL',
-            ),
-            (
-                'https://example.com/review',
-                'https://example.com:abc/review',
-                'invalid exception approval URL',
-            ),
-            (
-                'https://example.com/review',
-                'https://example.com:-1/review',
-                'invalid exception approval URL',
-            ),
-            (
-                'https://example.com/review',
-                'https://example.com:65536/review',
-                'invalid exception approval URL',
-            ),
-            (
-                'https://example.com/review',
-                'https://user:secret@example.com/review',
-                'exception approval must be an HTTPS evidence URL',
+            *(
+                ('https://example.com/review', replacement, message)
+                for message, replacements in (
+                    (
+                        'exception approval must be an HTTPS evidence URL',
+                        (
+                            'http://example.com/review',
+                            'https://',
+                            'https://user:secret@example.com/review',
+                        ),
+                    ),
+                    (
+                        'invalid exception approval URL',
+                        (
+                            'https://[broken',
+                            'https://example.com:abc/review',
+                            'https://example.com:-1/review',
+                            'https://example.com:65536/review',
+                        ),
+                    ),
+                )
+                for replacement in replacements
             ),
         ),
     )
