@@ -320,11 +320,10 @@ class TestSwiftVersionSyntax:
             Expected result for the selected parameterized scenario.
         """
         if expected is None:
-            with pytest.raises(
-                ValueError,
-                match=r'^expected stable Swift major\.minor\[\.patch\] version$',
-            ):
+            message = 'expected stable Swift major.minor[.patch] version'
+            with pytest.raises(ValueError) as raised:
                 parse_version(version)
+            assert str(raised.value) == message
         else:
             assert parse_version(version) == expected
 

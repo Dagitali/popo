@@ -83,11 +83,10 @@ class TestLogConfiguration:
             'include = ["*.log"]\npatterns = ' + patterns,
         )
         before = snapshot_files(tmp_path)
-        with pytest.raises(
-            ConfigurationError,
-            match=r'^logs\.patterns requires named nonempty single-line literals$',
-        ):
+        expected = 'logs.patterns requires named nonempty single-line literals'
+        with pytest.raises(ConfigurationError) as raised:
             load_source_check(tmp_path, 'logs')
+        assert str(raised.value) == expected
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(

@@ -138,11 +138,10 @@ class TestAutomationArrays:
         """
         write_policy(f'{automation_key}={value}')
         before = snapshot_files(tmp_path)
-        with pytest.raises(
-            ConfigurationError,
-            match=f'^{automation_key} must be an array of nonempty strings$',
-        ):
+        expected = f'{automation_key} must be an array of nonempty strings'
+        with pytest.raises(ConfigurationError) as raised:
             load_automation_config(tmp_path)
+        assert str(raised.value) == expected
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize('interleaved', (False, True))
