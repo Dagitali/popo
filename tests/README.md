@@ -248,14 +248,17 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   independently for every domain and policy source.  `config/test_u_source_checks_python_source.py`
   covers Python-specific rule switches, positive limits, and guide paths under both policy sources
   without parsing source files.  Every boolean switch exercises both values through cases generated
-  from the independent defaults table.  Complete models and native value types are checked against
-  independently specified defaults, with only the policy file opened; checker suites retain native
-  syntax and diagnostic behavior tests.  Result acceptance policy (`config/test_u_test_results.py`)
-  and source architecture policy (`config/test_u_source_boundaries.py`) have separate suites under
-  both policy sources.  Threshold cases specify defaults independently and accept zero/positive
-  counts without replacing other fields.  Boundary cases assert complete diagnostics and preserve
-  the intentional Python/Swift difference for qualified import and symbol names.  Accepted and
-  rejected policies retain their original bytes.
+  from the independent defaults table.  Malformed-value cases use that table to reject integers and
+  strings for every boolean switch, and booleans and nonpositive values for both integer limits.
+  Falsey zero values must not silently select defaults.  Complete models and native value types are
+  checked against independently specified defaults, with only the policy file opened; checker suites
+  retain native syntax and diagnostic behavior tests.  Result acceptance policy
+  (`config/test_u_test_results.py`) and source architecture policy
+  (`config/test_u_source_boundaries.py`) have separate suites under both policy sources.  Threshold
+  cases specify defaults independently and accept zero/positive counts without replacing other
+  fields.  Boundary cases assert complete diagnostics and preserve the intentional Python/Swift
+  difference for qualified import and symbol names.  Accepted and rejected policies retain their
+  original bytes.
 - Actionlint adapter tests separate selection/normalization (`checks/test_u_actionlint.py`),
   temporary source views and cleanup (`checks/test_u_actionlint_view.py`), and dependency/source
   collection (`checks/test_u_actionlint_collection.py`).  Mirror assertions require a mocked tool
