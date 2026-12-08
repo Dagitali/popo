@@ -18,33 +18,13 @@ from popo.config.safety import SafetyConfig
 from tests.support.discovery import DiscoveryFault
 from tests.support.files import FileWriter, snapshot_files
 
-# SECTION: FIXTURES
+# SECTION: CONSTANTS
 
 
-@pytest.fixture(
-    params=(
-        pytest.param('&workflow\non: EVENT\nloop: *workflow\n', id='mapping-cycle'),
-        pytest.param('on: EVENT\nloop: &loop [*loop]\n', id='sequence-cycle'),
-    ),
+CYCLIC_WORKFLOWS = (
+    pytest.param('&workflow\non: EVENT\nloop: *workflow\n', id='mapping-cycle'),
+    pytest.param('on: EVENT\nloop: &loop [*loop]\n', id='sequence-cycle'),
 )
-def cyclic_workflow(
-    request: pytest.FixtureRequest,
-) -> str:
-    """
-    Supply recursive YAML aliases independent of workflow policy values.
-
-    Parameters
-    ----------
-    request : pytest.FixtureRequest
-        Pytest request carrying the selected fixture parameter.
-
-    Returns
-    -------
-    str
-        Workflow YAML containing a recursive alias for traversal regression
-        tests.
-    """
-    return str(request.param)
 
 
 # !SECTION
@@ -177,6 +157,7 @@ class TestWorkflowAliases:
         (False, True),
         ids=('safe-script', 'unsafe-script'),
     )
+    @pytest.mark.parametrize('cyclic_workflow', CYCLIC_WORKFLOWS)
     def test_recursive_aliases(
         self,
         tmp_path: Path,
@@ -198,11 +179,17 @@ class TestWorkflowAliases:
         write_file : FileWriter
             Fixture writing UTF-8 files beneath the temporary consumer root.
         cyclic_workflow : str
-            Workflow YAML containing a recursive alias.
+            Workflow YAML containing a recursive alias for traversal regression
+            tests.
         event : str
             Workflow event used in the safety scenario.
         unsafe : bool
             Whether the selected path or workflow contains a violation.
+
+        Notes
+        -----
+        Supply recursive YAML aliases independent of workflow policy values.
+        Pytest passes the selected workflow string directly to this scenario.
         """
         script = 'echo ${{ github.event.issue.title }}' if unsafe else 'echo ok'
         source = cyclic_workflow.replace('EVENT', event) + (
