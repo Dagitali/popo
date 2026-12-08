@@ -674,6 +674,10 @@ and SPDX, despite staged and worktree edits. Standalone-profile cases assert com
 selected-check results. Version output must equal the selected artifact filename version rather
 than merely parse as a version. Coverage is diagnostic; no reduced threshold masks regressions.
 
+E2e scenarios use class suite instance methods and immutable outer parameter tables.  Installed
+release-contract cases share console/module selection at class scope, retaining independent consumer
+inputs and both distribution formats.
+
 `e2e/conftest.py` supplies artifact installations shared by the e2e modules, with the process
 helper in `support/installation.py`. `make test-installation` selects the entire e2e directory,
 including the [consumer examples]. `support/examples.py` parameterizes Swift, Python and Python
