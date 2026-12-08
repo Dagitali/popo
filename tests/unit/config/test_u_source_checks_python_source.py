@@ -46,30 +46,38 @@ class TestPythonSourceConfiguration:
     @pytest.mark.parametrize(
         'settings,message',
         (
-            pytest.param(
-                'annotations = 1',
-                'python-source.annotations: invalid setting type',
-                id='nonboolean-rule',
+            *(
+                pytest.param(
+                    f'{setting} = {value}',
+                    f'python-source.{setting}: invalid setting type',
+                    id=f'{setting}-{label}',
+                )
+                for setting, default in EXPECTED_SETTINGS
+                if type(default) is bool
+                for label, value in (
+                    ('integer', '1'),
+                    ('zero-integer', '0'),
+                    ('string', '"true"'),
+                )
             ),
-            pytest.param(
-                'max-file-lines = 0',
-                'python-source.max-file-lines: expected a positive integer',
-                id='nonpositive-limit',
+            *(
+                pytest.param(
+                    f'{setting} = {value}',
+                    f'python-source.{setting}: {message}',
+                    id=f'{setting}-{label}',
+                )
+                for setting, default in EXPECTED_SETTINGS
+                if type(default) is int
+                for label, value, message in (
+                    ('boolean', 'true', 'invalid setting type'),
+                    ('zero', '0', 'expected a positive integer'),
+                    ('negative', '-1', 'expected a positive integer'),
+                )
             ),
             pytest.param(
                 'unknown = true',
                 "python-source: unknown settings: ['unknown']",
                 id='unknown-setting',
-            ),
-            pytest.param(
-                'alphabetical-methods = "true"',
-                'python-source.alphabetical-methods: invalid setting type',
-                id='string-rule',
-            ),
-            pytest.param(
-                'documentation-width = true',
-                'python-source.documentation-width: invalid setting type',
-                id='boolean-limit',
             ),
             pytest.param(
                 'source-guide = "../guide.md"',
@@ -88,6 +96,10 @@ class TestPythonSourceConfiguration:
     ) -> None:
         """
         Reject invalid configuration with exact setting-specific diagnostics.
+
+        All boolean switches reject integers, including zero, and strings.
+        Both integer limits reject booleans and nonpositive values. Cases
+        come from independent defaults so each declared field is exercised.
 
         Parameters
         ----------
