@@ -25,7 +25,7 @@ from tests.support.make import MakeRunner
 # SECTION: FIXTURES
 
 
-@pytest.fixture(name='documentation_case', params=['numpy', 'docc'])
+@pytest.fixture(name='documentation_case', params=('numpy', 'docc'))
 def documentation_case_fixture(
     request: pytest.FixtureRequest,
 ) -> DocumentationCase:
@@ -272,7 +272,7 @@ def python_policy_fixture(
 
 @pytest.fixture(
     name='unresolved_python_reference',
-    params=['${{ env.MISSING }}', '${{ matrix.missing }}'],
+    params=('${{ env.MISSING }}', '${{ matrix.missing }}'),
 )
 def unresolved_python_reference_fixture(
     request: pytest.FixtureRequest,
