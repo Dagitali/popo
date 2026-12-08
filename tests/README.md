@@ -527,10 +527,13 @@ dependencies; see the [contributing guide] for isolated environments and depende
 ## Shared Fixtures
 
 The [test configuration] registers [artifact fixtures], hosted-policy and guardrail fixtures as
-pytest plugins. Both artifact layers reuse one wheel and one sdist per session, either from
-`--artifact-dir` or an isolated temporary build. The directory must contain exactly one wheel
-and one sdist before `twine check` runs. Installation tests remove source-path overrides and
-exercise the installed CLI outside the checkout.
+pytest plugins.  Both artifact layers reuse one wheel and one sdist per session, either from
+`--artifact-dir` or an isolated temporary build.  The directory must contain exactly one wheel and
+one sdist before `twine check` runs.  Archive assertions share an explicit package-file contract
+across both formats while retaining source-only documentation, tests and build files.  Member names
+must be unique; wheel metadata and console-entry records must each be unique and share one
+distribution directory.  Inspection never extracts archives into the checkout.  Installation tests
+remove source-path overrides and exercise the installed CLI outside the checkout.
 
 Use the session-scoped `repository_root` fixture for project-level fixture needs. Keep fixtures
 at the narrowest useful scope and put cross-layer helpers in `support/`. Do not add empty layers
