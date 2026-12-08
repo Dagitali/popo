@@ -75,7 +75,7 @@ class TestSourceCommands:
             ('check-logs', 'logs', 'console.log', 'Clean startup'),
         ),
     )
-    @pytest.mark.parametrize('present', [True, False], ids=['present', 'missing'])
+    @pytest.mark.parametrize('present', (True, False), ids=('present', 'missing'))
     def test_selected_dispatch_preserves_inputs(
         self,
         tmp_path: Path,

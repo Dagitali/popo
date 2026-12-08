@@ -75,13 +75,13 @@ class TestCoverageCLI:
 
     @pytest.mark.parametrize(
         'arguments',
-        [
+        (
             [],
             ['input.json'],
             ['input.json', '--adapter', 'bad', '--include', '*'],
             ['input.json', '--adapter', 'llvm'],
             ['input.json', '--adapter', 'llvm', '--include', '*', '--format', 'bad'],
-        ],
+        ),
     )
     def test_invalid_usage_never_reads_inputs(
         self,

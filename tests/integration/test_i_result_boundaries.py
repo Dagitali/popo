@@ -69,7 +69,7 @@ class TestValidationCommands:
 
     @pytest.mark.parametrize(
         'policy,expected',
-        [
+        (
             pytest.param(
                 'checks=["check-test-results","check-swift-boundaries"]\n'
                 '[test-results]\nadapter="unknown"\ninclude=["*.json"]',
@@ -98,7 +98,7 @@ class TestValidationCommands:
                 ),
                 id='source-and-logs',
             ),
-        ],
+        ),
     )
     def test_aggregate_continues_after_domain_configuration_failure(
         self,
@@ -145,7 +145,7 @@ class TestValidationCommands:
 
     @pytest.mark.parametrize(
         'options',
-        [
+        (
             pytest.param(
                 ('--summary', 'one.json', '--results-root', '.'),
                 id='summary-first',
@@ -154,7 +154,7 @@ class TestValidationCommands:
                 ('--results-root', '.', '--summary', 'one.json'),
                 id='root-first',
             ),
-        ],
+        ),
     )
     def test_artifact_overrides_are_mutually_exclusive(
         self,

@@ -44,9 +44,9 @@ class TestUpstreamCLI:
         arguments = [command, '--root', str(upstream_consumer), '--format', report]
         before = snapshot_files(upstream_consumer)
         assert main(arguments) == 0
-        output = capsys.readouterr().out
+        output = capsys.readouterr()
         if report == 'json':
-            assert json.loads(output)
+            assert json.loads(output.out)
         assert snapshot_files(upstream_consumer) == before
         (upstream_consumer / 'copies/tool.txt').write_text('PRIVATE LEDGER')
         assert main(arguments) == 1

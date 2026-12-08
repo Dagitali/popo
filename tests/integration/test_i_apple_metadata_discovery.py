@@ -135,12 +135,12 @@ class TestAppleMetadataDiscoveryCLI:
         info = metadata_root / 'Config/Local.plist'
         project = metadata_root / 'Example.xcodeproj/project.pbxproj'
         if mutation.startswith('optional-'):
-            value = {
+            values: dict[str, dict[str, bool | int]] = {
                 'optional-absent': {},
                 'optional-wrong-type': {'Enabled': 0},
                 'optional-wrong-value': {'Enabled': True},
-            }[mutation]
-            info.write_bytes(plistlib.dumps(value))
+            }
+            info.write_bytes(plistlib.dumps(values[mutation]))
         elif mutation.endswith('-key'):
             key = {
                 'case-insensitive-key': 'com.example.ICLOUD.PRIVATE',

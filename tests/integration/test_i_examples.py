@@ -106,8 +106,8 @@ class TestPythonConsumerPolicies:
     Preserve Python-specific policy differences in Python and CDK examples.
     """
 
-    @pytest.mark.parametrize('example_name', ['python', 'cdk'], indirect=True)
-    @pytest.mark.parametrize('domain', ['dependencies', 'python-policy'])
+    @pytest.mark.parametrize('example_name', ('python', 'cdk'), indirect=True)
+    @pytest.mark.parametrize('domain', ('dependencies', 'python-policy'))
     def test_declared_policy_drift(
         self,
         example_consumer: Path,
