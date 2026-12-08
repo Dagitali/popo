@@ -5,6 +5,7 @@ Reject unsafe selectors, contradictory keys and unsupported metadata values.
 """
 
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -12,10 +13,12 @@ from popo.config import ConfigurationError
 from popo.config.apple_metadata import load_apple_metadata_config
 from tests.support.apple_metadata import POLICY
 from tests.support.files import FileWriter, snapshot_files
+from tests.support.policies import PolicyWriter
 
 # SECTION: TESTS
 
 
+@pytest.mark.parametrize('filename', ('popo.toml', 'pyproject.toml'))
 class TestAppleMetadataConfiguration:
     """Check explicit selectors, typed expectations and rule requirements."""
 
@@ -39,6 +42,7 @@ class TestAppleMetadataConfiguration:
         self,
         tmp_path: Path,
         write_file: FileWriter,
+        filename: str,
         content: str,
         message: str,
     ) -> None:
@@ -51,16 +55,24 @@ class TestAppleMetadataConfiguration:
             Isolated consumer root without native metadata files.
         write_file : FileWriter
             UTF-8 writer creating only the malformed policy.
+        filename : str
+            Standalone or embedded policy source exercised independently.
         content : str
             Explicit empty rule collection or otherwise valid empty plist rule.
         message : str
             Exact loader diagnostic identifying the missing requirements.
         """
-        write_file('pyproject.toml', content)
+        policy = PolicyWriter(write_file, filename)(content)
         before = snapshot_files(tmp_path)
-        with pytest.raises(ConfigurationError) as raised:
+        with (
+            patch.object(Path, 'open', autospec=True, side_effect=Path.open) as opened,
+            pytest.raises(ConfigurationError) as raised,
+        ):
             load_apple_metadata_config(tmp_path)
         assert str(raised.value) == message
+        assert [args[0].resolve() for args, _ in opened.call_args_list] == [
+            policy.resolve(),
+        ]
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
@@ -197,6 +209,8 @@ class TestAppleMetadataConfiguration:
     def test_invalid_policy_is_rejected(
         self,
         tmp_path: Path,
+        write_file: FileWriter,
+        filename: str,
         before: str,
         after: str,
         message: str,
@@ -208,20 +222,27 @@ class TestAppleMetadataConfiguration:
         ----------
         tmp_path : pathlib.Path
             Disposable policy root.
+        write_file : FileWriter
+            UTF-8 writer creating only the selected invalid policy.
+        filename : str
+            Standalone or embedded policy source exercised independently.
         before, after : str
             Literal mutation isolating one invalid policy field.
         message : str
             Exact diagnostic detail following the Apple-metadata prefix.
         """
         assert POLICY.count(before) == 1
-        (tmp_path / 'pyproject.toml').write_text(
-            POLICY.replace(before, after, 1),
-            encoding='utf-8',
-        )
+        policy = PolicyWriter(write_file, filename)(POLICY.replace(before, after, 1))
         original = snapshot_files(tmp_path)
-        with pytest.raises(ConfigurationError) as raised:
+        with (
+            patch.object(Path, 'open', autospec=True, side_effect=Path.open) as opened,
+            pytest.raises(ConfigurationError) as raised,
+        ):
             load_apple_metadata_config(tmp_path)
         assert str(raised.value) == f'apple-metadata: {message}'
+        assert [args[0].resolve() for args, _ in opened.call_args_list] == [
+            policy.resolve(),
+        ]
         assert snapshot_files(tmp_path) == original
 
 
