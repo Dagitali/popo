@@ -114,10 +114,12 @@ class TestPythonSourceConfiguration:
     @pytest.mark.parametrize(
         'setting,value',
         (
-            ('annotations', False),
-            ('annotations', True),
-            ('alphabetical-methods', False),
-            ('alphabetical-methods', True),
+            *(
+                (setting, value)
+                for setting, default in EXPECTED_SETTINGS
+                if type(default) is bool
+                for value in (False, True)
+            ),
             ('documentation-width', 1),
             ('documentation-width', 79),
             ('max-file-lines', 1),
@@ -137,6 +139,9 @@ class TestPythonSourceConfiguration:
     ) -> None:
         """
         Retain explicit values and independent defaults without reading source.
+
+        Every boolean switch exercises both values from the independent
+        defaults table, including switches left implicit by other cases.
 
         Parameters
         ----------
