@@ -28,7 +28,7 @@ from tests.support.files import FileWriter, snapshot_files
 
 @pytest.fixture(
     name='linter_repository',
-    params=['actionlint.yml', 'actionlint.yaml'],
+    params=('actionlint.yml', 'actionlint.yaml'),
 )
 def linter_repository_fixture(
     request: pytest.FixtureRequest,

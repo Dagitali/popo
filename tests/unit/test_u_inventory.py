@@ -22,10 +22,10 @@ from tests.support.release_contracts import git as release_git
 # SECTION: CONSTANTS
 
 
-GIT_FAILURE_FACTORIES = [
+GIT_FAILURE_FACTORIES = (
     pytest.param(lambda: OSError('private diagnostic'), id='launch'),
     pytest.param(lambda: subprocess.TimeoutExpired('git', 120), id='timeout'),
-]
+)
 
 
 # !SECTION
@@ -347,7 +347,7 @@ class TestSourceInventory:
         with pytest.raises(ValueError, match='top-level'):
             inventory.collect(nested, 'HEAD')
 
-    @pytest.mark.parametrize('target_exists', [False, True])
+    @pytest.mark.parametrize('target_exists', (False, True))
     def test_symlinks_are_not_followed(
         self,
         tmp_path: Path,

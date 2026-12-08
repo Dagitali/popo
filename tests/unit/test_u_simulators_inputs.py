@@ -135,14 +135,14 @@ class TestSimulatorInputs:
 
     @pytest.mark.parametrize(
         'data',
-        [
+        (
             b'[]',
             b'PRIVATE',
             b'\xff',
             b'{"devices": {}, "devices": {}}',
             b'{"devices": {}, "value": NaN}',
             b'x' * (MAX_INPUT_BYTES + 1),
-        ],
+        ),
     )
     def test_invalid_json(
         self,
@@ -161,7 +161,7 @@ class TestSimulatorInputs:
 
     @pytest.mark.parametrize(
         'version',
-        ['26', '26-2', '026.2', '26.2\nPRIVATE', '25.0', '27.0'],
+        ('26', '26-2', '026.2', '26.2\nPRIVATE', '25.0', '27.0'),
     )
     def test_invalid_request(
         self,
@@ -194,7 +194,7 @@ class TestSimulatorInputs:
 
     @pytest.mark.parametrize(
         'profile,kind',
-        [('missing', 'device'), ('compact', 'unknown')],
+        (('missing', 'device'), ('compact', 'unknown')),
     )
     def test_invalid_selector(
         self,
@@ -227,7 +227,7 @@ class TestSimulatorInputs:
 
     @pytest.mark.parametrize(
         'suffix',
-        [
+        (
             '-x',
             '-iPhone',
             '-iPhone19',
@@ -237,7 +237,7 @@ class TestSimulatorInputs:
             '-iPhone19-4\n',
             '-iPhone19-4/PRIVATE',
             '-0-0-0',
-        ],
+        ),
     )
     def test_malformed_runtime_qualifiers(
         self,
@@ -266,7 +266,7 @@ class TestSimulatorInputs:
         ):
             select(inventory, load_simulator_profiles(simulator_consumer), 'large')
 
-    @pytest.mark.parametrize('kind', ['device', 'device-type'])
+    @pytest.mark.parametrize('kind', ('device', 'device-type'))
     def test_qualified_runtime_version_mismatch(
         self,
         simulator_consumer: Path,

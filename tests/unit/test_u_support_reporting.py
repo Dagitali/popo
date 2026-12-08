@@ -127,14 +127,14 @@ class TestTextReporting:
     )
     @pytest.mark.parametrize(
         'failures,expected,status',
-        [
+        (
             ((), 'PASS: done\n', 0),
             (('one',), 'FAIL: one\n', 1),
             (('same', 'same'), 'FAIL: same\nFAIL: same\n', 1),
             (('',), 'FAIL: \n', 1),
             (('é😀',), 'FAIL: é😀\n', 1),
             (('first\nsecond',), 'FAIL: first\nsecond\n', 1),
-        ],
+        ),
         ids=('empty', 'single', 'duplicates', 'blank-message', 'unicode', 'multiline'),
     )
     def test_order_content_and_status(

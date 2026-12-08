@@ -83,14 +83,14 @@ class TestSimulatorSelection:
     """Verify offline simulator selection contracts with isolated fixtures."""
 
     @pytest.mark.parametrize('reverse_runtimes', (False, True))
-    @pytest.mark.parametrize('profile', ['large', 'compat'])
+    @pytest.mark.parametrize('profile', ('large', 'compat'))
     @pytest.mark.parametrize(
         'suffixes,expected_suffix',
-        [
+        (
             (('', '-0'), ''),
             (('', '-iPhone19-4'), ''),
             (('-0-iPhone19-4', '-iPhone19-4'), '-0-iPhone19-4'),
-        ],
+        ),
     )
     def test_equivalent_runtime_type_ties_are_explicit(
         self,
@@ -153,7 +153,7 @@ class TestSimulatorSelection:
         }
         assert inventory == before
 
-    @pytest.mark.parametrize('kind', ['device', 'device-type'])
+    @pytest.mark.parametrize('kind', ('device', 'device-type'))
     def test_hardware_qualified_runtime(
         self,
         simulator_profiles: dict[str, SimulatorProfile],
@@ -294,7 +294,7 @@ class TestSimulatorSelection:
 
     @pytest.mark.parametrize(
         'profile,version,identity,name,os_version',
-        [
+        (
             ('compact', None, 3, 'Phone Zeta', '26.10.1'),
             ('compact', '26.2', 1, 'Phone Alpha', '26.2'),
             ('compact', '26.10', 3, 'Phone Zeta', '26.10.1'),
@@ -303,7 +303,7 @@ class TestSimulatorSelection:
             ('large', '26.10', 4, 'Phone Max', '26.10'),
             ('dual', '26.10', 5, 'Phone Duo', '26.10'),
             ('tablet', '26.10', 6, 'Tablet', '26.10'),
-        ],
+        ),
     )
     def test_numeric_selection(
         self,
@@ -360,7 +360,7 @@ class TestSimulatorSelection:
 
     @pytest.mark.parametrize(
         'state',
-        ['unavailable', 'available', 'malformed', 'duplicate'],
+        ('unavailable', 'available', 'malformed', 'duplicate'),
     )
     def test_removed_runtime_devices(
         self,
@@ -402,7 +402,7 @@ class TestSimulatorSelection:
                 select(qualified_simulator_inventory, simulator_profiles, 'large')
 
     @pytest.mark.parametrize('reverse_inventory', (False, True))
-    @pytest.mark.parametrize('kind', ['device', 'device-type'])
+    @pytest.mark.parametrize('kind', ('device', 'device-type'))
     def test_types_and_stable_order(
         self,
         simulator_profiles: dict[str, SimulatorProfile],

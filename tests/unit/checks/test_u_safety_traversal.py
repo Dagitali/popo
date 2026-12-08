@@ -22,10 +22,10 @@ from tests.support.files import FileWriter, snapshot_files
 
 
 @pytest.fixture(
-    params=[
+    params=(
         pytest.param('&workflow\non: EVENT\nloop: *workflow\n', id='mapping-cycle'),
         pytest.param('on: EVENT\nloop: &loop [*loop]\n', id='sequence-cycle'),
-    ],
+    ),
 )
 def cyclic_workflow(
     request: pytest.FixtureRequest,

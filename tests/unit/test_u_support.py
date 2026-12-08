@@ -144,7 +144,7 @@ class TestAutomationDiscovery:
 class TestReleaseNormalization:
     """Require canonical ASCII releases with only an optional lowercase v."""
 
-    @pytest.mark.parametrize('version', ['0.0.0', '1.2.3', '10.20.30'])
+    @pytest.mark.parametrize('version', ('0.0.0', '1.2.3', '10.20.30'))
     def test_normalize_release_ascii_components(
         self,
         version: str,
@@ -162,8 +162,8 @@ class TestReleaseNormalization:
         """
         assert normalize_release(prefix + version) == version
 
-    @pytest.mark.parametrize('digit', ['١', '１'])
-    @pytest.mark.parametrize('component', [0, 1, 2])
+    @pytest.mark.parametrize('digit', ('١', '１'))
+    @pytest.mark.parametrize('component', (0, 1, 2))
     def test_normalize_release_rejects_non_ascii_digits(
         self,
         digit: str,

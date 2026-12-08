@@ -97,7 +97,7 @@ class TestCheckReporting:
 
     @pytest.mark.parametrize(
         'command,output_format',
-        [('check-all', 'text'), ('check-all', 'json'), ('check-docs', 'json')],
+        (('check-all', 'text'), ('check-all', 'json'), ('check-docs', 'json')),
     )
     def test_empty_aggregate_or_json_results_pass(
         self,

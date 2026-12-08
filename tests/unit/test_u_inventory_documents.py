@@ -25,7 +25,7 @@ class TestInventoryDocuments:
     """Verify public inventory evidence, rendering, and CLI error channels."""
 
     @pytest.mark.parametrize('name', ('Example', 'two words', '例🚀'))
-    @pytest.mark.parametrize('format_', ['json', 'spdx'])
+    @pytest.mark.parametrize('format_', ('json', 'spdx'))
     def test_committed_bytes_and_read_only_cli(
         self,
         tmp_path: Path,
@@ -199,7 +199,7 @@ class TestInventoryDocuments:
             inventory.document(tmp_path, 'HEAD', name, format_)
         collect.assert_not_called()
 
-    @pytest.mark.parametrize('revision', ['missing', '--help', 'HEAD:no-file'])
+    @pytest.mark.parametrize('revision', ('missing', '--help', 'HEAD:no-file'))
     def test_invalid_revision_has_no_partial_json(
         self,
         tmp_path: Path,

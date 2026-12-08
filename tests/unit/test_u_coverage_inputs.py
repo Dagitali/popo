@@ -22,7 +22,7 @@ class TestCoverageInputs:
     @pytest.mark.parametrize('adapter', ('llvm', 'xccov'))
     @pytest.mark.parametrize(
         'covered,total',
-        [
+        (
             (True, 2),
             (0, False),
             (1.0, 2),
@@ -32,7 +32,7 @@ class TestCoverageInputs:
             (0, -1),
             (None, 2),
             (0, None),
-        ],
+        ),
     )
     def test_counts_reject_invalid_values(
         self,
@@ -68,7 +68,7 @@ class TestCoverageInputs:
 
     @pytest.mark.parametrize(
         'report',
-        [
+        (
             None,
             [],
             {1: 'PRIVATE'},
@@ -79,7 +79,7 @@ class TestCoverageInputs:
             {'data': [{'files': [{'filename': None}]}]},
             {'data': [{'files': [{'filename': 'bad\x00name'}]}]},
             {'data': [{'files': [{'filename': 'App/X.swift'}]}]},
-        ],
+        ),
     )
     def test_malformed_structure_fails_without_contents(
         self,
@@ -101,11 +101,11 @@ class TestCoverageInputs:
 
     @pytest.mark.parametrize(
         'source,message',
-        [
+        (
             pytest.param(b'{PRIVATE malformed', 'invalid coverage JSON', id='json'),
             pytest.param(b'[]', 'invalid coverage object', id='root'),
             pytest.param(b'\xffPRIVATE', 'invalid coverage JSON', id='utf8'),
-        ],
+        ),
     )
     def test_read_errors_do_not_expose_source(
         self,
@@ -135,13 +135,13 @@ class TestCoverageInputs:
 
     @pytest.mark.parametrize(
         'adapter,include,exclude,zero',
-        [
+        (
             ('bad', ('*',), (), None),
             ('llvm', (), (), None),
             ('llvm', ('',), (), None),
             ('llvm', ('*',), ('',), None),
             ('llvm', ('*',), (), 'bad'),
-        ],
+        ),
     )
     def test_unsupported_options_fail(
         self,

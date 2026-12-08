@@ -288,7 +288,7 @@ class TestNativeCoverage:
 
     @pytest.mark.parametrize(
         'rows,message',
-        [
+        (
             (
                 [('App/A.swift', 2, 3), ('App/A.swift', 1, 2)],
                 'inconsistent duplicate coverage totals',
@@ -301,7 +301,7 @@ class TestNativeCoverage:
                 ],
                 'invalid coverage count arithmetic',
             ),
-        ],
+        ),
         ids=('lower-covered-conflict', 'later-invalid-count'),
     )
     def test_xcode_conflicts_preserve_record_validation_precedence(

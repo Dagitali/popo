@@ -78,7 +78,7 @@ class YamlParser:
 
 @pytest.fixture(
     name='parse_yaml',
-    params=['text', 'file'],
+    params=('text', 'file'),
 )
 def parse_yaml_fixture(
     request: pytest.FixtureRequest,

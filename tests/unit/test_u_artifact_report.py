@@ -6,6 +6,7 @@ overrides.
 """
 
 import plistlib
+from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime
@@ -205,6 +206,7 @@ class TestArtifactReport:
         self,
         artifact_inputs: Path,
         report: CapturedReport,
+        symlink: Callable[[Path, Path], None],
         fault: str,
     ) -> None:
         """
@@ -218,6 +220,8 @@ class TestArtifactReport:
         report : CapturedReport
             Callable composing supplied claims while checking unchanged policy
             and consumer bytes.
+        symlink : collections.abc.Callable[[pathlib.Path, pathlib.Path], None]
+            Platform-aware creator skipping only unavailable link operations.
         fault : str
             Named captured-input or override-rule defect applied before
             composition.
@@ -232,7 +236,7 @@ class TestArtifactReport:
         elif fault == 'symlink':
             target = artifact_inputs / 'original.plist'
             path.rename(target)
-            path.symlink_to(target)
+            symlink(path, target)
         elif fault == 'oversized':
             path.write_bytes(b' ' * (8 * 1024 * 1024 + 1))
         else:
