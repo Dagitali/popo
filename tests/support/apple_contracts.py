@@ -127,7 +127,7 @@ def apple_consumer(
     tmp_path: Path,
 ) -> Path:
     """
-        Build real synthetic project, icon, SVG, plist, and packaged inputs.
+    Build real synthetic project, icon, SVG, plist, and packaged inputs.
 
     Parameters
     ----------
@@ -166,7 +166,10 @@ path = "Example.xcodeproj/xcshareddata/xcschemes/Example.xcscheme"
 arguments = ["--disposable"]
 [[apple-project.settings-rules]]
 target = "Example"
-condition = {setting = "SWIFT_ACTIVE_COMPILATION_CONDITIONS", token = "CLOUD_MODE"}
+condition = {
+    setting = "SWIFT_ACTIVE_COMPILATION_CONDITIONS",
+    token = "CLOUD_MODE",
+}
 enabled = {INFOPLIST_FILE = "Config/Cloud.plist", StorageMode = "cloud"}
 disabled = {INFOPLIST_FILE = "Config/Local.plist", StorageMode = "local"}
 [[apple-resources.icon-sets]]
@@ -182,7 +185,10 @@ expected = {CFBundleIdentifier = "org.example.product", \
 ITSAppUsesNonExemptEncryption = false}
 privacy-manifest = "PrivacyInfo.xcprivacy"
 variants = {local = {StorageMode = "local"}, cloud = {StorageMode = "cloud"}}
-minimum-os = {keys = ["MinimumOSVersion", "LSMinimumSystemVersion"], expected = "27.0"}
+minimum-os = {
+    keys = ["MinimumOSVersion", "LSMinimumSystemVersion"],
+    expected = "27.0",
+}
 """)
     objects = {
         'ROOT': {'isa': 'PBXProject', 'targets': ['APP', 'TEST']},
@@ -201,8 +207,14 @@ minimum-os = {keys = ["MinimumOSVersion", "LSMinimumSystemVersion"], expected = 
         },
         'PRODUCT': {'isa': 'PBXFileReference'},
         'TESTPRODUCT': {'isa': 'PBXFileReference'},
-        'SOURCES': {'isa': 'PBXFileSystemSynchronizedRootGroup', 'path': 'Sources'},
-        'TESTS': {'isa': 'PBXFileSystemSynchronizedRootGroup', 'path': 'UITests'},
+        'SOURCES': {
+            'isa': 'PBXFileSystemSynchronizedRootGroup',
+            'path': 'Sources',
+        },
+        'TESTS': {
+            'isa': 'PBXFileSystemSynchronizedRootGroup',
+            'path': 'UITests',
+        },
         'CONFIGS': {
             'isa': 'XCConfigurationList',
             'buildConfigurations': ['LOCAL', 'CLOUD'],

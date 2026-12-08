@@ -16,11 +16,11 @@ from tests.support.files import FileWriter
 
 @pytest.fixture(
     name='guardrail_arguments',
-    params=[
+    params=(
         pytest.param(('check-guardrail-parity',), id='standalone'),
         pytest.param(('check-all',), id='default-selection'),
         pytest.param(('check-all', '--profile', 'guardrails'), id='named-profile'),
-    ],
+    ),
 )
 def guardrail_arguments_fixture(
     request: pytest.FixtureRequest,
@@ -143,7 +143,7 @@ def guardrail_diagnostics_fixture(
 
 @pytest.fixture(
     name='guardrail_failure',
-    params=['matching', 'make', 'hook', 'workflow'],
+    params=('matching', 'make', 'hook', 'workflow'),
 )
 def guardrail_failure_fixture(
     request: pytest.FixtureRequest,

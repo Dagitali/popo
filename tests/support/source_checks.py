@@ -54,7 +54,7 @@ class SourceCase:
 
 @pytest.fixture(
     name='source_case',
-    params=['python', 'swift'],
+    params=('python', 'swift'),
 )
 def source_case_fixture(
     request: pytest.FixtureRequest,

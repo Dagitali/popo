@@ -4,9 +4,9 @@
 Create small committed Git repositories for source-inventory acceptance tests.
 """
 
-import os
-import subprocess
 from pathlib import Path
+
+from tests.support.git import GitRunner
 
 # SECTION: FUNCTIONS
 
@@ -32,7 +32,7 @@ def git(
     Returns
     -------
     str
-        UTF-8 stdout with trailing whitespace removed.
+        UTF-8 stdout with universal newlines and trailing whitespace removed.
 
     Raises
     ------
@@ -41,35 +41,13 @@ def git(
     OSError, UnicodeError
         Git cannot launch or output cannot decode.
     """
-    return subprocess.check_output(
-        [
-            'git',
-            '-C',
-            str(root),
-            '-c',
-            'core.hooksPath=/dev/null',
-            '-c',
-            'commit.gpgsign=false',
-            '-c',
-            'user.name=Synthetic Fixture',
-            '-c',
-            'user.email=fixture@example.invalid',
-            *args,
-        ],
-        stderr=subprocess.DEVNULL,
-        text=True,
-        timeout=30,
-        env={
-            key: value
-            for key, value in os.environ.items()
-            if not key.startswith('GIT_')
-        }
-        | {
-            'GIT_CONFIG_NOSYSTEM': '1',
-            'GIT_CONFIG_GLOBAL': os.devnull,
-            'GIT_TERMINAL_PROMPT': '0',
-        },
-    ).strip()
+    return (
+        GitRunner('Synthetic Fixture')(root, *args)
+        .decode('utf-8')
+        .replace('\r\n', '\n')
+        .replace('\r', '\n')
+        .strip()
+    )
 
 
 def repository(
