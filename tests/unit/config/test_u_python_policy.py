@@ -30,31 +30,6 @@ PARSER_VALUE_ERROR = 'workflow-parser must be text or scoped'
 # SECTION: FIXTURES
 
 
-@pytest.fixture(name='expected_python_policy')
-def expected_python_policy_fixture(
-    expected_project_config: ProjectConfig,
-) -> PythonPolicyConfig:
-    """
-    Specify complete Python defaults independently of either loader.
-
-    Parameters
-    ----------
-    expected_project_config : ProjectConfig
-        Independent defaults for the isolated consumer root, supplied without
-        invoking either loader. This suite supplies explicit compatibility
-        metadata rather than relying on the empty-consumer requirement.
-
-    Returns
-    -------
-    PythonPolicyConfig
-        Expected metadata, local declarations, tooling and workflow settings.
-    """
-    return replace(
-        expected_project_config.python_policy,
-        requires_python='>=3.13,<3.15',
-    )
-
-
 @pytest.fixture(name='policy_root')
 def policy_root_fixture(
     tmp_path: Path,
@@ -165,7 +140,7 @@ class TestPythonPolicyConfiguration:
         policy_root: Path,
         filename: str,
         loader: Callable[[Path], PythonPolicyConfig | ProjectConfig],
-        expected_python_policy: PythonPolicyConfig,
+        expected_project_config: ProjectConfig,
         expected: Literal['text', 'scoped'],
     ) -> None:
         """
@@ -179,20 +154,30 @@ class TestPythonPolicyConfiguration:
             Selected standalone or embedded policy source.
         loader : collections.abc.Callable
             Independent Python-policy or aggregate project loader under test.
-        expected_python_policy : PythonPolicyConfig
-            Complete independent model for metadata and tooling defaults.
+        expected_project_config : ProjectConfig
+            Independent defaults for the isolated consumer root, supplied
+            without invoking either loader.
         expected : {'text', 'scoped'}
             Workflow parser selected explicitly or supplied by the default.
 
         Notes
         -----
+        Specify complete Python defaults independently of either loader. This
+        suite supplies explicit compatibility metadata rather than relying on
+        the empty-consumer requirement. The expected policy covers metadata,
+        local declarations, tooling and workflow settings.
+
         Each loader reads the selected policy before reading dependency
         metadata for defaults. Embedded policy and metadata share a path but
         remain two ordered UTF-8 reads. No other file may be read, and all
         consumer bytes remain unchanged.
         """
         before = snapshot_files(policy_root)
-        model = replace(expected_python_policy, workflow_parser=expected)
+        model = replace(
+            expected_project_config.python_policy,
+            requires_python='>=3.13,<3.15',
+            workflow_parser=expected,
+        )
         with patch.object(
             Path,
             'open',
