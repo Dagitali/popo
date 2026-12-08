@@ -13,6 +13,41 @@ import pytest
 from popo.cli import main
 from tests.support.files import snapshot_files
 
+# SECTION: FIXTURES
+
+
+@pytest.fixture(name='example_arguments')
+def example_arguments_fixture(
+    example_consumer: Path,
+) -> list[str]:
+    """
+    Build fresh guardrails-profile arguments for an independent example.
+
+    Parameters
+    ----------
+    example_consumer : pathlib.Path
+        Disposable copy of the selected example repository.
+
+    Returns
+    -------
+    list[str]
+        Fresh CLI tokens selecting the profile and JSON output. Construction
+        does not execute commands or alter the consumer's files.
+    """
+    return [
+        'check-all',
+        '--root',
+        str(example_consumer),
+        '--profile',
+        'guardrails',
+        '--format',
+        'json',
+    ]
+
+
+# !SECTION
+
+
 # SECTION: TESTS
 
 
@@ -22,6 +57,7 @@ class TestConsumerExamples:
     def test_shared_profile(
         self,
         example_consumer: Path,
+        example_arguments: list[str],
         capsys: pytest.CaptureFixture[str],
         example_checks: tuple[str, ...],
     ) -> None:
@@ -32,23 +68,15 @@ class TestConsumerExamples:
         ----------
         example_consumer : Path
             Disposable copy of the selected example repository.
+        example_arguments : list[str]
+            Fresh guardrails-profile arguments for this consumer.
         capsys : pytest.CaptureFixture[str]
             Pytest fixture capturing standard output and error streams.
         example_checks : tuple[str, ...]
             Expected checks selected by the example profile.
         """
         original = snapshot_files(example_consumer)
-        status = main(
-            [
-                'check-all',
-                '--root',
-                str(example_consumer),
-                '--profile',
-                'guardrails',
-                '--format',
-                'json',
-            ],
-        )
+        status = main(example_arguments)
         output = capsys.readouterr()
         assert status == 0, output.out + output.err
         assert output.err == ''
@@ -60,6 +88,7 @@ class TestConsumerExamples:
     def test_specific_drift(
         self,
         example_consumer: Path,
+        example_arguments: list[str],
         example_drift: str,
         capsys: pytest.CaptureFixture[str],
     ) -> None:
@@ -70,23 +99,15 @@ class TestConsumerExamples:
         ----------
         example_consumer : Path
             Disposable copy of the selected example repository.
+        example_arguments : list[str]
+            Fresh guardrails-profile arguments for this consumer.
         example_drift : str
             Example entry-point mutation introducing policy drift.
         capsys : pytest.CaptureFixture[str]
             Pytest fixture capturing standard output and error streams.
         """
         original = snapshot_files(example_consumer)
-        status = main(
-            [
-                'check-all',
-                '--root',
-                str(example_consumer),
-                '--profile',
-                'guardrails',
-                '--format',
-                'json',
-            ],
-        )
+        status = main(example_arguments)
         output = capsys.readouterr()
         assert status == 1, output.out + output.err
         assert output.err == ''
@@ -101,7 +122,7 @@ class TestConsumerExamples:
 
 class TestPythonConsumerPolicies:
     """
-    Cover python consumer policies.
+    Cover Python consumer policies.
 
     Preserve Python-specific policy differences in Python and CDK examples.
     """
@@ -111,6 +132,7 @@ class TestPythonConsumerPolicies:
     def test_declared_policy_drift(
         self,
         example_consumer: Path,
+        example_arguments: list[str],
         example_name: str,
         domain: str,
         capsys: pytest.CaptureFixture[str],
@@ -122,8 +144,11 @@ class TestPythonConsumerPolicies:
         ----------
         example_consumer : Path
             Disposable copy of the selected example repository.
+        example_arguments : list[str]
+            Fresh guardrails-profile arguments for this consumer.
         example_name : str
-            Python, Swift or CDK example selected by the fixture.
+            Python or CDK example selected by the fixture. Swift examples
+            retain coverage in the shared profile and entry-point drift cases.
         domain : str
             Native check domain selected for the scenario.
         capsys : pytest.CaptureFixture[str]
@@ -149,17 +174,7 @@ class TestPythonConsumerPolicies:
             check = 'check-dependency-boundaries'
             diagnostic = 'received'
         original = snapshot_files(example_consumer)
-        status = main(
-            [
-                'check-all',
-                '--root',
-                str(example_consumer),
-                '--profile',
-                'guardrails',
-                '--format',
-                'json',
-            ],
-        )
+        status = main(example_arguments)
         output = capsys.readouterr()
         assert status == 1, output.out + output.err
         assert output.err == ''
