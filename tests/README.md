@@ -618,7 +618,9 @@ successful policies.
 Integration scenarios use focused class suites and immutable outer parameter tables; mutable CLI
 argument values remain local to their scenarios.  Release-draft and captured-artifact report cases
 share `PolicyWriter` for standalone policy setup, preserving literal values when removing embedded
-table namespaces.
+table namespaces.  Invalid-usage input guards intercept `Path.open`, covering text, binary and
+streamed reads.  Process-launch guards intercept `subprocess.Popen`, covering convenience calls such
+as `run` and `check_output` as well as direct launches.
 
 Upstream CLI dispatch shares one command/format/state matrix with independent consumers for
 baseline, checksum drift, and malformed manifests.  Complete JSON/text expectations distinguish
