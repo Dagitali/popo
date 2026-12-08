@@ -562,15 +562,23 @@ precedence, directory/dangling inputs, and undecodable bytes.  Cases require one
 read, complete settings or plans, native TOML diagnostics and chained causes, and unchanged fixture
 bytes and symlink targets; malformed metadata cannot be used as a fallback.
 
-Keep helpers used by one unit module in that module. Fixtures shared only by unit modules belong
-in `tests/unit/conftest.py`; register cross-layer fixtures from `support/` in the root conftest.
-The unit-only `headers` fixture shares a function-scoped consumer policy and restores its
-simulated Git-unavailable boundary independently for each case. The `python_policy` and
-`unresolved_python_reference` fixtures provide independent policy inputs and workflow
-expressions for Python-policy checker suites, without running validation during fixture setup.
-`support/symlinks.py` provides the unit/integration `symlink` fixture, preserving directory
-targets on Windows and skipping only unavailable operations or permission restrictions.
-Unexpected filesystem errors propagate.
+Keep helpers used by one unit module in that module.  Fixtures shared only by unit modules belong in
+`tests/unit/conftest.py`; register cross-layer fixtures from `support/` in the root conftest.  The
+unit-only `headers` fixture shares a function-scoped consumer policy and restores its simulated
+Git-unavailable boundary independently for each case.  The `python_policy` and
+`unresolved_python_reference` fixtures provide independent policy inputs and workflow expressions
+for Python-policy checker suites, without running validation during fixture setup.
+`support/symlinks.py` provides the unit/integration `symlink` fixture, preserving directory targets
+on Windows and skipping only unavailable operations or permission restrictions.  Relative directory
+targets are classified against the link's parent without changing stored target text; isolated
+fixture regressions live in `unit/repository/test_u_symlink_fixture.py`.  Unexpected filesystem
+errors propagate.
+
+Inventory and release fixtures share the frozen `GitRunner` in `support/git.py`.  Each command
+filters inherited Git overrides, ignores system/global configuration, and disables hooks, signing
+and terminal prompts while retaining ordinary process settings.  Existing adapters preserve stripped
+UTF-8 inventory output with universal newlines and exact release bytes.  Release consumers also
+isolate ambient Git settings for fingerprint calls made by the source under test.
 
 ## Suite Design
 
