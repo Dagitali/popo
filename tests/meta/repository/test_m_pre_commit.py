@@ -234,11 +234,11 @@ class TestLocalHooks:
 
     @pytest.mark.parametrize(
         'hook_id,entry',
-        [
+        (
             ('ruff-check', 'python -m ruff check'),
             ('ruff-format', 'python -m ruff format --check'),
-        ],
-        ids=['lint', 'format'],
+        ),
+        ids=('lint', 'format'),
     )
     def test_ruff_hooks(
         self,
@@ -277,11 +277,11 @@ class TestLocalHooks:
 
     @pytest.mark.parametrize(
         'hook_id,entry,stage',
-        [
+        (
             ('make-check-pre-commit', 'make check-pre-commit', 'pre-commit'),
             ('make-check-pre-push', 'make check-pre-push', 'pre-push'),
-        ],
-        ids=['self-check', 'pre-push'],
+        ),
+        ids=('self-check', 'pre-push'),
     )
     def test_system_hooks(
         self,

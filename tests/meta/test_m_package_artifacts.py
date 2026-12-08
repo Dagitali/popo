@@ -12,6 +12,60 @@ from zipfile import ZipFile
 
 from packaging.requirements import Requirement
 
+# SECTION: CONSTANTS
+
+
+REQUIRED_PACKAGE_FILES = (
+    '__init__.py',
+    '__main__.py',
+    'artifact_report.py',
+    'checks/_python_declarations.py',
+    'checks/_python_documentation.py',
+    'checks/_python_syntax.py',
+    'checks/_source_declarations.py',
+    'checks/_source_documentation.py',
+    'checks/_source_inputs.py',
+    'checks/_swift_declarations.py',
+    'checks/_swift_documentation.py',
+    'checks/_swift_syntax.py',
+    'checks/_toolchain_policy.py',
+    'checks/apple_artifact.py',
+    'checks/apple_ci.py',
+    'checks/apple_project.py',
+    'checks/apple_resources.py',
+    'checks/automation.py',
+    'checks/logs.py',
+    'checks/python_source.py',
+    'checks/release_evidence.py',
+    'checks/swift_boundaries.py',
+    'checks/swift_policy.py',
+    'checks/swift_source.py',
+    'checks/test_results.py',
+    'cli.py',
+    'config/__init__.py',
+    'config/_common.py',
+    'config/apple_ci.py',
+    'config/apple_contracts.py',
+    'config/apple_simulators.py',
+    'config/automation.py',
+    'config/dependencies.py',
+    'config/project.py',
+    'config/python_policy.py',
+    'config/release_contracts.py',
+    'config/source_checks.py',
+    'config/swift_boundaries.py',
+    'config/swift_policy.py',
+    'config/test_results.py',
+    'py.typed',
+    'release_draft.py',
+    'schemas/upstream-manifest-v2.schema.json',
+    'simulators.py',
+)
+
+
+# !SECTION
+
+
 # SECTION: TESTS
 
 
@@ -25,6 +79,10 @@ class TestPackageArtifacts:
     modules, typing markers, and the wheel console entry point. Shared fixtures
     select validated artifacts; archive inspection does not extract them into
     the checkout.
+
+    Both formats share explicit package-file expectations. Archive member
+    names remain unique, and wheel metadata and entry points have exactly one
+    record each under the same distribution directory.
     """
 
     def test_distribution_contract(
@@ -46,43 +104,30 @@ class TestPackageArtifacts:
             Candidate checkout whose complete release archive must be packaged.
         """
         if artifact.suffix == '.whl':
+            prefix = 'popo/'
             with ZipFile(artifact) as archive:
-                names = set(archive.namelist())
-                assert {
-                    'popo/__init__.py',
-                    'popo/__main__.py',
-                    'popo/cli.py',
-                    'popo/py.typed',
-                    'popo/schemas/upstream-manifest-v2.schema.json',
-                    'popo/checks/automation.py',
-                    'popo/checks/apple_project.py',
-                    'popo/checks/apple_resources.py',
-                    'popo/config/apple_contracts.py',
-                    'popo/config/release_contracts.py',
-                    'popo/config/apple_ci.py',
-                    'popo/config/apple_simulators.py',
-                    'popo/simulators.py',
-                    'popo/release_draft.py',
-                    'popo/artifact_report.py',
-                    'popo/checks/apple_ci.py',
-                    'popo/checks/release_evidence.py',
-                    'popo/checks/apple_artifact.py',
-                } <= names
-                metadata = archive.read(
-                    next(n for n in names if n.endswith('/METADATA')),
+                members = archive.namelist()
+                names = set(members)
+                (metadata_name,) = (
+                    name for name in names if name.endswith('/METADATA')
                 )
-                entries = archive.read(
-                    next(n for n in names if n.endswith('/entry_points.txt')),
-                ).decode()
+                (entry_name,) = (
+                    name for name in names if name.endswith('/entry_points.txt')
+                )
+                assert metadata_name.rpartition('/')[0] == entry_name.rpartition('/')[0]
+                metadata = archive.read(metadata_name)
+                entries = archive.read(entry_name).decode()
                 parser = configparser.ConfigParser()
                 parser.read_string(entries)
                 assert parser['console_scripts']['popo'] == 'popo.cli:main'
         else:
             with tarfile.open(artifact, 'r:gz') as archive:
-                names = set(archive.getnames())
+                members = archive.getnames()
+                names = set(members)
                 roots = {name.split('/')[0] for name in names}
                 assert len(roots) == 1, roots
                 root = roots.pop()
+                prefix = f'{root}/src/popo/'
                 assert {
                     f'{root}/pyproject.toml',
                     f'{root}/upstream.json',
@@ -91,7 +136,6 @@ class TestPackageArtifacts:
                     f'{root}/docs/apple-simulators.md',
                     f'{root}/docs/release-contracts.md',
                     f'{root}/docs/upstream-manifests.md',
-                    f'{root}/src/popo/py.typed',
                     f'{root}/tests/e2e/test_e_apple_ci.py',
                     f'{root}/tests/e2e/test_e_apple_contracts.py',
                     f'{root}/tests/e2e/test_e_release_contracts.py',
@@ -125,43 +169,8 @@ class TestPackageArtifacts:
                 assert stream is not None
                 with stream:
                     metadata = stream.read()
-        prefix = 'popo/' if artifact.suffix == '.whl' else f'{root}/src/popo/'
-        assert {
-            f'{prefix}config/{filename}'
-            for filename in (
-                '__init__.py',
-                '_common.py',
-                'project.py',
-                'dependencies.py',
-                'python_policy.py',
-                'swift_policy.py',
-                'automation.py',
-                'source_checks.py',
-                'test_results.py',
-                'swift_boundaries.py',
-            )
-        } <= names
-        assert {
-            f'{prefix}checks/{filename}'
-            for filename in (
-                '_source_inputs.py',
-                '_source_documentation.py',
-                '_source_declarations.py',
-                '_python_declarations.py',
-                '_swift_documentation.py',
-                '_python_documentation.py',
-                '_swift_declarations.py',
-                '_swift_syntax.py',
-                '_python_syntax.py',
-                'python_source.py',
-                'swift_source.py',
-                'swift_policy.py',
-                '_toolchain_policy.py',
-                'logs.py',
-                'test_results.py',
-                'swift_boundaries.py',
-            )
-        } <= names
+        assert len(names) == len(members), 'duplicate archive member names'
+        assert {f'{prefix}{name}' for name in REQUIRED_PACKAGE_FILES} <= names
         assert f'{prefix}checks/swift_documentation.py' not in names
         assert f'{prefix}config.py' not in names
         assert f'{prefix}automation_config.py' not in names
