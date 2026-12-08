@@ -203,69 +203,72 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   `config/test_u_project_discovery.py`, shared calendar parsing in `config/test_u_common.py`, and
   domain-specific modules for automation, files, guardrails, hosted audits, safety, and selection.
   Release-contract rejection cases cover standalone and embedded policy with complete diagnostics;
-  standalone precedence remains an independent check against valid embedded policy.  Non-finite
-  artifact literals reach JSON compatibility validation, while unknown evidence fields fail schema
-  validation first.  Project cases isolate domain failures through independently parameterized
-  loaders, compare complete project and automation models, and preserve consumer bytes.  Override
-  and domain-isolation cases cover both standalone and embedded policy sources using `PolicyWriter`;
-  complete loader diagnostics use independent native TOML details to retain runtime flexibility
-  without allowing altered or truncated messages.  A config-scoped `expected_project_config` fixture
-  supplies fresh independent project defaults to loader and discovery suites.  Discovery cases
-  compare complete models and distinguish malformed or missing dependency metadata from
-  selected-policy errors under both policy sources; explicit Python metadata retains
-  dependency-derived compatibility and Ruff defaults.  Hosted inventory rejection
-  (`config/test_u_hosted.py`) and exception parsing (`config/test_u_hosted_exceptions.py`) exercise
-  both policy sources with shared `PolicyWriter`.  Exception cases compare complete models, exact
-  repository/check scopes, and literal approval URLs; all cases preserve consumer bytes.  Synthetic
-  approval parsing does not verify remote evidence.  Safety configuration cases
-  (`config/test_u_safety.py`) reuse `PolicyWriter` for both policy sources, distinguish absent
-  policy from explicit empty opt-in, and compare complete approval models while retaining exact
-  diagnostics and unchanged input bytes.  Accepted scopes cover both privileged triggers and literal
-  namespace/Unicode paths.  Apple metadata configuration separates general policy rejection
-  (`config/test_u_apple_metadata_policy.py`) from discovery coverage, optional assertions, and
-  all-configuration selectors (`config/test_u_apple_metadata.py`).  General policy rejection cases
-  cross both policy sources, require exactly one policy open, and assert complete loader diagnostics
-  and unchanged policy bytes.  Coverage, extension, and global-selector cases also share a
-  parameterized `PolicyWriter` across both sources.  Optional plist values compare complete mappings
-  and native types, including false, zero, empty collections, and nested values, with exactly one
-  selected UTF-8 policy read.  Apple release policy cases (`config/test_u_apple_release.py`) compare
-  complete default and explicit selectors under both policy sources, verify that only the policy
-  file is opened, and preserve input bytes.  `config/test_u_source_checks_logs.py` covers named log
-  rules and the complete `str.splitlines()` separator set, independently of checker execution under
-  both policy sources.  Accepted literals preserve tabs, Unicode, and regex-like characters without
-  normalization or regex compilation.  Automation array, log pattern, and Swift version syntax
-  checks compare fixed diagnostics as literal strings so unexpected trailing newlines fail.
-  Python-policy tests share policy setup while reporting each rejected parser value and loader
-  independently with exact diagnostics, including padded and multiline names.  Accepted settings
-  likewise parameterize each loader independently and compare complete models against the shared
-  independent default fixture with explicit metadata/tooling overrides.  Exact ordered UTF-8 reads
-  require selected policy followed by default metadata, even when they share one path, and input
-  bytes remain unchanged.  Swift-policy configuration tests (`config/test_u_swift_policy.py`) create
-  only the selected policy file under both namespaces, compare complete independent models, and
-  preserve preloaded mappings and policy bytes.  Direct parsing must not open files; loading opens
-  only the selected policy.  Pure version syntax has its own class suite.  Shared source-selection
-  cases use a local frozen `SourcePolicyWriter` layered on `PolicyWriter` for Python, Swift, and
-  logs under both standalone and embedded policy sources.  Caller overrides remain unchanged, while
-  logs retain valid unrelated rules.  Cases check path escaping, malformed includes/excludes, and
-  absent or explicitly empty policies with exact diagnostics.  JSON-based TOML fixtures emit Unicode
-  directly so emoji do not become invalid surrogate escapes; ordered Unicode exclusions run
-  independently for every domain and policy source.  `config/test_u_source_checks_python_source.py`
-  covers Python-specific rule switches, positive limits, and guide paths under both policy sources
-  without parsing source files.  Every boolean switch exercises both values through cases generated
-  from the independent defaults table.  Malformed-value cases use that table to reject integers and
-  strings for every boolean switch, and booleans and nonpositive values for both integer limits.
-  Falsey zero values must not silently select defaults.  Complete models and native value types are
-  checked against independently specified defaults, with only the policy file opened; checker suites
-  retain native syntax and diagnostic behavior tests.  Result acceptance policy
-  (`config/test_u_test_results.py`) and source architecture policy
-  (`config/test_u_source_boundaries.py`) have separate suites under both policy sources.  Threshold
-  cases specify defaults independently and accept zero and positive counts, including counts greater
-  than one, without replacing other fields.  Both boolean inputs are rejected, and explicit and
-  default thresholds retain native integer types even when boolean values would compare equal.
-  Boundary acceptance shares one matrix through both native loaders for common unqualified names,
-  complete models, omitted-field defaults, and exactly one policy open.  Rejection cases assert
-  complete diagnostics and preserve the intentional Python/Swift difference for qualified import and
-  symbol names.  Accepted and rejected policies retain their original bytes.
+  standalone precedence remains an independent check against valid embedded policy.  Policy-only
+  setup preserves that fallback without creating Git repositories, source trees, or JSON reports;
+  each load opens only its selected policy.  Mutation markers are unique, including profile variant
+  lines that must not also change legacy evidence settings.  Non-finite artifact literals reach JSON
+  compatibility validation, while unknown evidence fields fail schema validation first.  Project
+  cases isolate domain failures through independently parameterized loaders, compare complete
+  project and automation models, and preserve consumer bytes.  Override and domain-isolation cases
+  cover both standalone and embedded policy sources using `PolicyWriter`; complete loader
+  diagnostics use independent native TOML details to retain runtime flexibility without allowing
+  altered or truncated messages.  A config-scoped `expected_project_config` fixture supplies fresh
+  independent project defaults to loader and discovery suites.  Discovery cases compare complete
+  models and distinguish malformed or missing dependency metadata from selected-policy errors under
+  both policy sources; explicit Python metadata retains dependency-derived compatibility and Ruff
+  defaults.  Hosted inventory rejection (`config/test_u_hosted.py`) and exception parsing
+  (`config/test_u_hosted_exceptions.py`) exercise both policy sources with shared `PolicyWriter`.
+  Exception cases compare complete models, exact repository/check scopes, and literal approval URLs;
+  all cases preserve consumer bytes.  Synthetic approval parsing does not verify remote evidence.
+  Safety configuration cases (`config/test_u_safety.py`) reuse `PolicyWriter` for both policy
+  sources, distinguish absent policy from explicit empty opt-in, and compare complete approval
+  models while retaining exact diagnostics and unchanged input bytes.  Accepted scopes cover both
+  privileged triggers and literal namespace/Unicode paths.  Apple metadata configuration separates
+  general policy rejection (`config/test_u_apple_metadata_policy.py`) from discovery coverage,
+  optional assertions, and all-configuration selectors (`config/test_u_apple_metadata.py`).  General
+  policy rejection cases cross both policy sources, require exactly one policy open, and assert
+  complete loader diagnostics and unchanged policy bytes.  Coverage, extension, and global-selector
+  cases also share a parameterized `PolicyWriter` across both sources.  Optional plist values
+  compare complete mappings and native types, including false, zero, empty collections, and nested
+  values, with exactly one selected UTF-8 policy read.  Apple release policy cases
+  (`config/test_u_apple_release.py`) compare complete default and explicit selectors under both
+  policy sources, verify that only the policy file is opened, and preserve input bytes.
+  `config/test_u_source_checks_logs.py` covers named log rules and the complete `str.splitlines()`
+  separator set, independently of checker execution under both policy sources.  Accepted literals
+  preserve tabs, Unicode, and regex-like characters without normalization or regex compilation.
+  Automation array, log pattern, and Swift version syntax checks compare fixed diagnostics as
+  literal strings so unexpected trailing newlines fail.  Python-policy tests share policy setup
+  while reporting each rejected parser value and loader independently with exact diagnostics,
+  including padded and multiline names.  Accepted settings likewise parameterize each loader
+  independently and compare complete models against the shared independent default fixture with
+  explicit metadata/tooling overrides.  Exact ordered UTF-8 reads require selected policy followed
+  by default metadata, even when they share one path, and input bytes remain unchanged.
+  Swift-policy configuration tests (`config/test_u_swift_policy.py`) create only the selected policy
+  file under both namespaces, compare complete independent models, and preserve preloaded mappings
+  and policy bytes.  Direct parsing must not open files; loading opens only the selected policy.
+  Pure version syntax has its own class suite.  Shared source-selection cases use a local frozen
+  `SourcePolicyWriter` layered on `PolicyWriter` for Python, Swift, and logs under both standalone
+  and embedded policy sources.  Caller overrides remain unchanged, while logs retain valid unrelated
+  rules.  Cases check path escaping, malformed includes/excludes, and absent or explicitly empty
+  policies with exact diagnostics.  JSON-based TOML fixtures emit Unicode directly so emoji do not
+  become invalid surrogate escapes; ordered Unicode exclusions run independently for every domain
+  and policy source.  `config/test_u_source_checks_python_source.py` covers Python-specific rule
+  switches, positive limits, and guide paths under both policy sources without parsing source files.
+  Every boolean switch exercises both values through cases generated from the independent defaults
+  table.  Malformed-value cases use that table to reject integers and strings for every boolean
+  switch, and booleans and nonpositive values for both integer limits.  Falsey zero values must not
+  silently select defaults.  Complete models and native value types are checked against
+  independently specified defaults, with only the policy file opened; checker suites retain native
+  syntax and diagnostic behavior tests.  Result acceptance policy (`config/test_u_test_results.py`)
+  and source architecture policy (`config/test_u_source_boundaries.py`) have separate suites under
+  both policy sources.  Threshold cases specify defaults independently and accept zero and positive
+  counts, including counts greater than one, without replacing other fields.  Both boolean inputs
+  are rejected, and explicit and default thresholds retain native integer types even when boolean
+  values would compare equal.  Boundary acceptance shares one matrix through both native loaders for
+  common unqualified names, complete models, omitted-field defaults, and exactly one policy open.
+  Rejection cases assert complete diagnostics and preserve the intentional Python/Swift difference
+  for qualified import and symbol names.  Accepted and rejected policies retain their original
+  bytes.
 - Actionlint adapter tests separate selection/normalization (`checks/test_u_actionlint.py`),
   temporary source views and cleanup (`checks/test_u_actionlint_view.py`), and dependency/source
   collection (`checks/test_u_actionlint_collection.py`).  Mirror assertions require a mocked tool
