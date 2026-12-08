@@ -27,10 +27,10 @@ class TestMakefile:
 
     @pytest.mark.parametrize(
         'alias,target',
-        [
+        (
             ('fmt', 'format'),
             ('check-pre-push', 'check'),
-        ],
+        ),
     )
     def test_aliases_preserve_commands(
         self,
@@ -190,7 +190,7 @@ class TestMakefile:
 
     @pytest.mark.parametrize(
         'target,prefix',
-        [('test-distribution', 'DISTRIBUTION'), ('test-installation', 'INSTALLATION')],
+        (('test-distribution', 'DISTRIBUTION'), ('test-installation', 'INSTALLATION')),
     )
     def test_distribution_paths_and_arguments_are_overridable(
         self,
@@ -295,11 +295,11 @@ class TestMakefile:
 
     @pytest.mark.parametrize(
         'target,command',
-        [
+        (
             ('docs-markdown', 'check-docs'),
             ('github-actions-pins', 'check-github-actions-pins'),
             ('hosted-audit', 'audit-github-settings --format json'),
-        ],
+        ),
     )
     def test_policy_command_prefix_preserves_arguments_and_failures(
         self,
@@ -331,14 +331,14 @@ class TestMakefile:
 
     @pytest.mark.parametrize(
         'target,command',
-        [
+        (
             ('python-policy', 'check-python-policy'),
             ('dependency-policy', 'check-dependency-boundaries'),
             ('github-actions-pins', 'check-github-actions-pins'),
             ('docs-markdown', 'check-docs'),
             ('hosted-audit', 'audit-github-settings'),
             ('self-check', 'check-all'),
-        ],
+        ),
     )
     def test_policy_targets_use_overridable_commands(
         self,

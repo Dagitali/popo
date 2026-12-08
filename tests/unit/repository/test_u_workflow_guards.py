@@ -137,7 +137,7 @@ class TestWorkflowGuards:
 
     @pytest.mark.parametrize(
         'rules,head,repository,event,success',
-        [
+        (
             ({}, 'topic/change', 'fork/project', 'pull_request', True),
             (
                 {'main': {'head_pattern': 'release/.*', 'same_repository': True}},
@@ -214,7 +214,7 @@ class TestWorkflowGuards:
                 'pull_request',
                 False,
             ),
-        ],
+        ),
     )
     def test_pr_routing(
         self,
@@ -270,7 +270,7 @@ class TestWorkflowGuards:
 
     @pytest.mark.parametrize(
         'case,event,head,success',
-        [
+        (
             ('valid', 'pull_request', 'release/1.2.3', True),
             ('valid', 'pull_request', 'release/prepare-1.2.3', True),
             ('valid', 'pull_request', 'release/prepare-v1.2.3', True),
@@ -287,7 +287,7 @@ class TestWorkflowGuards:
             ('duplicate', 'pull_request', 'release/1.2.3', False),
             ('valid', 'pull_request', 'release/1.2.4', False),
             ('valid', 'pull_request', 'hotfix/not-a-version', False),
-        ],
+        ),
     )
     def test_release_records(
         self,
@@ -347,7 +347,7 @@ class TestWorkflowGuards:
     )
     @pytest.mark.parametrize(
         'case',
-        ['valid', 'lightweight', 'missing', 'invalid', 'off-branch'],
+        ('valid', 'lightweight', 'missing', 'invalid', 'off-branch'),
     )
     def test_release_tag_gate(
         self,

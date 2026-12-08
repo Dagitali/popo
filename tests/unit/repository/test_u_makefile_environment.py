@@ -21,7 +21,7 @@ class TestMakeEnvironment:
 
     @pytest.mark.parametrize(
         'interpreter,overrides,expected',
-        [
+        (
             (None, (), 'python3'),
             ('.venv/bin/python', (), '".venv/bin/python"'),
             ('.venv/bin/python', ('VIRTUAL_ENV=active-env',), 'python3'),
@@ -38,7 +38,7 @@ class TestMakeEnvironment:
             ),
             (None, ('PYTHON=custom-python',), 'custom-python'),
             (None, ('VENV_DIR=missing env',), 'python3'),
-        ],
+        ),
         ids=(
             'path',
             'managed',
@@ -90,7 +90,7 @@ class TestMakeEnvironment:
     )
     @pytest.mark.parametrize(
         'target',
-        ['install', 'dev', 'setup'],
+        ('install', 'dev', 'setup'),
     )
     def test_setup_targets_install_only_in_managed_environment(
         self,
