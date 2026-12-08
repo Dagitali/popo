@@ -793,14 +793,14 @@ including recursive and shared aliases.
 
 Shared YAML traversal tests cover deep parsed containers, depth-first order, caller-supplied visited
 sets, and repeated aliases.  Checker tests separately verify cyclic YAML input, retained policy
-diagnostics and unchanged source bytes; use parameterized fixtures for mapping and sequence cycles.
-Traversal depth tests construct Python containers directly so parser limits do not mask walker bugs.
-Parser cases share a frozen `YamlParser` fixture selecting text or file input.  File cases verify
-byte preservation even when parsing raises, and both interfaces check exact owned errors and mapping
-labels.  One rejection matrix checks default/custom labels for top-level and nested key errors;
-native parser details are compared with an independent safe-loader result.  Scalar-type expectations
-and cyclic-alias identity have separate cases, including mixed-case booleans and YAML words that
-must remain strings.
+diagnostics and unchanged source bytes.  Mapping/sequence cycle text is parameterized directly,
+preserving explicit case IDs and independent workflow-policy selections.  Traversal depth tests
+construct Python containers directly so parser limits do not mask walker bugs.  Parser cases share a
+frozen `YamlParser` fixture selecting text or file input.  File cases verify byte preservation even
+when parsing raises, and both interfaces check exact owned errors and mapping labels.  One rejection
+matrix checks default/custom labels for top-level and nested key errors; native parser details are
+compared with an independent safe-loader result.  Scalar-type expectations and cyclic-alias identity
+have separate cases, including mixed-case booleans and YAML words that must remain strings.
 
 ## Common Commands
 
