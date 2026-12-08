@@ -620,6 +620,12 @@ argument values remain local to their scenarios.  Release-draft and captured-art
 share `PolicyWriter` for standalone policy setup, preserving literal values when removing embedded
 table namespaces.
 
+Upstream CLI dispatch shares one command/format/state matrix with independent consumers for
+baseline, checksum drift, and malformed manifests.  Complete JSON/text expectations distinguish
+metadata-only validation from byte checks, retain ordered schema/coverage failures, and expose
+digests only for explicit diff output.  Mutated cases first run successfully so repeated calls must
+reread changed inputs.  Every invocation preserves all consumer bytes.
+
 Parameterized CLI-format fixtures in `integration/conftest.py` cover default text, explicit text and
 JSON independently for hosted and native commands; invalid configuration must fail before the
 observer runs.  A shared function-scoped selection factory in that conftest configures individual,
