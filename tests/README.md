@@ -615,6 +615,11 @@ validation calls inspect repaired inputs afresh.  Policy acceptance and rejectio
 orders for each adapter, so cached documents cannot bypass rule-local checks or poison later
 successful policies.
 
+Integration scenarios use focused class suites and immutable outer parameter tables; mutable CLI
+argument values remain local to their scenarios.  Release-draft and captured-artifact report cases
+share `PolicyWriter` for standalone policy setup, preserving literal values when removing embedded
+table namespaces.
+
 Parameterized CLI-format fixtures in `integration/conftest.py` cover default text, explicit text and
 JSON independently for hosted and native commands; invalid configuration must fail before the
 observer runs.  A shared function-scoped selection factory in that conftest configures individual,
