@@ -166,10 +166,7 @@ path = "Example.xcodeproj/xcshareddata/xcschemes/Example.xcscheme"
 arguments = ["--disposable"]
 [[apple-project.settings-rules]]
 target = "Example"
-condition = {
-    setting = "SWIFT_ACTIVE_COMPILATION_CONDITIONS",
-    token = "CLOUD_MODE",
-}
+condition = {setting = "SWIFT_ACTIVE_COMPILATION_CONDITIONS", token = "CLOUD_MODE"}
 enabled = {INFOPLIST_FILE = "Config/Cloud.plist", StorageMode = "cloud"}
 disabled = {INFOPLIST_FILE = "Config/Local.plist", StorageMode = "local"}
 [[apple-resources.icon-sets]]
@@ -185,10 +182,7 @@ expected = {CFBundleIdentifier = "org.example.product", \
 ITSAppUsesNonExemptEncryption = false}
 privacy-manifest = "PrivacyInfo.xcprivacy"
 variants = {local = {StorageMode = "local"}, cloud = {StorageMode = "cloud"}}
-minimum-os = {
-    keys = ["MinimumOSVersion", "LSMinimumSystemVersion"],
-    expected = "27.0",
-}
+minimum-os = {keys = ["MinimumOSVersion", "LSMinimumSystemVersion"], expected = "27.0"}
 """)
     objects = {
         'ROOT': {'isa': 'PBXProject', 'targets': ['APP', 'TEST']},
