@@ -626,6 +626,11 @@ metadata-only validation from byte checks, retain ordered schema/coverage failur
 digests only for explicit diff output.  Mutated cases first run successfully so repeated calls must
 reread changed inputs.  Every invocation preserves all consumer bytes.
 
+Apple CI integration cases apply ordinary/expanded coverage only to matrix output; direct and
+profiled checks run once each.  Complete version, ordered row and native-report expectations retain
+success-then-damage rereads, forbid subprocess launches, and preserve GitHub output absence and all
+consumer bytes after each call.
+
 Parameterized CLI-format fixtures in `integration/conftest.py` cover default text, explicit text and
 JSON independently for hosted and native commands; invalid configuration must fail before the
 observer runs.  A shared function-scoped selection factory in that conftest configures individual,
