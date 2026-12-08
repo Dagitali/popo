@@ -255,10 +255,13 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   retain native syntax and diagnostic behavior tests.  Result acceptance policy
   (`config/test_u_test_results.py`) and source architecture policy
   (`config/test_u_source_boundaries.py`) have separate suites under both policy sources.  Threshold
-  cases specify defaults independently and accept zero/positive counts without replacing other
-  fields.  Boundary cases assert complete diagnostics and preserve the intentional Python/Swift
-  difference for qualified import and symbol names.  Accepted and rejected policies retain their
-  original bytes.
+  cases specify defaults independently and accept zero and positive counts, including counts greater
+  than one, without replacing other fields.  Both boolean inputs are rejected, and explicit and
+  default thresholds retain native integer types even when boolean values would compare equal.
+  Boundary acceptance shares one matrix through both native loaders for common unqualified names,
+  complete models, omitted-field defaults, and exactly one policy open.  Rejection cases assert
+  complete diagnostics and preserve the intentional Python/Swift difference for qualified import and
+  symbol names.  Accepted and rejected policies retain their original bytes.
 - Actionlint adapter tests separate selection/normalization (`checks/test_u_actionlint.py`),
   temporary source views and cleanup (`checks/test_u_actionlint_view.py`), and dependency/source
   collection (`checks/test_u_actionlint_collection.py`).  Mirror assertions require a mocked tool
