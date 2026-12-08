@@ -7,13 +7,14 @@ Reject ambiguous optional expectations, key patterns and discovery selectors.
 """
 
 from pathlib import Path
-from unittest.mock import call, patch
+from unittest.mock import patch
 
 import pytest
 
 from popo.config import ConfigurationError
 from popo.config.apple_metadata import load_apple_metadata_config
-from tests.support.files import snapshot_files
+from tests.support.files import FileWriter, snapshot_files
+from tests.support.policies import PolicyWriter
 
 # SECTION: CONSTANTS
 
@@ -34,6 +35,36 @@ rule-ids = ["local"]
 # !SECTION
 
 
+# SECTION: FIXTURES
+
+
+@pytest.fixture(name='write_policy', params=('popo.toml', 'pyproject.toml'))
+def write_policy_fixture(
+    request: pytest.FixtureRequest,
+    write_file: FileWriter,
+) -> PolicyWriter:
+    """
+    Write metadata policy under either supported consumer namespace.
+
+    Parameters
+    ----------
+    request : pytest.FixtureRequest
+        Standalone or embedded policy source selected for this scenario.
+    write_file : FileWriter
+        UTF-8 writer rooted in the isolated consumer directory.
+
+    Returns
+    -------
+    PolicyWriter
+        Writer preserving literal values while transforming table headers,
+        without reading configuration or native metadata inputs.
+    """
+    return PolicyWriter(write_file, str(request.param))
+
+
+# !SECTION
+
+
 # SECTION: TESTS
 
 
@@ -43,6 +74,7 @@ class TestAppleMetadataCoverageConfiguration:
     def test_invalid_coverage_collection_is_rejected(
         self,
         tmp_path: Path,
+        write_policy: PolicyWriter,
     ) -> None:
         """
         Reject a table where a coverage array is required.
@@ -51,10 +83,11 @@ class TestAppleMetadataCoverageConfiguration:
         ----------
         tmp_path : pathlib.Path
             Disposable consumer root.
+        write_policy : PolicyWriter
+            Writer selecting standalone or embedded policy independently.
         """
-        (tmp_path / 'pyproject.toml').write_text(
+        write_policy(
             '[tool.popo.apple-metadata]\ncoverage = {}\n' + RULE,
-            encoding='utf-8',
         )
         original = snapshot_files(tmp_path)
         with pytest.raises(ConfigurationError) as raised:
@@ -122,6 +155,7 @@ class TestAppleMetadataCoverageConfiguration:
     def test_invalid_file_coverage_is_rejected(
         self,
         tmp_path: Path,
+        write_policy: PolicyWriter,
         before: str,
         after: str,
         message: str,
@@ -133,15 +167,16 @@ class TestAppleMetadataCoverageConfiguration:
         ----------
         tmp_path : pathlib.Path
             Disposable consumer root.
+        write_policy : PolicyWriter
+            Writer selecting standalone or embedded policy independently.
         before, after : str
             Independent coverage mutation.
         message : str
             Exact diagnostic detail following the Apple-metadata prefix.
         """
         assert COVERAGE.count(before) == 1
-        (tmp_path / 'pyproject.toml').write_text(
+        write_policy(
             RULE + COVERAGE.replace(before, after, 1),
-            encoding='utf-8',
         )
         original = snapshot_files(tmp_path)
         with pytest.raises(ConfigurationError) as raised:
@@ -187,6 +222,7 @@ class TestAppleMetadataRuleAssertions:
     def test_invalid_extensions_are_rejected(
         self,
         tmp_path: Path,
+        write_policy: PolicyWriter,
         extra: str,
         message: str,
     ) -> None:
@@ -197,12 +233,14 @@ class TestAppleMetadataRuleAssertions:
         ----------
         tmp_path : pathlib.Path
             Disposable consumer root.
+        write_policy : PolicyWriter
+            Writer selecting standalone or embedded policy independently.
         extra : str
             Malformed or contradictory rule fields.
         message : str
             Exact diagnostic detail following the Apple-metadata prefix.
         """
-        (tmp_path / 'pyproject.toml').write_text(RULE + extra, encoding='utf-8')
+        write_policy(RULE + extra)
         original = snapshot_files(tmp_path)
         with pytest.raises(ConfigurationError) as raised:
             load_apple_metadata_config(tmp_path)
@@ -225,6 +263,7 @@ class TestAppleMetadataRuleAssertions:
     def test_optional_plist_values_remain_typed(
         self,
         tmp_path: Path,
+        write_policy: PolicyWriter,
         value: str,
         expected: object,
     ) -> None:
@@ -235,14 +274,15 @@ class TestAppleMetadataRuleAssertions:
         ----------
         tmp_path : pathlib.Path
             Disposable consumer root.
+        write_policy : PolicyWriter
+            Writer selecting standalone or embedded policy independently.
         value : str
             Supported native value represented in TOML.
         expected : object
             Independent decoded value, including its exact native type.
         """
-        (tmp_path / 'pyproject.toml').write_text(
+        policy = write_policy(
             RULE + f'optional-expected = {{Value = {value}}}\n' + COVERAGE,
-            encoding='utf-8',
         )
         original = snapshot_files(tmp_path)
         with patch.object(
@@ -252,9 +292,7 @@ class TestAppleMetadataRuleAssertions:
             side_effect=Path.read_text,
         ) as read:
             config = load_apple_metadata_config(tmp_path)
-        assert read.call_args_list == [
-            call(tmp_path / 'pyproject.toml', encoding='utf-8'),
-        ]
+        read.assert_called_once_with(policy, encoding='utf-8')
         assert config.rules[0].optional_expected == {'Value': expected}
         assert type(config.rules[0].optional_expected['Value']) is type(expected)
         assert config.coverage[0].rule_ids == ('local',)
@@ -275,6 +313,7 @@ class TestAppleMetadataSelectionConfiguration:
     def test_invalid_global_selection_is_rejected(
         self,
         tmp_path: Path,
+        write_policy: PolicyWriter,
         fields: str,
     ) -> None:
         """
@@ -284,14 +323,15 @@ class TestAppleMetadataSelectionConfiguration:
         ----------
         tmp_path : pathlib.Path
             Disposable consumer root.
+        write_policy : PolicyWriter
+            Writer selecting standalone or embedded policy independently.
         fields : str
             Invalid global selector or non-string setting expectation.
         """
         assert RULE.count('kind = "plist"') == 1
         policy = RULE.replace('kind = "plist"', 'kind = "xcode"', 1)
-        (tmp_path / 'pyproject.toml').write_text(
+        write_policy(
             policy + 'scope = "all-configurations"\n' + fields,
-            encoding='utf-8',
         )
         original = snapshot_files(tmp_path)
         with pytest.raises(ConfigurationError) as raised:
