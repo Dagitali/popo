@@ -494,16 +494,16 @@ declarations easier to read.  This is a readability convention, not a performanc
 Preserve single-argument unpacking semantics: `'value'` treats each case as its value, while
 `('value',)` expects each ordinary case to wrap that value in a one-element sequence.
 
-Checker and configuration suites use tuples for literal outer case and ID collections.  Preserve
-payload types, including mutable lists used as invalid inputs.  Generated tables may use
-comprehensions.
+Unit suites use tuples for literal outer case and ID collections, including named tables.
+Preserve payload types, including mutable lists used as invalid inputs. Generated tables may
+use comprehensions.
 
 ## Discovery and Selection
 
 Use `test_u_*.py` for unit modules, `test_i_*.py` for integration modules, `test_e_*.py` for e2e
-modules, and `test_m_*.py` for meta modules. These prefixes reduce cross-layer module-name
-collisions and remain compatible with pytest's default `test_*.py` discovery. Function and
-method names continue to use `test_`. Keep package directories and the configured
+modules, and `test_m_*.py` for meta modules.  These prefixes reduce cross-layer module-name
+collisions and remain compatible with pytest's default `test_*.py` discovery.  Function and method
+names continue to use `test_`.  Keep package directories and the configured
 `--import-mode=importlib`: unit subpackages can still have matching basenames, such as their
 automation test modules.
 
