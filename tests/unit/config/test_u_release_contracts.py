@@ -6,6 +6,7 @@ Verify opt-in release-evidence and artifact-report configuration contracts.
 
 from pathlib import Path
 from typing import Literal
+from unittest.mock import patch
 
 import pytest
 
@@ -13,18 +14,28 @@ from popo.config import ConfigurationError
 from popo.config.release_contracts import load_release_config
 from tests.support.files import FileWriter, snapshot_files
 from tests.support.policies import PolicyWriter
+from tests.support.release_contracts import POLICY
 
 # SECTION: TESTS
 
 
 class TestReleaseConfiguration:
-    """Verify strict embedded and standalone release policies."""
+    """
+    Verify strict embedded and standalone release policies.
+
+    Notes
+    -----
+    Configuration loading needs only policy files. Committed synthetic source
+    trees and independent JSON reports remain checker-fixture responsibilities;
+    these cases retain valid embedded fallback policy without creating them.
+    """
 
     @pytest.mark.parametrize('domain', ('release-evidence', 'apple-artifact'))
     @pytest.mark.parametrize('text', ('', '[{domain}]\nunknown = true\n'))
     def test_missing_unknown_and_standalone_policy(
         self,
-        release_consumer: Path,
+        tmp_path: Path,
+        write_file: FileWriter,
         domain: Literal['release-evidence', 'apple-artifact'],
         text: str,
     ) -> None:
@@ -33,32 +44,40 @@ class TestReleaseConfiguration:
 
         Parameters
         ----------
-        release_consumer : pathlib.Path
-            Committed synthetic source tree with explicit evidence policy and
-            independent JSON reports.
+        tmp_path : pathlib.Path
+            Consumer root with explicit evidence and artifact policy, without
+            a source repository or JSON reports.
+        write_file : FileWriter
+            UTF-8 writer creating only the selected policy and fallback.
         domain : str
             Consumer-owned release-evidence or apple-artifact policy domain.
         text : str
             Consumer policy text selecting the missing, malformed, or
             standalone configuration case.
         """
-        standalone = release_consumer / 'popo.toml'
-        standalone.write_text(text.format(domain=domain), encoding='utf-8')
-        before = snapshot_files(release_consumer)
-        with pytest.raises(ConfigurationError) as raised:
-            load_release_config(release_consumer, domain)
+        write_file('pyproject.toml', POLICY)
+        standalone = write_file('popo.toml', text.format(domain=domain))
+        before = snapshot_files(tmp_path)
+        with (
+            patch.object(Path, 'open', autospec=True, side_effect=Path.open) as opened,
+            pytest.raises(ConfigurationError) as raised,
+        ):
+            load_release_config(tmp_path, domain)
         assert str(raised.value) == (
             f'{domain}: invalid contract settings'
             if text
             else f'{domain} must be a TOML table'
         )
-        assert snapshot_files(release_consumer) == before
+        assert [args[0].resolve() for args, _ in opened.call_args_list] == [
+            standalone.resolve(),
+        ]
+        assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize('domain', ('release-evidence', 'apple-artifact'))
     @pytest.mark.parametrize('filename', ('popo.toml', 'pyproject.toml'))
     def test_nonfinite_policy_values(
         self,
-        release_consumer: Path,
+        tmp_path: Path,
         write_file: FileWriter,
         filename: str,
         domain: Literal['release-evidence', 'apple-artifact'],
@@ -68,9 +87,9 @@ class TestReleaseConfiguration:
 
         Parameters
         ----------
-        release_consumer : pathlib.Path
-            Committed synthetic source tree with explicit evidence policy and
-            independent JSON reports.
+        tmp_path : pathlib.Path
+            Consumer root with explicit evidence and artifact policy, without
+            a source repository or JSON reports.
         write_file : FileWriter
             UTF-8 writer rooted in the isolated consumer directory.
         filename : str
@@ -78,24 +97,30 @@ class TestReleaseConfiguration:
         domain : str
             Consumer-owned release-evidence or apple-artifact policy domain.
         """
-        policy = release_consumer / 'pyproject.toml'
-        contents = policy.read_text(encoding='utf-8')
+        write_file('pyproject.toml', POLICY)
+        contents = POLICY
         if domain == 'apple-artifact':
             marker = 'CFBundleIdentifier = "com.example.app"'
-            assert marker in contents
-            contents = contents.replace(marker, marker + ', nested = {value = nan}')
+            assert contents.count(marker) == 1
+            contents = contents.replace(marker, marker + ', nested = {value = nan}', 1)
         else:
             contents += '\n[tool.popo.release-evidence.extra]\nvalue = nan\n'
-        PolicyWriter(write_file, filename)(contents)
-        before = snapshot_files(release_consumer)
+        policy = PolicyWriter(write_file, filename)(contents)
+        before = snapshot_files(tmp_path)
         message = {
             'release-evidence': 'release-evidence: invalid contract settings',
             'apple-artifact': 'apple-artifact: policy requires finite JSON values',
         }[domain]
-        with pytest.raises(ConfigurationError) as raised:
-            load_release_config(release_consumer, domain)
+        with (
+            patch.object(Path, 'open', autospec=True, side_effect=Path.open) as opened,
+            pytest.raises(ConfigurationError) as raised,
+        ):
+            load_release_config(tmp_path, domain)
         assert str(raised.value) == message
-        assert snapshot_files(release_consumer) == before
+        assert [args[0].resolve() for args, _ in opened.call_args_list] == [
+            policy.resolve(),
+        ]
+        assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
         'domain,old,new,message',
@@ -136,18 +161,19 @@ class TestReleaseConfiguration:
                 'reports = []',
                 'apple-artifact: invalid contract settings',
             ),
-            (
+            pytest.param(
                 'apple-artifact',
-                'variant = "cloud"',
-                'variant = "local"',
+                '\nvariant = "cloud"\n',
+                '\nvariant = "local"\n',
                 'apple-artifact: duplicate platform/variant profile',
+                id='duplicate-platform-variant',
             ),
         ),
     )
     @pytest.mark.parametrize('filename', ('popo.toml', 'pyproject.toml'))
     def test_strict_configuration(
         self,
-        release_consumer: Path,
+        tmp_path: Path,
         write_file: FileWriter,
         filename: str,
         domain: Literal['release-evidence', 'apple-artifact'],
@@ -161,9 +187,9 @@ class TestReleaseConfiguration:
 
         Parameters
         ----------
-        release_consumer : pathlib.Path
-            Committed synthetic source tree with explicit evidence policy and
-            independent JSON reports.
+        tmp_path : pathlib.Path
+            Consumer root with explicit evidence and artifact policy, without
+            a source repository or JSON reports.
         write_file : FileWriter
             UTF-8 writer rooted in the isolated consumer directory.
         filename : str
@@ -177,15 +203,20 @@ class TestReleaseConfiguration:
         message : str
             Complete diagnostic for the intended contract violation.
         """
-        policy = release_consumer / 'pyproject.toml'
-        contents = policy.read_text(encoding='utf-8')
-        assert old in contents
-        PolicyWriter(write_file, filename)(contents.replace(old, new))
-        before = snapshot_files(release_consumer)
-        with pytest.raises(ConfigurationError) as raised:
-            load_release_config(release_consumer, domain)
+        write_file('pyproject.toml', POLICY)
+        assert POLICY.count(old) == 1
+        policy = PolicyWriter(write_file, filename)(POLICY.replace(old, new, 1))
+        before = snapshot_files(tmp_path)
+        with (
+            patch.object(Path, 'open', autospec=True, side_effect=Path.open) as opened,
+            pytest.raises(ConfigurationError) as raised,
+        ):
+            load_release_config(tmp_path, domain)
         assert str(raised.value) == message
-        assert snapshot_files(release_consumer) == before
+        assert [args[0].resolve() for args, _ in opened.call_args_list] == [
+            policy.resolve(),
+        ]
+        assert snapshot_files(tmp_path) == before
 
 
 # !SECTION
