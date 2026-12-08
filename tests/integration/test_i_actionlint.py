@@ -150,7 +150,7 @@ class TestActionlintCommandLine:
         write_file('.github/workflows/probe.yml', source)
         before = snapshot_files(tmp_path)
         runner = Mock(side_effect=AssertionError('invalid source must not launch'))
-        monkeypatch.setattr(subprocess, 'run', runner)
+        monkeypatch.setattr(subprocess, 'Popen', runner)
         assert (
             main(
                 [

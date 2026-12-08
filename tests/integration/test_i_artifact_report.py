@@ -75,8 +75,7 @@ class TestArtifactReportCLI:
             """
             pytest.fail('Offline report must not launch processes')
 
-        monkeypatch.setattr(subprocess, 'run', forbidden)
-        monkeypatch.setattr(subprocess, 'check_output', forbidden)
+        monkeypatch.setattr(subprocess, 'Popen', forbidden)
         args = [
             'apple-artifact-report',
             '--root',

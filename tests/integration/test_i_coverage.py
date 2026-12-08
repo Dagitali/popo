@@ -97,9 +97,14 @@ class TestCoverageCLI:
             Restores the input-read guard after the scenario.
         arguments : list[str]
             Incomplete or invalid generation arguments.
+
+        Notes
+        -----
+        Guard the shared file-open boundary for text, binary and streamed
+        reads rather than only one convenience reader.
         """
         reader = Mock(side_effect=AssertionError('Unexpected report read'))
-        monkeypatch.setattr(Path, 'read_text', reader)
+        monkeypatch.setattr(Path, 'open', reader)
         with pytest.raises(SystemExit) as failure:
             main(['coverage-summary', *arguments])
         assert failure.value.code == 2

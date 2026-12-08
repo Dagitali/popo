@@ -327,8 +327,7 @@ class TestReleaseEvidenceDraftCLI:
             """
             pytest.fail('Draft reporting must not start subprocesses')
 
-        monkeypatch.setattr(subprocess, 'run', forbidden)
-        monkeypatch.setattr(subprocess, 'check_output', forbidden)
+        monkeypatch.setattr(subprocess, 'Popen', forbidden)
         if standalone:
             policy = (release_consumer / 'pyproject.toml').read_text()
             PolicyWriter(FileWriter(release_consumer), 'popo.toml')(policy)

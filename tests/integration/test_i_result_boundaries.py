@@ -178,8 +178,7 @@ class TestValidationCommands:
             Additional arguments passed to the operation.
         """
         reader = Mock(side_effect=AssertionError('unexpected input read'))
-        monkeypatch.setattr(Path, 'read_text', reader)
-        monkeypatch.setattr(Path, 'read_bytes', reader)
+        monkeypatch.setattr(Path, 'open', reader)
         with pytest.raises(SystemExit, check=lambda error: error.code == 2):
             main(['check-test-results', '--root', str(tmp_path), *options])
         reader.assert_not_called()
