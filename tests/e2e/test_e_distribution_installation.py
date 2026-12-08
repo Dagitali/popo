@@ -80,8 +80,8 @@ class TestInstalledCLI:
 
     @pytest.mark.parametrize(
         'reference,status',
-        [('upstream/action@main', 1), ('upstream/action@' + 'a' * 40, 0)],
-        ids=['mutable', 'pinned'],
+        (('upstream/action@main', 1), ('upstream/action@' + 'a' * 40, 0)),
+        ids=('mutable', 'pinned'),
     )
     def test_automation_contracts(
         self,
@@ -139,7 +139,7 @@ class TestInstalledCLI:
 
     @pytest.mark.parametrize(
         'content,status,message',
-        [
+        (
             ('# Consumer\n', 0, None),
             (
                 '[Jump](#quick-start)\n\n## [Quick Start](https://example.invalid/guide)\n',
@@ -149,14 +149,14 @@ class TestInstalledCLI:
             ('[missing](missing.md)\n', 1, 'local target does not exist: missing.md'),
             ('[Text][missing]\n', 1, 'undefined reference: missing'),
             ('![Image](missing.png)\n', 1, 'local target does not exist: missing.png'),
-        ],
-        ids=[
+        ),
+        ids=(
             'valid-project',
             'linked-heading-anchor',
             'broken-link',
             'undefined-reference',
             'missing-image',
-        ],
+        ),
     )
     def test_checks_consumer(
         self,
@@ -209,7 +209,7 @@ class TestInstalledCLI:
 
     @pytest.mark.parametrize(
         'argument',
-        ['--help', '--version'],
+        ('--help', '--version'),
     )
     def test_information_commands(
         self,
@@ -241,10 +241,10 @@ class TestInstalledCLI:
             assert Version(result.stdout.split()[-1]) == artifact_version
         assert result.stderr == ''
 
-    @pytest.mark.parametrize('valid', [True, False], ids=['passing', 'failing'])
+    @pytest.mark.parametrize('valid', (True, False), ids=('passing', 'failing'))
     @pytest.mark.parametrize(
         'command',
-        ['check-required-files', 'check-file-headers'],
+        ('check-required-files', 'check-file-headers'),
     )
     def test_installed_file_policies(
         self,
@@ -311,7 +311,7 @@ reason = "Synthetic policy fixture"
         assert result.stderr == ''
         assert snapshot_files(tmp_path) == original
 
-    @pytest.mark.parametrize('format_', ['json', 'spdx'])
+    @pytest.mark.parametrize('format_', ('json', 'spdx'))
     def test_source_inventory(
         self,
         installation: Installation,
@@ -466,7 +466,7 @@ class TestInstalledSelection:
         )
         assert snapshot_files(root) == original
 
-    @pytest.mark.parametrize('valid', [True, False], ids=['passing', 'failing'])
+    @pytest.mark.parametrize('valid', (True, False), ids=('passing', 'failing'))
     def test_standalone_profile(
         self,
         installation: Installation,
