@@ -208,11 +208,12 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   validation first.  Project cases isolate domain failures through independently parameterized
   loaders, compare complete project and automation models, and preserve consumer bytes.  Override
   and domain-isolation cases cover both standalone and embedded policy sources using `PolicyWriter`;
-  shared TOML parser diagnostics retain runtime flexibility.  A config-scoped
-  `expected_project_config` fixture supplies fresh independent project defaults to loader and
-  discovery suites.  Discovery cases compare complete models and distinguish malformed or missing
-  dependency metadata from selected-policy errors under both policy sources; explicit Python
-  metadata retains dependency-derived compatibility and Ruff defaults.  Hosted inventory rejection
+  complete loader diagnostics use independent native TOML details to retain runtime flexibility
+  without allowing altered or truncated messages.  A config-scoped `expected_project_config` fixture
+  supplies fresh independent project defaults to loader and discovery suites.  Discovery cases
+  compare complete models and distinguish malformed or missing dependency metadata from
+  selected-policy errors under both policy sources; explicit Python metadata retains
+  dependency-derived compatibility and Ruff defaults.  Hosted inventory rejection
   (`config/test_u_hosted.py`) and exception parsing (`config/test_u_hosted_exceptions.py`) exercise
   both policy sources with shared `PolicyWriter`.  Exception cases compare complete models, exact
   repository/check scopes, and literal approval URLs; all cases preserve consumer bytes.  Synthetic
