@@ -223,11 +223,12 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   diagnostics and unchanged input bytes.  Accepted scopes cover both privileged triggers and literal
   namespace/Unicode paths.  Apple metadata configuration separates general policy rejection
   (`config/test_u_apple_metadata_policy.py`) from discovery coverage, optional assertions, and
-  all-configuration selectors (`config/test_u_apple_metadata.py`).  Rejected settings assert exact
-  loader diagnostics and unchanged policy bytes; optional plist values compare complete mappings and
-  native types, including false, zero, empty collections, and nested values.  Apple release policy
-  cases (`config/test_u_apple_release.py`) compare complete default and explicit selectors under
-  both policy sources, verify that only the policy file is opened, and preserve input bytes.
+  all-configuration selectors (`config/test_u_apple_metadata.py`).  General policy rejection cases
+  cross both policy sources, require exactly one policy open, and assert complete loader diagnostics
+  and unchanged policy bytes; optional plist values compare complete mappings and native types,
+  including false, zero, empty collections, and nested values.  Apple release policy cases
+  (`config/test_u_apple_release.py`) compare complete default and explicit selectors under both
+  policy sources, verify that only the policy file is opened, and preserve input bytes.
   `config/test_u_source_checks_logs.py` covers named log rules and the complete `str.splitlines()`
   separator set, independently of checker execution under both policy sources.  Accepted literals
   preserve tabs, Unicode, and regex-like characters without normalization or regex compilation.
