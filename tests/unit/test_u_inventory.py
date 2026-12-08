@@ -17,6 +17,7 @@ import pytest
 from popo import inventory
 from tests.support.files import snapshot_files
 from tests.support.inventory import git, repository
+from tests.support.release_contracts import git as release_git
 
 # SECTION: CONSTANTS
 
@@ -37,6 +38,23 @@ class TestInventoryFixtures:
     """Confine synthetic Git setup despite inherited repository overrides."""
 
     @pytest.mark.parametrize(
+        'stdout,expected_text',
+        (
+            ('fixture😀\n'.encode(), 'fixture😀'),
+            (b'first\r\nlast\r\n', 'first\nlast'),
+            (b'first\rlast\r', 'first\nlast'),
+        ),
+        ids=('utf8-lf', 'crlf', 'cr'),
+    )
+    @pytest.mark.parametrize(
+        'run_git,user_name,text_output',
+        (
+            (git, 'Synthetic Fixture', True),
+            (release_git, 'Fixture', False),
+        ),
+        ids=('inventory-text', 'release-bytes'),
+    )
+    @pytest.mark.parametrize(
         'key',
         (
             'GIT_DIR',
@@ -45,12 +63,20 @@ class TestInventoryFixtures:
             'GIT_OBJECT_DIRECTORY',
             'GIT_CONFIG_COUNT',
             'GIT_SSH_COMMAND',
+            'GIT_CONFIG_GLOBAL',
+            'GIT_CONFIG_NOSYSTEM',
+            'GIT_TERMINAL_PROMPT',
         ),
     )
     def test_git_environment_is_isolated(
         self,
         tmp_path: Path,
         key: str,
+        run_git: Callable[[Path, str, str], str | bytes],
+        user_name: str,
+        text_output: bool,
+        stdout: bytes,
+        expected_text: str,
     ) -> None:
         """
         Remove inherited Git controls while preserving ordinary settings.
@@ -61,17 +87,29 @@ class TestInventoryFixtures:
             Explicit fixture root; no real process is launched in this test.
         key : str
             Inherited repository, configuration or transport override.
+        run_git : collections.abc.Callable
+            Inventory or release helper retaining its existing output type.
+        user_name : str
+            Synthetic author retained by the selected fixture helper.
+        text_output : bool
+            Whether stdout is stripped UTF-8 text instead of exact bytes.
+        stdout : bytes
+            Independent UTF-8 output with LF, CRLF or CR line endings.
+        expected_text : str
+            Literal text expectation after universal-newline normalization.
         """
         environment = {'PATH': 'fixture-path', 'POPO_TEST_MARKER': 'kept'}
         with (
             patch.dict(os.environ, environment | {key: 'PRIVATE'}, clear=True),
             patch(
-                'tests.support.inventory.subprocess.check_output',
+                'tests.support.git.subprocess.check_output',
                 autospec=True,
-                return_value='fixture\n',
+                return_value=stdout,
             ) as run,
         ):
-            assert git(tmp_path, 'status', '--porcelain') == 'fixture'
+            assert run_git(tmp_path, 'status', '--porcelain') == (
+                expected_text if text_output else stdout
+            )
         run.assert_called_once_with(
             [
                 'git',
@@ -82,14 +120,13 @@ class TestInventoryFixtures:
                 '-c',
                 'commit.gpgsign=false',
                 '-c',
-                'user.name=Synthetic Fixture',
+                f'user.name={user_name}',
                 '-c',
                 'user.email=fixture@example.invalid',
                 'status',
                 '--porcelain',
             ],
             stderr=subprocess.DEVNULL,
-            text=True,
             timeout=30,
             env=environment
             | {
