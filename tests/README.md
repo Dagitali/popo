@@ -247,7 +247,8 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   directly so emoji do not become invalid surrogate escapes; ordered Unicode exclusions run
   independently for every domain and policy source.  `config/test_u_source_checks_python_source.py`
   covers Python-specific rule switches, positive limits, and guide paths under both policy sources
-  without parsing source files.  Complete models and native value types are checked against
+  without parsing source files.  Every boolean switch exercises both values through cases generated
+  from the independent defaults table.  Complete models and native value types are checked against
   independently specified defaults, with only the policy file opened; checker suites retain native
   syntax and diagnostic behavior tests.  Result acceptance policy (`config/test_u_test_results.py`)
   and source architecture policy (`config/test_u_source_boundaries.py`) have separate suites under
