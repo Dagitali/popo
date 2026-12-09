@@ -70,11 +70,11 @@ To get started:
 
 ## Release Status
 
-[Popo v0.24.3](docs/releases/v0.24.3.md) restores the missing v0.24.2 release records and provides
-the dated hotfix entry required by delivery validation. The v0.24.2 heading-anchor fix uses visible
-link and image labels when validating Markdown jumps. These release notes are documented in released
-form; tagging, hosted validation, and publication remain separate evidence. The original v0.24.2 tag
-is preserved, including its historical missing-changelog CD failure.
+[Popo v0.24.5](docs/releases/v0.24.5.md) delivers compatible Markdown heading-anchor fixes, internal
+refactoring, test-suite improvements, and consistent Python documentation.  It adds no public
+checker or CLI capability and requires no configuration migration.  Release documentation is written
+in released form; tagging, hosted validation, and publication remain separate evidence.  The archive
+also restores the missing record for the existing v0.24.4 tag without changing it.
 
 Popo is a pre-1.0 package with alpha development status. Review the [changelog] and [release
 archive] for compatibility changes and release status. The release badge reports Git tags; it does
