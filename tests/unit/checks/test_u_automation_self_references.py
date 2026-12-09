@@ -10,6 +10,10 @@
 """
 :mod:`tests.unit.checks.test_u_automation_self_references` module.
 
+Unit tests for :mod:`popo.checks.automation`.
+
+Notes
+-----
 Regression coverage for native same-repository automation references.
 """
 

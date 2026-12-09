@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.apple_metadata` module.
 
+Shared test support for apple metadata scenarios.
+
+Notes
+-----
 Share literal native metadata fixtures without depending on Apple tools.
 """
 

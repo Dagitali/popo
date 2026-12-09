@@ -1,6 +1,10 @@
 """
 :mod:`tests.e2e.test_e_coverage` module.
 
+End-to-end tests for installed coverage-summary reporting.
+
+Notes
+-----
 Verify installed coverage reporting from wheel and source distributions.
 """
 

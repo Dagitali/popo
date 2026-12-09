@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_swift_boundaries` module.
 
+Unit tests for :mod:`popo.checks.swift_boundaries`.
+
+Notes
+-----
 Exercise consumer layouts, lexical masking and directional boundary policy.
 """
 

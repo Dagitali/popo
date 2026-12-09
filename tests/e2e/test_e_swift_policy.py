@@ -1,6 +1,10 @@
 """
 :mod:`tests.e2e.test_e_swift_policy` module.
 
+End-to-end tests for installed Swift toolchain-policy commands.
+
+Notes
+-----
 Validate installed Swift policy commands without installing Swift.
 """
 

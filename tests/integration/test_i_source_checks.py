@@ -1,6 +1,10 @@
 """
 :mod:`tests.integration.test_i_source_checks` module.
 
+Integration tests for source and log checker CLI dispatch.
+
+Notes
+-----
 Exercise opt-in source and artifact commands through the public dispatcher.
 """
 

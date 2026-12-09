@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_openstep` module.
 
+Unit tests for :mod:`popo.checks._openstep`.
+
+Notes
+-----
 Verify the supported OpenStep grammar independently of Apple metadata policy.
 """
 

@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_source_checks_logs` module.
 
+Unit tests for :mod:`popo.config.source_checks`.
+
+Notes
+-----
 Reject malformed named log patterns and multiline literal configuration.
 """
 

@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_selection` module.
 
+Unit tests for :mod:`popo.config.selection`.
+
+Notes
+-----
 Exercise consumer-language-independent configuration and check planning.
 """
 

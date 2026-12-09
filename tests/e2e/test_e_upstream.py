@@ -1,6 +1,11 @@
 """
 :mod:`tests.e2e.test_e_upstream` module.
 
+End-to-end tests for installed upstream governance commands and packaged
+schemas.
+
+Notes
+-----
 Verify packaged schemas and governance through installed wheel and sdist CLIs.
 """
 

@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.repository.test_u_symlink_fixture` module.
 
+Unit tests for platform-aware fixture symlink creation.
+
+Notes
+-----
 Verify fixture link target classification without requiring native symlinks.
 """
 

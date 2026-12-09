@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.coverage` module.
 
+Shared test support for coverage scenarios.
+
+Notes
+-----
 Build independent synthetic coverage exports without native tooling.
 """
 

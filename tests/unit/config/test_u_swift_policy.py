@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_swift_policy` module.
 
+Unit tests for :mod:`popo.config.swift_policy`.
+
+Notes
+-----
 Validate explicit Swift policy independently of Python package metadata.
 """
 

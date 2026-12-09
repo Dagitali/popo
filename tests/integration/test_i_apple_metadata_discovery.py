@@ -1,6 +1,10 @@
 """
 :mod:`tests.integration.test_i_apple_metadata_discovery` module.
 
+Integration tests for Apple metadata CLI discovery and configuration scope.
+
+Notes
+-----
 Exercise complete source settings and explicit discovery through public CLI.
 """
 

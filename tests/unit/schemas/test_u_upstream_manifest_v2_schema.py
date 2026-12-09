@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.schemas.test_u_upstream_manifest_v2_schema` module.
 
+Unit tests for the bundled upstream manifest v2 JSON schema.
+
+Notes
+-----
 Verify bundled provenance-state requirements independently of checker policy.
 """
 

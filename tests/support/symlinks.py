@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.symlinks` module.
 
+Shared test support for symlinks scenarios.
+
+Notes
+-----
 Share platform-aware symlink creation across test layers.
 """
 

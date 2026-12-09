@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_python_boundaries` module.
 
+Unit tests for :mod:`popo.config.python_boundaries`.
+
+Notes
+-----
 Verify Python-specific qualified import and symbol configuration.
 """
 

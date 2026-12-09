@@ -3,6 +3,10 @@
 """
 :mod:`tests.unit.checks.test_u_safety` module.
 
+Unit tests for :mod:`popo.checks.safety`.
+
+Notes
+-----
 Exercise workflow trust boundaries and bounded approval exceptions.
 """
 

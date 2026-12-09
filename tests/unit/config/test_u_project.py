@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_project` module.
 
+Unit tests for :mod:`popo.config.project`.
+
+Notes
+-----
 Test project loader defaults, overrides, exports, and domain validation.
 """
 

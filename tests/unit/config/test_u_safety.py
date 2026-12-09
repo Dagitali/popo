@@ -3,6 +3,10 @@
 """
 :mod:`tests.unit.config.test_u_safety` module.
 
+Unit tests for :mod:`popo.config.safety`.
+
+Notes
+-----
 Exercise safety configuration boundaries and explicit opt-in behavior.
 """
 

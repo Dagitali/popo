@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_apple_inputs` module.
 
+Unit tests for :mod:`popo.checks._apple_inputs`.
+
+Notes
+-----
 Verify bounded byte reads and XML declaration rejection with minimal inputs.
 """
 

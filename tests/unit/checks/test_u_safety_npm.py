@@ -3,6 +3,10 @@
 """
 :mod:`tests.unit.checks.test_u_safety_npm` module.
 
+Unit tests for :mod:`popo.checks.safety`.
+
+Notes
+-----
 Exercise manifest/lockfile root drift without installing npm dependencies.
 """
 

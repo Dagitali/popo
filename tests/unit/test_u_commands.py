@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.test_u_commands` module.
 
+Unit tests for :mod:`popo._commands`.
+
+Notes
+-----
 Verify offline adapters preserve caller options and avoid output side effects.
 """
 

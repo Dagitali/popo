@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_automation_template_discovery` module.
 
+Unit tests for :mod:`popo.checks.automation`.
+
+Notes
+-----
 Verify template discovery, companion boundaries, and independent findings.
 """
 

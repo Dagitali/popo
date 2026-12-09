@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_toolchain_policy_inputs` module.
 
+Unit tests for :mod:`popo.checks._toolchain_policy`.
+
+Notes
+-----
 Reject malformed workflows and unresolved toolchain version declarations.
 """
 

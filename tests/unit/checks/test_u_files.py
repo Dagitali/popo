@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_files` module.
 
+Unit tests for :mod:`popo.checks.files`.
+
+Notes
+-----
 Verify required files and filesystem inspection failures.
 """
 

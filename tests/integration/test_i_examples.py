@@ -1,6 +1,10 @@
 """
 :mod:`tests.integration.test_i_examples` module.
 
+Integration tests for maintained consumer example CLI profiles.
+
+Notes
+-----
 Validate the maintained consumer examples without tools, credentials or
 network.
 """

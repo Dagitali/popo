@@ -1,6 +1,10 @@
 """
 :mod:`tests.e2e.test_e_validation_commands` module.
 
+End-to-end tests for installed test-result and architecture checks.
+
+Notes
+-----
 Inspect installed result/boundary commands outside the source checkout.
 """
 

@@ -1,15 +1,17 @@
 """
 :mod:`tests.unit.checks.test_u_docs` module.
 
+Unit tests for :mod:`popo.checks.docs`.
+
+Notes
+-----
 Test local Markdown targets, heading anchors, and ignored build output.
 
 Cover local target resolution, discovery and containment offline.
 
-The Markdown suites collectively cover local link resolution without
-accessing external sites.
+The Markdown suites collectively cover local link resolution without accessing
+external sites.
 
-Notes
------
 Create local fixtures for headings, references, code fences, discovery
 exclusions, and containment rules. Symlink scenarios skip when the platform
 cannot create them; external destinations are not fetched.

@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_files` module.
 
+Unit tests for :mod:`popo.config.files`.
+
+Notes
+-----
 Reject malformed required-file and header policies before source inspection.
 """
 

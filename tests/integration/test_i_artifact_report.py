@@ -1,6 +1,10 @@
 """
 :mod:`tests.integration.test_i_artifact_report` module.
 
+Integration tests for offline artifact-report CLI behavior.
+
+Notes
+-----
 Exercise offline report CLI boundaries and redacted failures.
 """
 

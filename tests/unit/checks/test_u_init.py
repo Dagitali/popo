@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_init` module.
 
+Unit tests for :mod:`popo.checks`.
+
+Notes
+-----
 Verify importing the checker namespace does not eagerly load implementations.
 """
 

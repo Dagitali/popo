@@ -1,6 +1,10 @@
 """
 :mod:`tests.meta.test_m_package_artifacts` module.
 
+Meta tests for wheel and source-distribution content contracts.
+
+Notes
+-----
 Verify public distribution content and entry-point contracts.
 """
 

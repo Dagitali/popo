@@ -11,6 +11,10 @@
 """
 :mod:`tests.unit.checks.test_u_actionlint` module.
 
+Unit tests for :mod:`popo.checks.actionlint`.
+
+Notes
+-----
 Test offline selection and parsed-value actionlint source normalization.
 """
 

@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_hosted_github_adapter` module.
 
+Unit tests for :mod:`popo.checks.hosted`.
+
+Notes
+-----
 Verify sanitized GitHub CLI GET responses without network access.
 """
 

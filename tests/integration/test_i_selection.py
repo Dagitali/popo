@@ -1,6 +1,10 @@
 """
 :mod:`tests.integration.test_i_selection` module.
 
+Integration tests for CLI check selection, profiles, and explanations.
+
+Notes
+-----
 Exercise language-neutral CLI plans and versioned offline JSON reports.
 """
 

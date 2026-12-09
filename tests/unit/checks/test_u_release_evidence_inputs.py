@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_release_evidence_inputs` module.
 
+Unit tests for :mod:`popo.checks.release_evidence`.
+
+Notes
+-----
 Test required release/report selections and redacted JSON input boundaries.
 """
 

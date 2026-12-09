@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_apple_project_settings` module.
 
+Unit tests for :mod:`popo.checks.apple_project`.
+
+Notes
+-----
 Verify conditional settings in every selected native target configuration.
 """
 

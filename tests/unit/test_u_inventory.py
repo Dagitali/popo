@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.test_u_inventory` module.
 
+Unit tests for :mod:`popo.inventory`.
+
+Notes
+-----
 Validate committed source identity, checksums, containment and failure
 behavior.
 """

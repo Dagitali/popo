@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_swift_documentation` module.
 
+Unit tests for :mod:`popo.checks._swift_documentation`.
+
+Notes
+-----
 Verify native DocC interpretation independently of source parsing and policy.
 """
 

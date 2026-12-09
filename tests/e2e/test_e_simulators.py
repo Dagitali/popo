@@ -1,6 +1,10 @@
 """
 :mod:`tests.e2e.test_e_simulators` module.
 
+End-to-end tests for installed simulator-selection commands.
+
+Notes
+-----
 Verify public inventory selection in clean wheel and sdist installations.
 """
 

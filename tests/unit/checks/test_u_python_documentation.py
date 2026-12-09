@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_python_documentation` module.
 
+Unit tests for :mod:`popo.checks._python_documentation`.
+
+Notes
+-----
 Verify NumPy result sections and original markup offsets.
 """
 

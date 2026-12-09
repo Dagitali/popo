@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.test_u_artifact_report` module.
 
+Unit tests for :mod:`popo.artifact_report`.
+
+Notes
+-----
 Validate captured signing claims, strict plist inputs, and narrow policy
 overrides.
 """

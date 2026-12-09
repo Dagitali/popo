@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_upstream` module.
 
+Unit tests for :mod:`popo.checks.upstream`.
+
+Notes
+-----
 Exercise strict provenance schemas, path safety, checksums, and coverage.
 
 Customization review deadlines have a dedicated checker suite; configuration

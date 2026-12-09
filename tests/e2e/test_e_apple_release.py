@@ -1,6 +1,10 @@
 """
 :mod:`tests.e2e.test_e_apple_release` module.
 
+End-to-end tests for installed release-identity reporting.
+
+Notes
+-----
 Verify release-identity reporting in isolated wheel and sdist installations.
 """
 

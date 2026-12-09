@@ -1,6 +1,10 @@
 """
 :mod:`tests.integration.test_i_apple_release` module.
 
+Integration tests for release-identity CLI reporting.
+
+Notes
+-----
 Exercise isolated release reports and value-redacted public command failures.
 """
 

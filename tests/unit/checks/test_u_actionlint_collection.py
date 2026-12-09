@@ -10,6 +10,10 @@
 """
 :mod:`tests.unit.checks.test_u_actionlint_collection` module.
 
+Unit tests for :mod:`popo.checks.actionlint`.
+
+Notes
+-----
 Unit coverage for the temporary actionlint source view.
 """
 

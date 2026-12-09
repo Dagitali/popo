@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.workflows` module.
 
+Shared test support for workflows scenarios.
+
+Notes
+-----
 Load checkout workflow documents without executing their contents.
 """
 

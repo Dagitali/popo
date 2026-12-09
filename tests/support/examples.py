@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.examples` module.
 
+Shared test support for examples scenarios.
+
+Notes
+-----
 Copy maintained consumers without changing their source examples.
 """
 

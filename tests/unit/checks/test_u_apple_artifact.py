@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_apple_artifact` module.
 
+Unit tests for :mod:`popo.checks.apple_artifact`.
+
+Notes
+-----
 Test supplied Apple artifact-report structure and consumer policy rules.
 """
 

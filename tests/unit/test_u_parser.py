@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.test_u_parser` module.
 
+Unit tests for :mod:`popo._parser`.
+
+Notes
+-----
 Verify parser construction, root capture, and isolated argument defaults.
 """
 

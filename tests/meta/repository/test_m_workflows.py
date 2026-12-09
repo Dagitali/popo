@@ -1,6 +1,10 @@
 """
 :mod:`tests.meta.repository.test_m_workflows` module.
 
+Meta tests for repository workflow routing and publication safeguards.
+
+Notes
+-----
 Protect configurable routing and publication boundaries.
 """
 

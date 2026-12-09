@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.repository.test_u_makefile_environment` module.
 
+Unit tests for Make interpreter and temporary-environment handling.
+
+Notes
+-----
 Test Make interpreter selection and safe temporary environment management.
 """
 

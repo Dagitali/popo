@@ -1,10 +1,12 @@
 """
 :mod:`tests.unit.checks.test_u_hosted_evidence` module.
 
+Unit tests for :mod:`popo.checks.hosted`.
+
+Notes
+-----
 Test hosted evidence parsing and unavailable-evidence boundaries.
 
-Maintainer Notes
-----------------
 Exercise unavailable evidence separately from confirmed missing settings.
 """
 

@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_docs_linked_headings` module.
 
+Unit tests for :mod:`popo.checks.docs`.
+
+Notes
+-----
 Cover visible text, references and duplicate anchors in linked headings.
 """
 

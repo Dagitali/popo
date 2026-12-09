@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.guardrails` module.
 
+Shared test support for guardrails scenarios.
+
+Notes
+-----
 Build isolated consumers with an explicit local/CI guardrail contract.
 """
 

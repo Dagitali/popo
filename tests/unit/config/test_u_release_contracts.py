@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_release_contracts` module.
 
+Unit tests for :mod:`popo.config.release_contracts`.
+
+Notes
+-----
 Verify opt-in release-evidence and artifact-report configuration contracts.
 """
 

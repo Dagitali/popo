@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_source_documentation_presence` module.
 
+Unit tests for :mod:`popo.checks._source_documentation`.
+
+Notes
+-----
 Compare native presence switches, whitespace rules, and diagnostic order.
 """
 

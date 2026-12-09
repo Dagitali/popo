@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_upstream_sources` module.
 
+Unit tests for :mod:`popo.checks._upstream_sources`.
+
+Notes
+-----
 Verify immutable Git-object provenance using synthetic local repositories only.
 """
 

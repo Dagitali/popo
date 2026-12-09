@@ -1,6 +1,10 @@
 """
 :mod:`tests.integration.test_i_result_boundaries` module.
 
+Integration tests for result and architecture CLI validation boundaries.
+
+Notes
+-----
 Exercise result and architecture commands through public CLI selection.
 """
 

@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.test_u_main` module.
 
+Unit tests for :mod:`popo.__main__`.
+
+Notes
+-----
 Verify module execution delegates once and preserves CLI exit behavior.
 """
 

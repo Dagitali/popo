@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.dependencies` module.
 
+Shared test support for dependencies scenarios.
+
+Notes
+-----
 Write independent metadata and requirements for dependency-policy scenarios.
 """
 

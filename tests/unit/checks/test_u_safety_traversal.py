@@ -3,6 +3,10 @@
 """
 :mod:`tests.unit.checks.test_u_safety_traversal` module.
 
+Unit tests for :mod:`popo.checks.safety`.
+
+Notes
+-----
 Exercise cycle-safe traversal and independent discovery/pair failures.
 """
 

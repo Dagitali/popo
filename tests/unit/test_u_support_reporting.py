@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.test_u_support_reporting` module.
 
+Unit tests for :mod:`popo.support`.
+
+Notes
+-----
 Protect streaming text reports, unchanged diagnostics and error propagation.
 """
 

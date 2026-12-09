@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_apple_resources_png` module.
 
+Unit tests for :mod:`popo.checks.apple_resources`.
+
+Notes
+-----
 Verify bounded PNG header inspection with isolated image inputs.
 """
 

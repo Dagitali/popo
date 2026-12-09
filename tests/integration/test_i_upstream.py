@@ -1,6 +1,10 @@
 """
 :mod:`tests.integration.test_i_upstream` module.
 
+Integration tests for upstream governance CLI dispatch and reporting.
+
+Notes
+-----
 Exercise upstream command selection, JSON reporting, and aggregate failures.
 """
 

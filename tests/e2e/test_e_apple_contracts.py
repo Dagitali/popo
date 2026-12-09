@@ -1,6 +1,10 @@
 """
 :mod:`tests.e2e.test_e_apple_contracts` module.
 
+End-to-end tests for installed Apple project and resource checks.
+
+Notes
+-----
 Exercise extracted Apple checks in installed wheels and source distributions.
 """
 

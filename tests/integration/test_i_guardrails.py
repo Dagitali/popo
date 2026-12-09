@@ -1,6 +1,10 @@
 """
 :mod:`tests.integration.test_i_guardrails` module.
 
+Integration tests for guardrail parity CLI dispatch.
+
+Notes
+-----
 Verify independent local/CI guardrail scenarios through public CLI output.
 """
 

@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_actions` module.
 
+Unit tests for :mod:`popo.checks.actions`.
+
+Notes
+-----
 Test immutable action references and nested automation discovery.
 """
 

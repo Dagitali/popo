@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.test_u_cli` module.
 
+Unit tests for :mod:`popo.cli`.
+
+Notes
+-----
 Verify dispatch and configuration failures without executing checkers.
 """
 

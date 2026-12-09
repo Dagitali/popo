@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_source_boundaries` module.
 
+Unit tests for :mod:`popo.checks._source_boundaries`.
+
+Notes
+-----
 Check shared import matching, symbol ordering, and iterator consumption.
 """
 

@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_source_validation` module.
 
+Unit tests for :mod:`popo.checks._source_validation`.
+
+Notes
+-----
 Verify ordered source findings and single-pass inspector consumption.
 """
 

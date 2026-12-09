@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_swift_syntax` module.
 
+Unit tests for :mod:`popo.checks._swift_syntax`.
+
+Notes
+-----
 Verify concrete Swift syntax, UTF-8 positions and bounded recovery contracts.
 """
 

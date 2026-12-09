@@ -1,6 +1,10 @@
 """
 :mod:`tests.integration.test_i_simulators` module.
 
+Integration tests for offline simulator-selection CLI behavior.
+
+Notes
+-----
 Exercise offline inventory CLI output, privacy, confinement, and exit codes.
 """
 

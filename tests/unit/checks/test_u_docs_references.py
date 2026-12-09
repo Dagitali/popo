@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_docs_references` module.
 
+Unit tests for :mod:`popo.checks.docs`.
+
+Notes
+-----
 Cover reference definitions, reference labels and inline images offline.
 """
 

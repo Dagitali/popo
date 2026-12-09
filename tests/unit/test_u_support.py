@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.test_u_support` module.
 
+Unit tests for :mod:`popo.support`.
+
+Notes
+-----
 Cover automation discovery and canonical release-version normalization.
 """
 

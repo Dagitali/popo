@@ -1,6 +1,11 @@
 """
 :mod:`tests.integration.test_i_release_contracts` module.
 
+Integration tests for release evidence, artifact checks, and fingerprint CLI
+commands.
+
+Notes
+-----
 Verify public evidence/report CLI selection, redaction, and source binding.
 """
 

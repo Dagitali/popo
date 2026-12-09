@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_apple_project_inputs` module.
 
+Unit tests for :mod:`popo.checks.apple_project`.
+
+Notes
+-----
 Verify required project selections without silently reducing their scope.
 """
 

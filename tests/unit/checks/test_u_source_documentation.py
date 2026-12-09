@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_source_documentation` module.
 
+Unit tests for :mod:`popo.checks._source_documentation`.
+
+Notes
+-----
 Compare native markup evidence and declaration documentation policies.
 
 Keep callable requirements separate from parsed NumPy and DocC evidence.

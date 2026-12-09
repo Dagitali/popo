@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.documentation` module.
 
+Shared test support for documentation scenarios.
+
+Notes
+-----
 Name independent markup interpreters used by documentation unit suites.
 """
 

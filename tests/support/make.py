@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.make` module.
 
+Shared test support for make scenarios.
+
+Notes
+-----
 Run fixture-owned Make commands with bounded execution and isolated overrides.
 """
 

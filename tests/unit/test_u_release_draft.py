@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.test_u_release_draft` module.
 
+Unit tests for :mod:`popo.release_draft`.
+
+Notes
+-----
 Protect draft applicability, validation, and independence from policy state.
 """
 

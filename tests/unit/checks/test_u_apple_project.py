@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_apple_project` module.
 
+Unit tests for :mod:`popo.checks.apple_project`.
+
+Notes
+-----
 Verify native project membership and target reference integrity.
 """
 

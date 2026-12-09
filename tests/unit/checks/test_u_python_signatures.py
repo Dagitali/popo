@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_python_signatures` module.
 
+Unit tests for :mod:`popo.checks._python_signatures`.
+
+Notes
+-----
 Verify native signature contracts independently from callable body inspection.
 """
 

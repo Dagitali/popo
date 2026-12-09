@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_guardrails` module.
 
+Unit tests for :mod:`popo.config.guardrails`.
+
+Notes
+-----
 Validate explicit invocation identifiers and confined contract inputs.
 """
 

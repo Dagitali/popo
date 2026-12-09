@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_test_results_inputs` module.
 
+Unit tests for :mod:`popo.checks.test_results`.
+
+Notes
+-----
 Exercise confined result selection, explicit overrides, and private
 diagnostics.
 """

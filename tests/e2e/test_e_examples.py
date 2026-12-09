@@ -1,6 +1,11 @@
 """
 :mod:`tests.e2e.test_e_examples` module.
 
+End-to-end tests for installed example-consumer Make, Git-hook, and local
+CI-command paths.
+
+Notes
+-----
 Exercise example consumers through installed Make, Git-hook and CI paths.
 
 Use the same example with both wheel and source installations. Execute only

@@ -10,6 +10,10 @@
 """
 :mod:`tests.integration.test_i_actionlint` module.
 
+Integration tests for public actionlint compatibility commands.
+
+Notes
+-----
 Public CLI integration for actionlint's disposable compatibility view.
 """
 
