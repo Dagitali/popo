@@ -21,6 +21,7 @@ guide].
 The format is based on [Keep a Changelog], and this project follows [Semantic Versioning].
 
 - [Unreleased](#unreleased)
+- [\[0.24.6\] - 2026-12-09](#0246---2026-12-09)
 - [\[0.24.5\] - 2026-12-08](#0245---2026-12-08)
 - [\[0.24.4\] - 2026-12-03](#0244---2026-12-03)
 - [\[0.24.3\] - 2026-12-03](#0243---2026-12-03)
@@ -177,6 +178,16 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
   - [Fixed](#fixed-24)
 
 ## Unreleased
+
+## [0.24.6] - 2026-12-09
+
+- Raise the `markdown-it-py` runtime minimum from 4.0.0 to 4.3.0, keeping the `<5` upper bound, and
+  align package metadata with the lowest-dependency pin updated by PR #17.  The dependency release
+  includes fixes for pathological Markdown parsing performance and CommonMark correctness; requiring
+  it makes those upstream fixes part of Popo's supported dependency baseline.
+- Preserve existing Popo commands, configuration, and Python support.  Dependency resolution now
+  excludes `markdown-it-py` 4.0.x through 4.2.x; environments constraining those versions must
+  update.
 
 ## [0.24.5] - 2026-12-08
 

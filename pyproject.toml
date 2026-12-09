@@ -59,7 +59,7 @@ classifiers = [
 # Runtime dependencies support the CLI; optional groups contain contributor tools.
 dependencies = [
   "jsonschema>=4.26.0,<5",
-  "markdown-it-py>=4.0.0,<5",
+  "markdown-it-py>=4.3.0,<5",
   "packaging>=26.4,<27",
   "PyYAML>=6.0.4,<7",
   "tree-sitter>=0.27.0,<0.28",
