@@ -51,6 +51,8 @@ Use the [changelog] for concise change history, the [release playbook] for prepa
 
 ## 0.24 Series
 
+- [v0.24.6] — 2026-12-09: Raise the markdown-it-py runtime minimum and lowest-dependency pin to
+  4.3.0 for upstream parsing fixes; released-form record, with tagging and publication separate.
 - [v0.24.5] — 2026-12-08: Compatible Markdown heading-anchor fixes, internal refactoring, test-suite
   restructuring, and consistent Python documentation; released-form record, with tagging and
   publication separate.
@@ -316,6 +318,7 @@ prepared.
 [v0.24.3]: v0.24.3.md
 [v0.24.4]: v0.24.4.md
 [v0.24.5]: v0.24.5.md
+[v0.24.6]: v0.24.6.md
 [v0.3.0]: v0.3.0.md
 [v0.3.1]: v0.3.1.md
 [v0.3.2]: v0.3.2.md
