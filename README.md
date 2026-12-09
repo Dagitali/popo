@@ -70,11 +70,11 @@ To get started:
 
 ## Release Status
 
-[Popo v0.24.5](docs/releases/v0.24.5.md) delivers compatible Markdown heading-anchor fixes, internal
-refactoring, test-suite improvements, and consistent Python documentation.  It adds no public
-checker or CLI capability and requires no configuration migration.  Release documentation is written
-in released form; tagging, hosted validation, and publication remain separate evidence.  The archive
-also restores the missing record for the existing v0.24.4 tag without changing it.
+[Popo v0.24.6](docs/releases/v0.24.6.md) raises the `markdown-it-py` runtime minimum to 4.3.0,
+including upstream Markdown parsing performance and correctness fixes.  Existing Popo commands and
+configuration remain supported; environments pinning older parser versions must update.  Release
+documentation is written in released form; tagging, hosted validation, and publication remain
+separate evidence.
 
 Popo is a pre-1.0 package with alpha development status. Review the [changelog] and [release
 archive] for compatibility changes and release status. The release badge reports Git tags; it does
