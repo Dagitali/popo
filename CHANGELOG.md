@@ -21,6 +21,8 @@ guide].
 The format is based on [Keep a Changelog], and this project follows [Semantic Versioning].
 
 - [Unreleased](#unreleased)
+- [\[0.24.5\] - 2026-12-08](#0245---2026-12-08)
+- [\[0.24.4\] - 2026-12-03](#0244---2026-12-03)
 - [\[0.24.3\] - 2026-12-03](#0243---2026-12-03)
   - [Fixed](#fixed)
 - [\[0.24.2\] - 2026-12-03](#0242---2026-12-03)
@@ -176,6 +178,8 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+## [0.24.5] - 2026-12-08
+
 - Normalize unit-test filenames to single underscores, including focused suite aspect separators,
   and update module references and source-ownership checks.
 - Mirror every Python source module under `tests/unit/`, retain source names in split suites, keep
@@ -195,6 +199,21 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
   changing command-specific error handling or reports.
 - Organize the remaining standalone unit tests into fixture-driven class suites
   without changing their scenarios or parameterization.
+- Consolidate repeated fixture setup and test expectations, preserve deterministic offline test
+  boundaries, and expand regression coverage across unit, integration, repository, and installed
+  package suites.
+- Restore valid single-line TOML inline tables in shared Apple contract fixtures.
+- Normalize Python test module docstrings and integrate descriptive file-header guidance into their
+  Notes sections while retaining tooling directives and documentation details.
+- Restore the missing historical v0.24.4 changelog entry and release record without changing its
+  tag.
+
+## [0.24.4] - 2026-12-03
+
+- Update the Commitizen pre-commit hook from v4.19.3 to v4.20.1 and the Ruff pre-commit hook from
+  v0.17.4 to v0.17.6.  Runtime package behavior and dependencies are unchanged.
+- This retrospective entry records the existing v0.24.4 tag; it does not repair or establish that
+  historical tag's delivery validation or publication.
 
 ## [0.24.3] - 2026-12-03
 
