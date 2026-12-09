@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_apple_metadata` module.
 
+Unit tests for :mod:`popo.checks.apple_metadata`.
+
+Notes
+-----
 Exercise typed Apple metadata comparisons and native project selection.
 """
 

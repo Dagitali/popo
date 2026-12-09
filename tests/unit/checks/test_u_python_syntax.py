@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_python_syntax` module.
 
+Unit tests for :mod:`popo.checks._python_syntax`.
+
+Notes
+-----
 Verify native Python parsing, physical documentation spans and redaction.
 """
 

@@ -1,6 +1,10 @@
 """
 :mod:`tests.e2e.test_e_source_checks` module.
 
+End-to-end tests for installed source and log checks.
+
+Notes
+-----
 Validate installed source checks with synthetic consumers outside checkout.
 """
 

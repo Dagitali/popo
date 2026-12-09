@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_docs_syntax` module.
 
+Unit tests for :mod:`popo.checks.docs`.
+
+Notes
+-----
 Cover explicit anchors, code fences, inline code and comment boundaries.
 """
 

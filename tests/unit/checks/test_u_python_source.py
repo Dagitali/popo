@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_python_source` module.
 
+Unit tests for :mod:`popo.checks.python_source`.
+
+Notes
+-----
 Exercise Python source policy and language-specific findings.
 """
 

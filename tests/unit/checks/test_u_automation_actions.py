@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_automation_actions` module.
 
+Unit tests for :mod:`popo.checks.automation`.
+
+Notes
+-----
 Exercise action contracts and shared target snapshots.
 
 Share input-name contracts with workflows while retaining native type rules.

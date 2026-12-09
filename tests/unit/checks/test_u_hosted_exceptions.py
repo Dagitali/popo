@@ -1,10 +1,12 @@
 """
 :mod:`tests.unit.checks.test_u_hosted_exceptions` module.
 
+Unit tests for :mod:`popo.checks.hosted`.
+
+Notes
+-----
 Test repository-scoped approvals and ordered expiry findings.
 
-Maintainer Notes
-----------------
 Exercise unavailable evidence separately from confirmed missing settings.
 """
 

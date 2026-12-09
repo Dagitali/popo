@@ -1,6 +1,10 @@
 """
 :mod:`tests.integration.test_i_apple_metadata` module.
 
+Integration tests for Apple metadata CLI validation and reporting.
+
+Notes
+-----
 Exercise public Apple checks, aggregate dispatch and private read-only
 findings.
 """

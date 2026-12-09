@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.installation` module.
 
+Shared test support for installation scenarios.
+
+Notes
+-----
 Run installed artifacts and consumer tools outside the source checkout.
 """
 

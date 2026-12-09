@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_python_declarations` module.
 
+Unit tests for :mod:`popo.checks._python_declarations`.
+
+Notes
+-----
 Exercise Python source policy and language-specific findings.
 """
 

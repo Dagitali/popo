@@ -1,6 +1,10 @@
 """
 :mod:`tests.e2e.test_e_apple_ci` module.
 
+End-to-end tests for installed Apple CI commands.
+
+Notes
+-----
 Verify installed Apple CI commands without source imports or native tools.
 """
 

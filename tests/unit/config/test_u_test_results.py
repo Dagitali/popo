@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_test_results` module.
 
+Unit tests for :mod:`popo.config.test_results`.
+
+Notes
+-----
 Reject malformed result policy and preserve explicit acceptance thresholds.
 """
 

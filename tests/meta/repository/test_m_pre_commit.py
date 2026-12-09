@@ -1,6 +1,10 @@
 """
 :mod:`tests.meta.repository.test_m_pre_commit` module.
 
+Meta tests for repository hook configuration.
+
+Notes
+-----
 Protect local hook interpreter selection and filename handling.
 """
 

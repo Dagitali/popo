@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_logs` module.
 
+Unit tests for :mod:`popo.checks.logs`.
+
+Notes
+-----
 Exercise redacted log diagnostics and artifact boundaries.
 """
 

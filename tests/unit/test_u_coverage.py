@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.test_u_coverage` module.
 
+Unit tests for :mod:`popo.coverage`.
+
+Notes
+-----
 Protect coverage selection, counts, duplicate handling and output privacy.
 """
 

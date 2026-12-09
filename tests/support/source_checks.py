@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.source_checks` module.
 
+Shared test support for source checks scenarios.
+
+Notes
+-----
 Share independent Python and Swift source-check cases across unit suites.
 """
 

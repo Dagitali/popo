@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_python_policy` module.
 
+Unit tests for :mod:`popo.config.python_policy`.
+
+Notes
+-----
 Verify independent Python policy loading and scoped-mode opt-in.
 """
 

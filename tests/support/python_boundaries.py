@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.python_boundaries` module.
 
+Shared test support for python boundaries scenarios.
+
+Notes
+-----
 Share inert Python boundary consumers across checker and CLI test layers.
 """
 

@@ -1,6 +1,11 @@
 """
 :mod:`tests.e2e.test_e_distribution_installation` module.
 
+End-to-end tests for wheel and source-distribution installations and public CLI
+entry points.
+
+Notes
+-----
 Exercise installed commands outside the checkout in clean environments.
 """
 

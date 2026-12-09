@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_source_inputs` module.
 
+Unit tests for :mod:`popo.checks._source_inputs`.
+
+Notes
+-----
 Verify source discovery, read failures and inspection without source writes.
 """
 

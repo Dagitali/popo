@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_apple_resources_apps` module.
 
+Unit tests for :mod:`popo.checks.apple_resources`.
+
+Notes
+-----
 Verify explicitly selected app metadata and packaged privacy manifests.
 """
 

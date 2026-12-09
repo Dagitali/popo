@@ -51,6 +51,11 @@ Use the [changelog] for concise change history, the [release playbook] for prepa
 
 ## 0.24 Series
 
+- [v0.24.5] — 2026-12-08: Compatible Markdown heading-anchor fixes, internal refactoring, test-suite
+  restructuring, and consistent Python documentation; released-form record, with tagging and
+  publication separate.
+- [v0.24.4] — 2026-12-03: Commitizen and Ruff pre-commit hook updates; retrospective record for the
+  existing tag, with historical validation and publication unverified.
 - [v0.24.3] — 2026-12-03: Hotfix restoring the missing v0.24.2 release records and providing the
   dated v0.24.3 entry required by delivery validation; released-form record, with tagging and
   publication separate.
@@ -309,6 +314,8 @@ prepared.
 [v0.24.1]: v0.24.1.md
 [v0.24.2]: v0.24.2.md
 [v0.24.3]: v0.24.3.md
+[v0.24.4]: v0.24.4.md
+[v0.24.5]: v0.24.5.md
 [v0.3.0]: v0.3.0.md
 [v0.3.1]: v0.3.1.md
 [v0.3.2]: v0.3.2.md

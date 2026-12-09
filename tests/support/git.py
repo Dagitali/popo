@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.git` module.
 
+Shared test support for git scenarios.
+
+Notes
+-----
 Run bounded Git fixture operations with isolated configuration and overrides.
 """
 

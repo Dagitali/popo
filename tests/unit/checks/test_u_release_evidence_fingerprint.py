@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_release_evidence_fingerprint` module.
 
+Unit tests for :mod:`popo.checks.release_evidence`.
+
+Notes
+-----
 Verify source fingerprint framing, clean-worktree requirements, and boundaries.
 """
 

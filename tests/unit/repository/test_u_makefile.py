@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.repository.test_u_makefile` module.
 
+Unit tests for isolated Make target dispatch.
+
+Notes
+-----
 Test Make target discovery, command overrides, and validation boundaries.
 """
 

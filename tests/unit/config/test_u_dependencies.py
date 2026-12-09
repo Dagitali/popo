@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_dependencies` module.
 
+Unit tests for :mod:`popo.config.dependencies`.
+
+Notes
+-----
 Verify dependency layout discovery without parsing or probing unused files.
 """
 

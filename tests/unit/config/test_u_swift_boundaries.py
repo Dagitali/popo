@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_swift_boundaries` module.
 
+Unit tests for :mod:`popo.config.swift_boundaries`.
+
+Notes
+-----
 Verify Swift-specific import and symbol configuration restrictions.
 """
 

@@ -1,11 +1,13 @@
 """
 :mod:`tests.support.hosted` module.
 
+Shared test support for hosted scenarios.
+
+Notes
+-----
 Function-scoped hosted-policy and API evidence fixtures shared across layers,
 plus shared single-repository status assertions.
 
-Maintainer Notes
-----------------
 Keep each consumer's mutable observations isolated; never contact GitHub.
 """
 

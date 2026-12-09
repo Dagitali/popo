@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_swift_policy` module.
 
+Unit tests for :mod:`popo.checks.swift_policy`.
+
+Notes
+-----
 Exercise Swift declaration drift without launching tools or manifests.
 """
 

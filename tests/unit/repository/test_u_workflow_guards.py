@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.repository.test_u_workflow_guards` module.
 
+Unit tests for isolated workflow guard execution.
+
+Notes
+-----
 Exercise extracted workflow guards in isolated local fixtures.
 """
 

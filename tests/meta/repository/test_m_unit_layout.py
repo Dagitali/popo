@@ -1,6 +1,10 @@
 """
 :mod:`tests.meta.repository.test_m_unit_layout` module.
 
+Meta tests for source-to-unit-test ownership and discovery.
+
+Notes
+-----
 Require discoverable unit-test ownership for every Python source module.
 """
 

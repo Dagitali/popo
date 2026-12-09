@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_dependencies` module.
 
+Unit tests for :mod:`popo.checks.dependencies`.
+
+Notes
+-----
 Test dependency lower bounds, exact matching, and policy failures.
 """
 

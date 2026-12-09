@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.artifacts` module.
 
+Shared test support for artifacts scenarios.
+
+Notes
+-----
 Build distributions once per session, or select caller-supplied artifacts.
 """
 

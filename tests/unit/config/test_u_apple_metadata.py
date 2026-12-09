@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_apple_metadata` module.
 
+Unit tests for :mod:`popo.config.apple_metadata`.
+
+Notes
+-----
 Reject malformed Apple metadata policies independently of native file reads.
 
 Reject ambiguous optional expectations, key patterns and discovery selectors.

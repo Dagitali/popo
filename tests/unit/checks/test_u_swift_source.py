@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_swift_source` module.
 
+Unit tests for :mod:`popo.checks.swift_source`.
+
+Notes
+-----
 Exercise Swift source policy and language-specific findings.
 """
 

@@ -1,6 +1,11 @@
 """
 :mod:`tests.conftest` module.
 
+Shared pytest fixtures and configuration for test-suite classification and
+shared fixture registration.
+
+Notes
+-----
 Classify tests by architectural layer and register shared test fixtures.
 """
 

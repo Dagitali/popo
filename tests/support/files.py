@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.files` module.
 
+Shared test support for files scenarios.
+
+Notes
+-----
 Types and byte snapshots shared by temporary repository fixtures.
 """
 

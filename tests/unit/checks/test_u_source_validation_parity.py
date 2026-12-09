@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_source_validation_parity` module.
 
+Unit tests for :mod:`popo.checks._source_validation`.
+
+Notes
+-----
 Verify shared source-policy limits, guides, and diagnostic order.
 """
 

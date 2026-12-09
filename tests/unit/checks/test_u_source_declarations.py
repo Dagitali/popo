@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_source_declarations` module.
 
+Unit tests for :mod:`popo.checks._source_declarations`.
+
+Notes
+-----
 Verify shared callable requirements and physical parameter layout.
 """
 

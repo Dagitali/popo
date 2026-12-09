@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_automation_templates` module.
 
+Unit tests for :mod:`popo.checks.automation`.
+
+Notes
+-----
 Exercise template metadata and narrowly scoped reference placeholders.
 """
 

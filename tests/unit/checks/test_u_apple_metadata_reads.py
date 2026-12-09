@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_apple_metadata_reads` module.
 
+Unit tests for :mod:`popo.checks.apple_metadata`.
+
+Notes
+-----
 Verify per-run Apple metadata read caching without hiding independent rules.
 """
 

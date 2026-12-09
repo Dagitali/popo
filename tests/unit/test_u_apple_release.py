@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.test_u_apple_release` module.
 
+Unit tests for :mod:`popo.apple_release`.
+
+Notes
+-----
 Validate exact native release selection, numeric formats and literal agreement.
 """
 

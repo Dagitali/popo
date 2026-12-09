@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_source_documentation_guides` module.
 
+Unit tests for :mod:`popo.checks._source_documentation`.
+
+Notes
+-----
 Verify exact selected-path matching and read-only source-guide diagnostics.
 """
 

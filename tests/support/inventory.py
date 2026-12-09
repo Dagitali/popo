@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.inventory` module.
 
+Shared test support for inventory scenarios.
+
+Notes
+-----
 Create small committed Git repositories for source-inventory acceptance tests.
 """
 

@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_docs_anchors` module.
 
+Unit tests for :mod:`popo.checks.docs`.
+
+Notes
+-----
 Test heading allocation, explicit HTML anchors, and per-run fragment caches.
 """
 

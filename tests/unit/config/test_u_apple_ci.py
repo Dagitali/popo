@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_apple_ci` module.
 
+Unit tests for :mod:`popo.config.apple_ci`.
+
+Notes
+-----
 Validate explicit Apple CI rules and authoritative standalone configuration.
 """
 

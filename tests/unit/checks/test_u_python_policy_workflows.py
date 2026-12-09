@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_python_policy_workflows` module.
 
+Unit tests for :mod:`popo.checks.python_policy`.
+
+Notes
+-----
 Test text/scoped Python workflow declarations and observation provenance.
 """
 

@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_apple_release` module.
 
+Unit tests for :mod:`popo.config.apple_release`.
+
+Notes
+-----
 Reject unsafe or ambiguous release policy before native inputs are read.
 """
 

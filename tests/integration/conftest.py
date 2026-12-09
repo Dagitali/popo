@@ -1,6 +1,10 @@
 """
 :mod:`tests.integration.conftest` module.
 
+Shared pytest fixtures and configuration for CLI integration tests.
+
+Notes
+-----
 Share report-format and check-selection fixtures across CLI integration cases.
 """
 

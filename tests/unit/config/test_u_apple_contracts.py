@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_apple_contracts` module.
 
+Unit tests for :mod:`popo.config.apple_contracts`.
+
+Notes
+-----
 Verify opt-in project and resource policy independently of native inputs.
 """
 

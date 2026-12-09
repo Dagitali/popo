@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.test_u_simulators_inputs` module.
 
+Unit tests for :mod:`popo.simulators`.
+
+Notes
+-----
 Validate simulator JSON, inventory metadata, and explicit consumer inputs.
 """
 

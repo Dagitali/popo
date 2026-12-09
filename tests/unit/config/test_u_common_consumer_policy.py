@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_common_consumer_policy` module.
 
+Unit tests for :mod:`popo.config._common`.
+
+Notes
+-----
 Protect standalone policy precedence and read-only failure boundaries.
 """
 

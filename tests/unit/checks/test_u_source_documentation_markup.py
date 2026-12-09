@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_source_documentation_markup` module.
 
+Unit tests for :mod:`popo.checks._source_documentation`.
+
+Notes
+-----
 Compare native NumPy and DocC evidence and intentional markup differences.
 """
 

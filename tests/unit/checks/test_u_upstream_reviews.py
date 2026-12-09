@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_upstream_reviews` module.
 
+Unit tests for :mod:`popo.checks.upstream`.
+
+Notes
+-----
 Verify accountable customization reviews against a fixed evaluation date.
 """
 

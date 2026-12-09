@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_source_declarations_collectors` module.
 
+Unit tests for :mod:`popo.checks._source_declarations`.
+
+Notes
+-----
 Verify native collector conventions and intentional language differences.
 """
 

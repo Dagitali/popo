@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_hosted` module.
 
+Unit tests for :mod:`popo.config.hosted`.
+
+Notes
+-----
 Reject malformed hosted configuration and ambiguous approval scopes.
 """
 

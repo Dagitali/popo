@@ -1,6 +1,10 @@
 """
 :mod:`tests.integration.test_i_apple_contracts` module.
 
+Integration tests for Apple project and resource CLI contracts.
+
+Notes
+-----
 Verify contract CLI dispatch, check selection, JSON, privacy, and exit status.
 """
 

@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_apple_project_schemes` module.
 
+Unit tests for :mod:`popo.checks.apple_project`.
+
+Notes
+-----
 Verify scheme references, XML roots, and disposable test-host arguments.
 """
 

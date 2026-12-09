@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_apple_simulators` module.
 
+Unit tests for :mod:`popo.config.apple_simulators`.
+
+Notes
+-----
 Verify explicit simulator profiles and authoritative standalone policy.
 """
 

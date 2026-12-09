@@ -1,10 +1,12 @@
 """
 :mod:`tests.unit.checks.test_u_hosted` module.
 
+Unit tests for :mod:`popo.checks.hosted`.
+
+Notes
+-----
 Test hosted observations without network access or credentials.
 
-Maintainer Notes
-----------------
 Exercise unavailable evidence separately from confirmed missing settings.
 """
 

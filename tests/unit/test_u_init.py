@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.test_u_init` module.
 
+Unit tests for :mod:`popo`.
+
+Notes
+-----
 Verify installed version metadata, source fallback, and lookup failures.
 """
 

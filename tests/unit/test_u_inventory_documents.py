@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.test_u_inventory_documents` module.
 
+Unit tests for :mod:`popo.inventory`.
+
+Notes
+-----
 Validate committed inventory documents, checksums, and CLI error channels.
 """
 

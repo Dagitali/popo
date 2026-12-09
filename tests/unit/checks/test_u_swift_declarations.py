@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_swift_declarations` module.
 
+Unit tests for :mod:`popo.checks._swift_declarations`.
+
+Notes
+-----
 Verify Swift declaration ownership, lexical masking, and parameter spans.
 """
 

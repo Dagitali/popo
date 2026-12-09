@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.policies` module.
 
+Shared test support for policies scenarios.
+
+Notes
+-----
 Write trusted embedded or standalone policy fixtures without loading them.
 """
 

@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_files_headers` module.
 
+Unit tests for :mod:`popo.checks.files`.
+
+Notes
+-----
 Verify header syntax, directives, identity, and preservation rules.
 """
 

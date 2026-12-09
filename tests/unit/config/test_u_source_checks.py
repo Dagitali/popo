@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_source_checks` module.
 
+Unit tests for :mod:`popo.config.source_checks`.
+
+Notes
+-----
 Verify shared selection validation across source and log policy domains.
 """
 

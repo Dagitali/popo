@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.test_u_coverage_inputs` module.
 
+Unit tests for :mod:`popo.coverage`.
+
+Notes
+-----
 Reject malformed coverage exports without exposing private input contents.
 """
 

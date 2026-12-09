@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.apple_contracts` module.
 
+Shared test support for apple contracts scenarios.
+
+Notes
+-----
 Provide synthetic Apple contracts without application names or native tools.
 """
 

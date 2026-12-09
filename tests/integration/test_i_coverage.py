@@ -1,6 +1,10 @@
 """
 :mod:`tests.integration.test_i_coverage` module.
 
+Integration tests for coverage-summary CLI behavior.
+
+Notes
+-----
 Exercise public coverage reporting, read-only operation and redacted failures.
 """
 

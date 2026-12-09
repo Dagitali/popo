@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_source_boundaries_contracts` module.
 
+Unit tests for :mod:`popo.checks._source_boundaries`.
+
+Notes
+-----
 Check shared language-analyzer ordering, failures and read-only contracts.
 """
 

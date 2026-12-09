@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_files_discovery` module.
 
+Unit tests for :mod:`popo.checks.files`.
+
+Notes
+-----
 Verify header discovery, Git filenames, and filesystem boundaries.
 """
 

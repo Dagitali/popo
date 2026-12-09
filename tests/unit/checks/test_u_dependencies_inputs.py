@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_dependencies_inputs` module.
 
+Unit tests for :mod:`popo.checks.dependencies`.
+
+Notes
+-----
 Test dependency metadata, missing inputs, and ordered parser failures.
 """
 

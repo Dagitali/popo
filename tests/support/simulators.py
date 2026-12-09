@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.simulators` module.
 
+Shared test support for simulators scenarios.
+
+Notes
+-----
 Provide fictional devices and explicit offline simulator-selection policy.
 """
 

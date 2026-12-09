@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_automation` module.
 
+Unit tests for :mod:`popo.config.automation`.
+
+Notes
+-----
 Test validation of consumer automation configuration.
 """
 

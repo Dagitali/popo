@@ -1,10 +1,14 @@
-# test_u_safety_traversal.py
-# Deterministic static safety regressions; never install npm dependencies.
 """
 :mod:`tests.unit.checks.test_u_safety_traversal` module.
 
+Unit tests for :mod:`popo.checks.safety`.
+
+Notes
+-----
 Exercise cycle-safe traversal and independent discovery/pair failures.
 """
+
+# Deterministic static safety regressions; never install npm dependencies.
 
 import json
 from pathlib import Path

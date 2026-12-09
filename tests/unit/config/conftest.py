@@ -1,6 +1,11 @@
 """
 :mod:`tests.unit.config.conftest` module.
 
+Shared pytest fixtures and configuration for configuration unit-test
+expectations.
+
+Notes
+-----
 Share independent complete expectations for configuration loader suites.
 """
 

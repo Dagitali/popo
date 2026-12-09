@@ -1,6 +1,10 @@
 """
 :mod:`tests.integration.test_i_cli` module.
 
+Integration tests for public CLI dispatch and exit behavior.
+
+Notes
+-----
 Test command-line success and failure reporting.
 """
 

@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.release_contracts` module.
 
+Shared test support for release contracts scenarios.
+
+Notes
+-----
 Provide disposable consumer records, source repositories, and artifact reports.
 """
 

@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_apple_project_plans` module.
 
+Unit tests for :mod:`popo.checks.apple_project`.
+
+Notes
+-----
 Verify test-plan references against directly owned Swift suite members.
 """
 

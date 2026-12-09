@@ -1,6 +1,10 @@
 """
 :mod:`tests.integration.test_i_apple_ci` module.
 
+Integration tests for Apple CI policy checking and matrix CLI output.
+
+Notes
+-----
 Exercise public matrix output, check profiles, redaction, and exit semantics.
 """
 

@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_files_inputs` module.
 
+Unit tests for :mod:`popo.checks.files`.
+
+Notes
+-----
 Verify read failures, explicit exceptions, ignored inputs, and containment.
 """
 

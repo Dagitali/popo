@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_source_boundaries` module.
 
+Unit tests for :mod:`popo.config.source_boundaries`.
+
+Notes
+-----
 Reject malformed Python/Swift architecture configuration before inspection.
 """
 

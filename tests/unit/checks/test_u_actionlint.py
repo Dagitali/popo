@@ -1,18 +1,19 @@
-# tests/unit/checks/test_u_actionlint.py
-# popo
-#
+"""
+:mod:`tests.unit.checks.test_u_actionlint` module.
+
+Unit tests for :mod:`popo.checks.actionlint`.
+
+Notes
+-----
+Test offline selection and parsed-value actionlint source normalization.
+"""
+
 # Responsibilities
 # - Verify parsed-value normalization preserves scripts and YAML anchors.
 # - Reject invalid invocations without tool execution or consumer-file changes.
 #
 # Maintainer Notes
 # - Keep adaptation independent of tool installation and hosted execution.
-
-"""
-:mod:`tests.unit.checks.test_u_actionlint` module.
-
-Test offline selection and parsed-value actionlint source normalization.
-"""
 
 from pathlib import Path
 from unittest.mock import patch

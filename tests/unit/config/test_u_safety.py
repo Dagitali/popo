@@ -1,10 +1,14 @@
-# test_u_safety.py
-# Validate opt-in safety configuration without credentials or network access.
 """
 :mod:`tests.unit.config.test_u_safety` module.
 
+Unit tests for :mod:`popo.config.safety`.
+
+Notes
+-----
 Exercise safety configuration boundaries and explicit opt-in behavior.
 """
+
+# Validate opt-in safety configuration without credentials or network access.
 
 import json
 from datetime import date

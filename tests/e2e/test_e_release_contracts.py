@@ -1,6 +1,11 @@
 """
 :mod:`tests.e2e.test_e_release_contracts` module.
 
+End-to-end tests for installed release evidence, artifact checks, and
+fingerprinting.
+
+Notes
+-----
 Exercise release contracts and fingerprinting in isolated wheel/sdist installs.
 """
 

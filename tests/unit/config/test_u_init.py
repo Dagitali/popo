@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_init` module.
 
+Unit tests for :mod:`popo.config`.
+
+Notes
+-----
 Verify intentional configuration facade exports retain their owning objects.
 """
 

@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_apple_metadata_policy` module.
 
+Unit tests for :mod:`popo.config.apple_metadata`.
+
+Notes
+-----
 Reject unsafe selectors, contradictory keys and unsupported metadata values.
 """
 

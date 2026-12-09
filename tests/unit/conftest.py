@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.conftest` module.
 
+Shared pytest fixtures and configuration for unit tests.
+
+Notes
+-----
 Share isolated consumer policies, markup cases, and Make runners.
 """
 

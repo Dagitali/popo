@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_yaml` module.
 
+Unit tests for :mod:`popo.checks._yaml`.
+
+Notes
+-----
 Verify safe YAML parsing, traversal order, cycles and deep structures.
 """
 

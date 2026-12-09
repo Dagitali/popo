@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.discovery` module.
 
+Shared test support for discovery scenarios.
+
+Notes
+-----
 Inject scoped filesystem failures without replacing unaffected discovery.
 """
 

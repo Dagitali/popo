@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_test_results` module.
 
+Unit tests for :mod:`popo.checks.test_results`.
+
+Notes
+-----
 Exercise strict report schema and configurable summary acceptance.
 """
 

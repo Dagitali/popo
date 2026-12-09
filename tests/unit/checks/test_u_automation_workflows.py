@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_automation_workflows` module.
 
+Unit tests for :mod:`popo.checks.automation`.
+
+Notes
+-----
 Exercise reusable workflow references and input contracts.
 """
 

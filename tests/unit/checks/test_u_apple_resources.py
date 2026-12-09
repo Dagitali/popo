@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_apple_resources` module.
 
+Unit tests for :mod:`popo.checks.apple_resources`.
+
+Notes
+-----
 Verify configured PNG catalogs and editable SVG source assets.
 """
 

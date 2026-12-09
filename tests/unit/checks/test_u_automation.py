@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_automation` module.
 
+Unit tests for :mod:`popo.checks.automation`.
+
+Notes
+-----
 Exercise portable, read-only automation discovery.
 """
 

@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_python_policy` module.
 
+Unit tests for :mod:`popo.checks.python_policy`.
+
+Notes
+-----
 Test Python-version consistency and explicit runtime declarations.
 """
 

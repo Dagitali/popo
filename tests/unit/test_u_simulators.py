@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.test_u_simulators` module.
 
+Unit tests for :mod:`popo.simulators`.
+
+Notes
+-----
 Validate pure inventory selection, numeric ordering, and strict consumer rules.
 """
 

@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_release_evidence` module.
 
+Unit tests for :mod:`popo.checks.release_evidence`.
+
+Notes
+-----
 Test release record identities, source bindings, gates, and schema history.
 """
 

@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_changelog` module.
 
+Unit tests for :mod:`popo.checks.changelog`.
+
+Notes
+-----
 Test release headings, calendar dates, and missing changelog errors.
 """
 

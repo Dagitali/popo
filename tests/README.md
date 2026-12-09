@@ -582,6 +582,20 @@ isolate ambient Git settings for fingerprint calls made by the source under test
 
 ## Suite Design
 
+Start each Python module docstring with its actual dotted `:mod:` identity and `module.`
+(or `package.` for an initializer), followed by a blank line and a scope sentence.  Suite
+summaries begin with `Unit tests for`, `Integration tests for`, `End-to-end tests for`, or
+`Meta tests for`.  Unit suites name their mirrored source module where applicable; schema
+and repository automation suites name their contract instead.  Fixture modules describe their
+shared pytest or test-support role.  Put additional purpose, isolation boundaries, and maintainer
+guidance under one optional NumPy-style `Notes` section, preserving the documentation details.
+Keep docstring lines within 79 characters, including indentation.
+
+Use the module docstring as the single home for descriptive file documentation.  Integrate unique
+responsibilities and maintainer guidance into its `Notes` section rather than repeating them in a
+file header comment.  Preserve required license notices, shebangs, encoding declarations, and
+tooling directives as comments where applicable.
+
 Group related scenarios into plain pytest `Test*` classes with instance methods; use fixtures rather
 than constructors or shared mutable class state.  Alphabetize classes, methods and fixtures within
 logical groups, preserving fixture/hook sections and definition-time dependencies.  Put each

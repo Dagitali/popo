@@ -1,17 +1,18 @@
-# tests/unit/checks/test_u_actionlint_collection.py
-# popo
-#
+"""
+:mod:`tests.unit.checks.test_u_actionlint_collection` module.
+
+Unit tests for :mod:`popo.checks.actionlint`.
+
+Notes
+-----
+Unit coverage for the temporary actionlint source view.
+"""
+
 # Responsibilities
 # - Verify parsed-value normalization preserves scripts and YAML anchors.
 #
 # Maintainer Notes
 # - Keep adaptation independent of tool installation and hosted execution.
-
-"""
-:mod:`tests.unit.checks.test_u_actionlint_collection` module.
-
-Unit coverage for the temporary actionlint source view.
-"""
 
 # pylint: disable=protected-access
 

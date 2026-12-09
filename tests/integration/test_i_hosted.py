@@ -1,6 +1,10 @@
 """
 :mod:`tests.integration.test_i_hosted` module.
 
+Integration tests for hosted-audit CLI dispatch and reporting.
+
+Notes
+-----
 Verify hosted CLI dispatch and reporting using in-memory evidence.
 """
 

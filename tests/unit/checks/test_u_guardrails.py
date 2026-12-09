@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_guardrails` module.
 
+Unit tests for :mod:`popo.checks.guardrails`.
+
+Notes
+-----
 Inspect local and CI guardrail contracts as inert repository data.
 """
 

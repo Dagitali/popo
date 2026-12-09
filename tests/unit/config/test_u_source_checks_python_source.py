@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_source_checks_python_source` module.
 
+Unit tests for :mod:`popo.config.source_checks`.
+
+Notes
+-----
 Reject invalid Python source settings independently of source inspection.
 """
 

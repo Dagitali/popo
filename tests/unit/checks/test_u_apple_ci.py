@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_apple_ci` module.
 
+Unit tests for :mod:`popo.checks.apple_ci`.
+
+Notes
+-----
 Cover strict declarations, matrix constraints, and confined input handling.
 """
 

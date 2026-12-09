@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_xcode` module.
 
+Unit tests for :mod:`popo.checks._xcode`.
+
+Notes
+-----
 Verify native configuration lookup order, identity, and ambiguity handling.
 """
 

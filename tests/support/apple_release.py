@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.apple_release` module.
 
+Shared test support for apple release scenarios.
+
+Notes
+-----
 Share explicit Apple release inputs without invoking Xcode or using Git state.
 """
 

@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_source_documentation_evaluation` module.
 
+Unit tests for :mod:`popo.checks._source_documentation`.
+
+Notes
+-----
 Verify shared documentation evaluation, reader contracts, and ordering.
 """
 

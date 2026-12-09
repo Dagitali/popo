@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_upstream` module.
 
+Unit tests for :mod:`popo.config.upstream`.
+
+Notes
+-----
 Verify explicit upstream policy loading independently of copied-file inputs.
 """
 

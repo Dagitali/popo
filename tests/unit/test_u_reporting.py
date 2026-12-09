@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.test_u_reporting` module.
 
+Unit tests for :mod:`popo.reporting`.
+
+Notes
+-----
 Protect single-pass text reporting, JSON contracts and aggregate exit status.
 """
 

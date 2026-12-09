@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_python_boundaries` module.
 
+Unit tests for :mod:`popo.checks.python_boundaries`.
+
+Notes
+-----
 Exercise offline Python imports, aliases and consumer-selected layers.
 """
 

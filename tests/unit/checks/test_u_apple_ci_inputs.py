@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_apple_ci_inputs` module.
 
+Unit tests for :mod:`popo.checks.apple_ci`.
+
+Notes
+-----
 Cover confined Apple CI inputs and precise declaration rejection.
 """
 

@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_project_discovery` module.
 
+Unit tests for :mod:`popo.config.project`.
+
+Notes
+-----
 Test dependency layout priority and derived Python-policy defaults.
 """
 

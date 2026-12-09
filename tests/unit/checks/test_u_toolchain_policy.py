@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_toolchain_policy` module.
 
+Unit tests for :mod:`popo.checks._toolchain_policy`.
+
+Notes
+-----
 Verify scoped workflow observations without cross-job value borrowing.
 """
 

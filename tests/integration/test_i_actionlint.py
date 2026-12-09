@@ -1,17 +1,18 @@
-# tests/integration/test_i_actionlint.py
-# popo
-#
+"""
+:mod:`tests.integration.test_i_actionlint` module.
+
+Integration tests for public actionlint compatibility commands.
+
+Notes
+-----
+Public CLI integration for actionlint's disposable compatibility view.
+"""
+
 # Responsibilities
 # - Exercise actionlint compatibility dispatch and unchanged tool failures.
 #
 # Maintainer Notes
 # - Use a deterministic fake linter; no installations or network requests.
-
-"""
-:mod:`tests.integration.test_i_actionlint` module.
-
-Public CLI integration for actionlint's disposable compatibility view.
-"""
 
 import shlex
 import subprocess
