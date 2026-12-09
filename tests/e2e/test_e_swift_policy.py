@@ -1,6 +1,10 @@
 """
 :mod:`tests.e2e.test_e_swift_policy` module.
 
+End-to-end tests for installed Swift toolchain-policy commands.
+
+Notes
+-----
 Validate installed Swift policy commands without installing Swift.
 """
 
@@ -22,7 +26,7 @@ class TestInstalledSwiftPolicy:
     Check wheel/sdist console/module behavior and preserve consumer bytes.
     """
 
-    @pytest.mark.parametrize('module', [False, True], ids=['console', 'module'])
+    @pytest.mark.parametrize('module', (False, True), ids=('console', 'module'))
     def test_consumer_policy(
         self,
         installation: Installation,

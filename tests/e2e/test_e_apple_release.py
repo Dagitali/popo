@@ -1,12 +1,15 @@
 """
 :mod:`tests.e2e.test_e_apple_release` module.
 
+End-to-end tests for installed release-identity reporting.
+
+Notes
+-----
 Verify release-identity reporting in isolated wheel and sdist installations.
 """
 
 import json
 from pathlib import Path
-from typing import Self
 
 import pytest
 
@@ -23,7 +26,7 @@ class TestInstalledAppleRelease:
     @pytest.mark.parametrize('module', (False, True), ids=('console', 'module'))
     @pytest.mark.parametrize('format_', ('text', 'json'))
     def test_installed_identity_and_tag_failure(
-        self: Self,
+        self,
         installation: Installation,
         tmp_path: Path,
         module: bool,

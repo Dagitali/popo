@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.artifacts` module.
 
+Shared test support for artifacts scenarios.
+
+Notes
+-----
 Build distributions once per session, or select caller-supplied artifacts.
 """
 
@@ -94,8 +98,8 @@ def artifact_directory_fixture(
 @pytest.fixture(
     name='artifact',
     scope='module',
-    params=['*.whl', '*.tar.gz'],
-    ids=['wheel', 'sdist'],
+    params=('*.whl', '*.tar.gz'),
+    ids=('wheel', 'sdist'),
 )
 def artifact_fixture(
     request: pytest.FixtureRequest,

@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.simulators` module.
 
+Shared test support for simulators scenarios.
+
+Notes
+-----
 Provide fictional devices and explicit offline simulator-selection policy.
 """
 
@@ -55,7 +59,20 @@ runtime-order = "latest"
 def qualified_simulator_inventory_fixture(
     simulator_inventory: dict[str, Any],
 ) -> dict[str, Any]:
-    """Include a hardware-specific runtime alongside ordinary releases."""
+    """
+    Include a hardware-specific runtime alongside ordinary releases.
+
+    Parameters
+    ----------
+    simulator_inventory : dict[str, Any]
+        Fresh base inventory, modified in place to qualify the 26.10 runtime
+        and include an explicitly unavailable device on a removed runtime.
+
+    Returns
+    -------
+    dict[str, Any]
+        The same inventory object with matching device and runtime identities.
+    """
     base = 'com.apple.CoreSimulator.SimRuntime.iOS-26-10'
     identifier = base + '-iPhone19-4'
     simulator_inventory['devices'][identifier] = simulator_inventory['devices'].pop(
@@ -78,7 +95,24 @@ def qualified_simulator_inventory_fixture(
 def simulator_consumer_fixture(
     tmp_path: Path,
 ) -> Path:
-    """Create an independent consumer with explicit name and version rules."""
+    """
+    Create an independent consumer with explicit name and version rules.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Per-test consumer root receiving the embedded policy fixture.
+
+    Returns
+    -------
+    pathlib.Path
+        The supplied root with pyproject.toml containing CONFIG.
+
+    Raises
+    ------
+    OSError, UnicodeError
+        Writing the consumer policy fails.
+    """
     (tmp_path / 'pyproject.toml').write_text(CONFIG)
     return tmp_path
 
@@ -87,6 +121,13 @@ def simulator_consumer_fixture(
 def simulator_inventory_fixture() -> dict[str, Any]:
     """
     Return numeric-version traps, distinct profiles, and private extra fields.
+
+    Returns
+    -------
+    dict[str, Any]
+        Fresh nested device/runtime data with deterministic UUIDs, availability
+        claims, supported type identifiers, and private payload paths. Numeric
+        minor/patch versions deliberately differ from lexical ordering.
     """
     values = [
         ('26-2', 'Phone Alpha', 1, True),

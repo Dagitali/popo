@@ -1,18 +1,21 @@
 """
 :mod:`tests.unit.checks.test_u_swift_source` module.
 
+Unit tests for :mod:`popo.checks.swift_source`.
+
+Notes
+-----
 Exercise Swift source policy and language-specific findings.
 """
 
 from pathlib import Path
-from typing import Self
 
 import pytest
 
-from popo.checks import _swift_declarations, swift_source
+from popo.checks import swift_source
 from popo.checks._swift_declarations import lexical_view
 from popo.config.source_checks import load_source_check
-from tests.support.files import FileWriter
+from tests.support.files import FileWriter, snapshot_files
 
 # SECTION: TESTS
 
@@ -23,35 +26,44 @@ class TestSwiftDocumentation:
     @pytest.mark.parametrize(
         'source,expected',
         (
-            ('struct Rule {}', 'missing file overview'),
+            (
+                'struct Rule {}',
+                (
+                    'Rule.swift: missing file overview',
+                    'Rule.swift:1: missing declaration documentation',
+                ),
+            ),
             (
                 '/// File overview.\nimport Foundation\nstruct Rule {}',
-                'missing declaration documentation',
+                ('Rule.swift:3: missing declaration documentation',),
             ),
             (
                 '/// File overview.\nimport Foundation\n/// Rule.\nstruct Rule {}',
-                'missing blank line',
+                ('Rule.swift:3: missing blank line before documentation',),
             ),
             (
                 '/// File overview.\nimport Foundation\n\n/// Rule.\n'
                 '@MainActor\nstruct Rule {}',
-                '',
+                (),
             ),
             (
                 '/// File overview.\nlet text = #"""\nstruct Fake {}\n"""#\n'
                 '/* outer /* nested */ struct Fake {} */',
-                '',
+                (),
             ),
         ),
     )
     def test_documentation_rules(
-        self: Self,
+        self,
         tmp_path: Path,
         source: str,
-        expected: str,
+        expected: tuple[str, ...],
     ) -> None:
         """
-        Verify documentation rules.
+        Compare complete ordered overview, declaration and spacing findings.
+
+        Comments and strings cannot add declarations. Preserve every fixture
+        byte for accepted sources and all independently expected diagnostics.
 
         Parameters
         ----------
@@ -59,27 +71,27 @@ class TestSwiftDocumentation:
             Per-test temporary directory supplied by pytest.
         source : str
             Decoded input text to inspect without executing it.
-        expected : str
-            Expected result for the selected parameterized scenario.
+        expected : tuple[str, ...]
+            Complete ordered diagnostics; an empty tuple denotes acceptance.
         """
         (tmp_path / 'popo.toml').write_text(
             '[swift-source]\ninclude = ["*.swift"]',
+            encoding='utf-8',
         )
-        (tmp_path / 'Rule.swift').write_text(source)
+        (tmp_path / 'Rule.swift').write_text(source, encoding='utf-8')
+        before = snapshot_files(tmp_path)
         findings = swift_source.validate(
             load_source_check(tmp_path, 'swift-source'),
         )
-        if expected:
-            assert any(expected in finding for finding in findings)
-        else:
-            assert findings == []
+        assert findings == list(expected)
+        assert snapshot_files(tmp_path) == before
 
     def test_guide_requires_exact_relative_source_entry(
-        self: Self,
+        self,
         tmp_path: Path,
     ) -> None:
         """
-        Verify guide requires exact relative source entry.
+        Require an exact relative source-guide entry and preserve input bytes.
 
         Parameters
         ----------
@@ -88,153 +100,24 @@ class TestSwiftDocumentation:
         """
         (tmp_path / 'popo.toml').write_text(
             '[swift-source]\ninclude = ["*.swift"]\nsource-guide = "Guide.md"',
+            encoding='utf-8',
         )
         (tmp_path / 'Rule.swift').write_text(
             '/// File and rule overview.\nstruct Rule {}',
+            encoding='utf-8',
         )
         guide = tmp_path / 'Guide.md'
-        guide.write_text('`Other/Rule.swift`')
+        guide.write_text('`Other/Rule.swift`', encoding='utf-8')
         config = load_source_check(tmp_path, 'swift-source')
-        assert 'missing source-guide entry' in '\n'.join(
-            swift_source.validate(config),
-        )
-        guide.write_text('`Rule.swift`')
-        assert swift_source.validate(config) == []
-
-
-class TestSwiftLexicalBoundaries:
-    """Keep callable bodies, escaped strings and unsupported input bounded."""
-
-    @pytest.mark.parametrize(
-        'source',
-        [
-            'let s = "escaped \\" quote" // ordinary comment',
-            'let s = #"escaped \\#" quote"#',
-            'let s = "unterminated',
-            'let x = 1 /// trailing documentation is not an overview',
-        ],
-    )
-    def test_masked_strings_and_trailing_comments(
-        self,
-        source: str,
-    ) -> None:
-        """
-        Verify masked strings and trailing comments.
-
-        Parameters
-        ----------
-        source : str
-            Decoded input text to inspect without executing it.
-        """
-        _, documentation = lexical_view(source)
-        assert documentation == set()
-
-    def test_members_exclude_callable_and_closure_bodies(
-        self: Self,
-        write_file: FileWriter,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Verify members exclude callable and closure bodies.
-
-        Parameters
-        ----------
-        write_file : FileWriter
-            Fixture writing UTF-8 files beneath the temporary consumer root.
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        """
-        write_file(
-            'popo.toml',
-            '[swift-source]\ninclude=["*.swift"]\nmember-docs=true\nraises-docs=true',
-        )
-        write_file(
-            'sample.swift',
-            (
-                '/// Overview.\nstruct C {\n'
-                '\n /// Method.\n func f() -> () throws -> Void {\n'
-                '  let local = 1\n  return { throw Error() }\n }\n'
-                '\n /// Property.\n var value = {\n'
-                '  let local = 1\n  return local\n }()\n}'
-            ),
-        )
-        assert swift_source.validate(load_source_check(tmp_path, 'swift-source')) == []
-
-    @pytest.mark.parametrize(
-        'source',
-        [
-            '/// Overview.\nfunc f(\n _ _: Int,\n) {}',
-            '/// Overview.\nfunc f() ->\n Void\n{}',
-            '/// Overview.\nfunc f()\nfunc g() {}',
-            '/// Overview.\nfunc f(\n values: Dictionary<String, (Int) -> Int>,\n) {}',
-        ],
-    )
-    def test_parameter_layout_subset(
-        self: Self,
-        write_file: FileWriter,
-        tmp_path: Path,
-        source: str,
-    ) -> None:
-        """
-        Verify parameter layout subset.
-
-        Parameters
-        ----------
-        write_file : FileWriter
-            Fixture writing UTF-8 files beneath the temporary consumer root.
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        source : str
-            Decoded input text to inspect without executing it.
-        """
-        write_file(
-            'popo.toml',
-            '[swift-source]\ninclude=["*.swift"]\nparameter-lines=true',
-        )
-        write_file('sample.swift', source)
-        assert swift_source.validate(load_source_check(tmp_path, 'swift-source')) == []
-
-    @pytest.mark.parametrize(
-        'text,fragments',
-        [
-            (
-                'value: (Int, Int), other: Int',
-                ('value: (Int, Int)', ' other: Int'),
-            ),
-            (
-                'value: Dictionary<String, Int> = [:], other: Int',
-                ('value: Dictionary<String, Int> = [:]', ' other: Int'),
-            ),
-            (
-                'value: Int = choose(1, 2), other: Int',
-                ('value: Int = choose(1, 2)', ' other: Int'),
-            ),
-            (
-                '\n value: Int,\n other: Int,\n',
-                ('\n value: Int', '\n other: Int'),
-            ),
-        ],
-    )
-    def test_parameter_syntax_retains_offsets_and_delimiters(
-        self: Self,
-        text: str,
-        fragments: tuple[str, ...],
-    ) -> None:
-        """
-        Retain untrimmed spans while splitting only outer parameter commas.
-
-        Parameters
-        ----------
-        text : str
-            Text or subprocess text-mode flag supplied to the operation.
-        fragments : tuple[str, ...]
-            Expected diagnostic fragments in observation order.
-        """
-        parameters = _swift_declarations._parameters(text)
-        assert tuple(parameter.text for parameter in parameters) == fragments
-        assert tuple(parameter.offset for parameter in parameters) == tuple(
-            text.index(fragment) for fragment in fragments
-        )
+        for replacement, expected in (
+            (None, ('Rule.swift: missing source-guide entry',)),
+            ('`Rule.swift`', ()),
+        ):
+            if replacement is not None:
+                guide.write_text(replacement, encoding='utf-8')
+            before = snapshot_files(tmp_path)
+            assert swift_source.validate(config) == list(expected)
+            assert snapshot_files(tmp_path) == before
 
 
 class TestSwiftSource:
@@ -242,13 +125,13 @@ class TestSwiftSource:
 
     @pytest.mark.parametrize(
         'parameter_docs',
-        [
+        (
             '/// - Parameter values: Inputs.\n/// - Parameter transform: Callback.',
             '/// - Parameters:\n///   - values: Inputs.\n///   - transform: Callback.',
-        ],
+        ),
     )
     def test_complete_multiline_contract(
-        self: Self,
+        self,
         write_file: FileWriter,
         tmp_path: Path,
         parameter_docs: str,
@@ -282,41 +165,89 @@ class TestSwiftSource:
         assert swift_source.validate(load_source_check(tmp_path, 'swift-source')) == []
 
     @pytest.mark.parametrize(
-        ('source', 'option', 'expected'),
-        [
-            ('func f(value: Int) {}', 'member-docs', 'missing declaration'),
-            ('let value = 1', 'member-docs', 'missing declaration'),
-            ('func f(value: Int) {}', 'parameter-docs', 'parameter documentation'),
-            ('func f() -> Int { 1 }', 'return-docs', 'return documentation'),
-            ('func f() throws {}', 'raises-docs', 'raises documentation'),
-            ('func f() rethrows {}', 'raises-docs', 'raises documentation'),
-            ('func f(x: Int, y: Int) {}', 'parameter-lines', 'separate lines'),
-            (
-                'func +(x: Int, y: Int) -> Int { 1 }',
-                'return-docs',
-                'unsupported callable',
+        'source,options,message',
+        (
+            *(
+                (source, f'file-overviews=false\n{option}=true', message)
+                for option, message, sources in (
+                    (
+                        'member-docs',
+                        'missing declaration documentation',
+                        ('func f(value: Int) {}', 'let value = 1'),
+                    ),
+                    (
+                        'parameter-docs',
+                        'parameter documentation incomplete',
+                        ('func f(value: Int) {}',),
+                    ),
+                    (
+                        'return-docs',
+                        'return documentation missing',
+                        ('func f() -> Int { 1 }',),
+                    ),
+                    (
+                        'raises-docs',
+                        'raises documentation missing',
+                        ('func f() throws {}', 'func f() rethrows {}'),
+                    ),
+                    (
+                        'parameter-lines',
+                        'parameters require separate lines',
+                        ('func f(x: Int, y: Int) {}',),
+                    ),
+                    (
+                        'return-docs',
+                        'unsupported callable signature',
+                        ('func +(x: Int, y: Int) -> Int { 1 }',),
+                    ),
+                    (
+                        'parameter-docs',
+                        'unsupported callable signature',
+                        (
+                            'func broken(x: Int',
+                            'func broken {}',
+                            'func broken(value) {}',
+                            'func broken(: Int) {}',
+                            'func f(@Custom(label: 1) value: Int) {}',
+                        ),
+                    ),
+                )
+                for source in sources
             ),
-            ('func broken(x: Int', 'parameter-docs', 'unsupported callable'),
-            ('func broken {}', 'parameter-docs', 'unsupported callable'),
-            ('func broken(value) {}', 'parameter-docs', 'unsupported callable'),
-            ('func broken(: Int) {}', 'parameter-docs', 'unsupported callable'),
-            (
-                'func f(@Custom(label: 1) value: Int) {}',
-                'parameter-docs',
-                'unsupported callable',
+            *(
+                (
+                    f'/// Overview.\nfunc f() -> {result} {{}}',
+                    'return-docs=true',
+                    None,
+                )
+                for result in ('Void', '()', 'Swift.Void', 'Never', 'Swift.Never')
             ),
-        ],
+            (
+                'func f() async -> Void {}',
+                'file-overviews=false\nreturn-docs=true',
+                None,
+            ),
+            (
+                'func f() async -> Int { 1 }',
+                'file-overviews=false\nreturn-docs=true',
+                'return documentation missing',
+            ),
+        ),
     )
-    def test_missing_contracts(
-        self: Self,
+    def test_callable_contracts(
+        self,
         write_file: FileWriter,
         tmp_path: Path,
         source: str,
-        option: str,
-        expected: str,
+        options: str,
+        message: str | None,
     ) -> None:
         """
-        Verify missing contracts.
+        Verify missing contracts and accepted Void/Never return exemptions.
+
+        Compare complete located diagnostics for missing callable/member docs,
+        parameter layout and unsupported signatures. Void results need no
+        return documentation; asynchronous callables retain result semantics.
 
         Parameters
         ----------
@@ -325,23 +256,23 @@ class TestSwiftSource:
         tmp_path : Path
             Per-test temporary directory supplied by pytest.
         source : str
-            Decoded input text to inspect without executing it.
-        option : str
-            Configuration option selected for the scenario.
-        expected : str
-            Expected result for the selected parameterized scenario.
+            Decoded source, including the selected result syntax, inspected
+            without executing it.
+        options : str
+            Configuration options selected for the scenario.
+        message : str or None
+            Complete line-one rule description, or None for accepted source.
         """
-        write_file(
-            'popo.toml',
-            f'[swift-source]\ninclude=["*.swift"]\nfile-overviews=false\n{option}=true',
-        )
+        write_file('popo.toml', '[swift-source]\ninclude=["*.swift"]\n' + options)
         write_file('sample.swift', source)
-        findings = swift_source.validate(load_source_check(tmp_path, 'swift-source'))
-        assert len(findings) == 1
-        assert expected in findings[0]
+        before = snapshot_files(tmp_path)
+        assert swift_source.validate(load_source_check(tmp_path, 'swift-source')) == (
+            [] if message is None else [f'sample.swift:1: {message}']
+        )
+        assert snapshot_files(tmp_path) == before
 
     def test_strings_cannot_supply_overviews_or_declarations(
-        self: Self,
+        self,
         write_file: FileWriter,
         tmp_path: Path,
     ) -> None:
@@ -372,32 +303,6 @@ class TestSwiftSource:
         assert swift_source.validate(load_source_check(tmp_path, 'swift-source')) == [
             'sample.swift: missing file overview',
         ]
-
-    @pytest.mark.parametrize(
-        'result',
-        ['Void', '()', 'Swift.Void', 'Never', 'Swift.Never'],
-    )
-    def test_void_results_need_no_return_documentation(
-        self: Self,
-        write_file: FileWriter,
-        tmp_path: Path,
-        result: str,
-    ) -> None:
-        """
-        Verify void results need no return documentation.
-
-        Parameters
-        ----------
-        write_file : FileWriter
-            Fixture writing UTF-8 files beneath the temporary consumer root.
-        tmp_path : Path
-            Per-test temporary directory supplied by pytest.
-        result : str
-            Result syntax or evidence value supplied to the scenario.
-        """
-        write_file('popo.toml', '[swift-source]\ninclude=["*.swift"]\nreturn-docs=true')
-        write_file('sample.swift', f'/// Overview.\nfunc f() -> {result} {{}}')
-        assert swift_source.validate(load_source_check(tmp_path, 'swift-source')) == []
 
 
 # !SECTION

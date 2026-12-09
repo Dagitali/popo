@@ -1,10 +1,12 @@
 """
 :mod:`tests.unit.checks.test_u_openstep` module.
 
+Unit tests for :mod:`popo.checks._openstep`.
+
+Notes
+-----
 Verify the supported OpenStep grammar independently of Apple metadata policy.
 """
-
-from typing import Self
 
 import pytest
 
@@ -41,7 +43,7 @@ class TestOpenStepSyntax:
         ),
     )
     def test_malformed_openstep_fails(
-        self: Self,
+        self,
         source: str,
     ) -> None:
         """
@@ -56,7 +58,7 @@ class TestOpenStepSyntax:
             parse_project(source)
 
     @pytest.mark.parametrize(
-        ('source', 'expected'),
+        'source,expected',
         (
             pytest.param('{ a = (one); }', {'a': ['one']}, id='single-array-item'),
             pytest.param(

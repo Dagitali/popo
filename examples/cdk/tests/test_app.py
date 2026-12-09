@@ -1,4 +1,8 @@
-"""Inspect the synthesized CDK template without credentials or deployment."""
+"""
+:mod:`test_app` module.
+
+Inspect the synthesized CDK template without credentials or deployment.
+"""
 
 from tempfile import TemporaryDirectory
 from unittest import TestCase

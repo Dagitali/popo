@@ -1,6 +1,10 @@
 """
 :mod:`tests.integration.test_i_apple_release` module.
 
+Integration tests for release-identity CLI reporting.
+
+Notes
+-----
 Exercise isolated release reports and value-redacted public command failures.
 """
 
@@ -8,7 +12,6 @@ import json
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
-from typing import Self
 from unittest.mock import Mock
 
 import pytest
@@ -75,7 +78,7 @@ class TestAppleReleaseCLI:
         ),
     )
     def test_failure_is_private_and_leaves_stdout_empty(
-        self: Self,
+        self,
         release_root: Path,
         capsys: pytest.CaptureFixture[str],
         case: str,
@@ -128,7 +131,7 @@ class TestAppleReleaseCLI:
     @pytest.mark.parametrize('format_', ('text', 'json'))
     @pytest.mark.parametrize('tag', (None, 'v1.2.0'))
     def test_report_exposes_only_selected_identity(
-        self: Self,
+        self,
         release_root: Path,
         capsys: pytest.CaptureFixture[str],
         monkeypatch: pytest.MonkeyPatch,
@@ -188,7 +191,7 @@ class TestAppleReleaseCLI:
         assert snapshot_files(release_root) == before
 
     def test_reporting_cannot_be_selected_as_a_native_check(
-        self: Self,
+        self,
         release_root: Path,
         capsys: pytest.CaptureFixture[str],
     ) -> None:
@@ -216,7 +219,7 @@ class TestAppleReleaseCLI:
         assert snapshot_files(release_root) == before
 
     def test_symlink_cannot_escape_consumer_root(
-        self: Self,
+        self,
         release_root: Path,
         tmp_path: Path,
         capsys: pytest.CaptureFixture[str],

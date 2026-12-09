@@ -1,6 +1,10 @@
 """
 :mod:`tests.integration.conftest` module.
 
+Shared pytest fixtures and configuration for CLI integration tests.
+
+Notes
+-----
 Share report-format and check-selection fixtures across CLI integration cases.
 """
 
@@ -14,11 +18,11 @@ import pytest
 
 @pytest.fixture(
     name='cli_format',
-    params=[
+    params=(
         pytest.param(None, id='default-text'),
         pytest.param('text', id='explicit-text'),
         pytest.param('json', id='json'),
-    ],
+    ),
 )
 def cli_format_fixture(
     request: pytest.FixtureRequest,
@@ -62,7 +66,7 @@ def format_arguments_fixture(
 
 @pytest.fixture(
     name='select_check',
-    params=['individual', 'explicit', 'profile'],
+    params=('individual', 'explicit', 'profile'),
 )
 def select_check_fixture(
     request: pytest.FixtureRequest,

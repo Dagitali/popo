@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.upstream` module.
 
+Shared test support for upstream scenarios.
+
+Notes
+-----
 Provide disposable copied-file manifests for checker, CLI, and installation
 tests.
 """

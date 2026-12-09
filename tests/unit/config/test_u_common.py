@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.config.test_u_common` module.
 
+Unit tests for :mod:`popo.config._common`.
+
+Notes
+-----
 Verify shared configuration parsing independently of domain-specific policy.
 """
 

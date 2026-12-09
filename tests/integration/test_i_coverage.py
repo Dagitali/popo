@@ -1,13 +1,16 @@
 """
 :mod:`tests.integration.test_i_coverage` module.
 
+Integration tests for coverage-summary CLI behavior.
+
+Notes
+-----
 Exercise public coverage reporting, read-only operation and redacted failures.
 """
 
 import json
 import subprocess
 from pathlib import Path
-from typing import Self
 from unittest.mock import Mock
 
 import pytest
@@ -27,7 +30,7 @@ class TestCoverageCLI:
         ('missing', 'json', 'utf8', 'schema', 'unavailable'),
     )
     def test_failure_keeps_stdout_empty_and_contents_private(
-        self: Self,
+        self,
         tmp_path: Path,
         capsys: pytest.CaptureFixture[str],
         case: str,
@@ -76,16 +79,16 @@ class TestCoverageCLI:
 
     @pytest.mark.parametrize(
         'arguments',
-        [
+        (
             [],
             ['input.json'],
             ['input.json', '--adapter', 'bad', '--include', '*'],
             ['input.json', '--adapter', 'llvm'],
             ['input.json', '--adapter', 'llvm', '--include', '*', '--format', 'bad'],
-        ],
+        ),
     )
     def test_invalid_usage_never_reads_inputs(
-        self: Self,
+        self,
         monkeypatch: pytest.MonkeyPatch,
         arguments: list[str],
     ) -> None:
@@ -98,9 +101,14 @@ class TestCoverageCLI:
             Restores the input-read guard after the scenario.
         arguments : list[str]
             Incomplete or invalid generation arguments.
+
+        Notes
+        -----
+        Guard the shared file-open boundary for text, binary and streamed
+        reads rather than only one convenience reader.
         """
         reader = Mock(side_effect=AssertionError('Unexpected report read'))
-        monkeypatch.setattr(Path, 'read_text', reader)
+        monkeypatch.setattr(Path, 'open', reader)
         with pytest.raises(SystemExit) as failure:
             main(['coverage-summary', *arguments])
         assert failure.value.code == 2
@@ -109,7 +117,7 @@ class TestCoverageCLI:
     @pytest.mark.parametrize('adapter', ('llvm', 'xccov'))
     @pytest.mark.parametrize('format_', (None, 'markdown', 'json'))
     def test_success_is_read_only_and_runs_no_native_tools(
-        self: Self,
+        self,
         tmp_path: Path,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],

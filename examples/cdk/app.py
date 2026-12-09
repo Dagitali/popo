@@ -1,4 +1,8 @@
-"""Synthesize a small environment-agnostic CDK app without AWS lookups."""
+"""
+:mod:`app` module.
+
+Synthesize a small environment-agnostic CDK app without AWS lookups.
+"""
 
 from aws_cdk import App, RemovalPolicy, Stack
 from aws_cdk import aws_s3 as s3

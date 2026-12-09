@@ -39,6 +39,17 @@ def verify_source(
         A sanitized finding on unavailable or mismatched evidence, otherwise
         None. This proves local object consistency, not remote authenticity.
         No network, hooks, filters, checkout, or arbitrary shell is executed.
+
+    Raises
+    ------
+    KeyError, TypeError
+        Direct inputs violate the documented schema-valid mapping contract.
+
+    Notes
+    -----
+    Git startup/command failures, decoding errors, malformed tree output,
+    and unavailable local objects become sanitized return findings. These
+    inspection errors do not propagate or expose raw Git diagnostics.
     """
     matches = [
         item.split('=', 1)[1]
@@ -58,6 +69,34 @@ def verify_source(
     try:
 
         def read(*arguments: str) -> bytes:
+            """
+            Read one bounded local Git object command as uninterpreted bytes.
+
+            Parameters
+            ----------
+            *arguments : str
+                Read-only Git arguments appended to the retained explicit
+                repository.
+
+            Returns
+            -------
+            bytes
+                Captured standard output without decoding or whitespace
+                removal.
+
+            Raises
+            ------
+            OSError, subprocess.SubprocessError
+                Git cannot launch, exits unsuccessfully, or exceeds fifteen
+                seconds.
+
+            Notes
+            -----
+            The enclosing verifier converts these failures into a sanitized
+            finding;
+            raw Git stderr is discarded and inherited GIT_ overrides are
+            excluded.
+            """
             return subprocess.check_output(
                 command + list(arguments),
                 env=environment,

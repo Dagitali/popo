@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.toolchains` module.
 
+Shared test support for toolchains scenarios.
+
+Notes
+-----
 Provide isolated Swift toolchain declarations without executing Swift.
 """
 

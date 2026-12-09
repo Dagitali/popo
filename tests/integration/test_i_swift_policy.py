@@ -1,6 +1,10 @@
 """
 :mod:`tests.integration.test_i_swift_policy` module.
 
+Integration tests for Swift toolchain-policy CLI behavior.
+
+Notes
+-----
 Exercise Swift toolchain policy through native CLI selection and reports.
 """
 
@@ -24,7 +28,7 @@ class TestSwiftPolicyCommands:
     """
 
     @pytest.mark.parametrize(
-        ('observed', 'message'),
+        'observed,message',
         (
             pytest.param('6.2.0', None, id='supported'),
             pytest.param(

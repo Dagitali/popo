@@ -70,11 +70,11 @@ To get started:
 
 ## Release Status
 
-[Popo v0.24.3](docs/releases/v0.24.3.md) restores the missing v0.24.2 release records and provides
-the dated hotfix entry required by delivery validation. The v0.24.2 heading-anchor fix uses visible
-link and image labels when validating Markdown jumps. These release notes are documented in released
-form; tagging, hosted validation, and publication remain separate evidence. The original v0.24.2 tag
-is preserved, including its historical missing-changelog CD failure.
+[Popo v0.24.5](docs/releases/v0.24.5.md) delivers compatible Markdown heading-anchor fixes, internal
+refactoring, test-suite improvements, and consistent Python documentation.  It adds no public
+checker or CLI capability and requires no configuration migration.  Release documentation is written
+in released form; tagging, hosted validation, and publication remain separate evidence.  The archive
+also restores the missing record for the existing v0.24.4 tag without changing it.
 
 Popo is a pre-1.0 package with alpha development status. Review the [changelog] and [release
 archive] for compatibility changes and release status. The release badge reports Git tags; it does
@@ -398,23 +398,28 @@ when no virtual environment is active; activation is not required for `make test
 An explicit `PYTHON` override takes precedence.
 
 The root Makefile configures required local `.make/common.mk`, `.make/python.mk`, and
-`.make/policy.mk` includes. [Dagitali/.make](https://github.com/Dagitali/.make) owns the canonical
+`.make/policy.mk` includes.  [Dagitali/.make](https://github.com/Dagitali/.make) owns the canonical
 sources; `.make/upstream.json` records selected module hashes and explicitly unreleased provenance
-until a verified tag exists. Refresh and verify copies using its offline `tools/vendor.py` utility.
+until a verified tag exists.  Refresh and verify copies using its offline `tools/vendor.py` utility.
 Common recipes select project-owned formatting, checks, and builds; the Python module owns safe
-environment setup and tool commands. The policy module dispatches shared documentation, action-pin,
+environment setup and tool commands.  The policy module dispatches shared documentation, action-pin,
 and opt-in hosted checks through `PROJECT_TOOLS_COMMAND`, which defaults to the selected Python
-interpreter and `PROJECT_TOOLS_MODULE`. `SELF_CHECK_COMMAND` defaults to the selected policy command plus `check-all`, and
-`PRE_COMMIT_CHECK_TARGETS` defaults to `self-check`; both reject empty selections.
-Popo retains `check` as its default, fail-fast source gates,
-and separate artifact layers. `make test-host` explicitly selects only unit/integration paths;
-packaging and installation tests remain opt-in. Make consumes local copies without network access.
-Source distributions include all three fragments so their contributor commands remain usable.
+interpreter and `PROJECT_TOOLS_MODULE`.  `SELF_CHECK_COMMAND` defaults to the selected policy
+command plus `check-all`, and `PRE_COMMIT_CHECK_TARGETS` defaults to `self-check`; both reject empty
+selections.  Popo retains `check` as its default, fail-fast source gates, and separate artifact
+layers.  `make test-host` explicitly selects unit, integration, and deterministic repository
+meta-tests; packaging and installation tests remain opt-in.  Make consumes local copies without
+network access.  Source distributions include all three fragments so their contributor commands
+remain usable.
 
-
-Unit tests group checker coverage under `tests/unit/checks/` and configuration coverage under
-`tests/unit/config/`. Independent parameterized scenarios and isolated subprocess fixtures keep
-failures reproducible; see the [test layout] for selection and shared-fixture conventions.
+Unit tests mirror every Python module in `src/popo/` under `tests/unit/`, including private helpers
+and package initializers.  Its `checks/`, `config/`, and `schemas/` folders correspond to the source
+directories.  Focused suites use the normalized source stem and add `_<aspect>`; isolated Make and
+workflow-guard behavior lives under `tests/unit/repository/`.  Repository structure, hook
+configuration, and workflow policy live under `tests/meta/repository/` and remain in the default
+gate.  Its layout check requires a corresponding unit suite for each source module.  Independent
+parameterized scenarios and isolated subprocess fixtures keep failures reproducible; see the
+[test layout] for selection and shared-fixture conventions.
 
 When optional hooks are installed, the pre-push stage runs `make check-pre-push` (the full local
 quality gate). It does not install dependencies, build distributions, or publish artifacts.
@@ -531,9 +536,16 @@ them.
 Release validation, opt-in GitHub publication, and disposable installation tests are documented in
 the [release policy].
 
-Markdown anchor validation uses visible link/image labels in linked headings.
-Reference definitions are resolved within each document; missing anchors still
-fail and duplicate headings retain their numbered suffixes.
+Python source checks interpret signature annotations and parameter layout separately from
+callable-body documentation requirements, using native AST nodes without executing consumer code.
+
+CLI argument construction is separate from command execution, with fresh parser state and
+construction-time root defaults for each invocation.
+
+Markdown anchor validation uses visible link/image labels in linked headings.  One CommonMark parser
+is reused per document, with reference definitions kept local; missing anchors still fail and
+duplicate headings retain their numbered suffixes.  Angle-wrapped link and image destinations,
+including titled links, do not become part of the visible heading anchor.
 
 [Python support]: #requirements
 [agent instructions]: AGENTS.md

@@ -1,6 +1,11 @@
 """
 :mod:`tests.e2e.conftest` module.
 
+Shared pytest fixtures and configuration for isolated installed-distribution
+tests.
+
+Notes
+-----
 Install each distribution for isolated consumer execution tests.
 """
 

@@ -1,9 +1,15 @@
 """
 :mod:`tests.e2e.test_e_distribution_installation` module.
 
+End-to-end tests for wheel and source-distribution installations and public CLI
+entry points.
+
+Notes
+-----
 Exercise installed commands outside the checkout in clean environments.
 """
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -15,6 +21,19 @@ from popo.config.guardrails import GuardrailsConfig
 from tests.support.files import snapshot_files
 from tests.support.installation import Installation
 from tests.support.inventory import repository
+
+# SECTION: CONSTANTS
+
+
+ENTRY_POINTS = (
+    pytest.param(False, id='console'),
+    pytest.param(True, id='module'),
+)
+DOCS_SUCCESS = 'local Markdown links are valid'
+
+
+# !SECTION
+
 
 # SECTION: FIXTURES
 
@@ -44,37 +63,13 @@ def artifact_version_fixture(
     return parse_sdist_filename(artifact.name)[1]
 
 
-@pytest.fixture(
-    name='use_module',
-    params=[False, True],
-    ids=['console', 'module'],
-)
-def use_module_fixture(
-    request: pytest.FixtureRequest,
-) -> bool:
-    """
-    Exercise both installed entry points with independent inputs.
-
-    Parameters
-    ----------
-    request : pytest.FixtureRequest
-        Pytest request carrying the selected fixture parameter.
-
-    Returns
-    -------
-    bool
-        Whether this independent scenario uses the installed module entry
-        point.
-    """
-    return bool(request.param)
-
-
 # !SECTION
 
 
 # SECTION: TESTS
 
 
+@pytest.mark.parametrize('use_module', ENTRY_POINTS)
 class TestInstalledCLI:
     """
     Exercise every artifact through independent public CLI scenarios.
@@ -84,12 +79,14 @@ class TestInstalledCLI:
     Each artifact has a module-scoped installation, while consumer inputs use
     per-test temporary directories. Exercise both console and module entry
     points, exit statuses, output channels, and read-only checker behavior.
+    Each entry-point parameter selects an independent input scenario; True
+    selects the installed module and False selects the console script.
     """
 
     @pytest.mark.parametrize(
-        ('reference', 'status'),
-        [('upstream/action@main', 1), ('upstream/action@' + 'a' * 40, 0)],
-        ids=['mutable', 'pinned'],
+        'reference,status',
+        (('upstream/action@main', 1), ('upstream/action@' + 'a' * 40, 0)),
+        ids=('mutable', 'pinned'),
     )
     def test_automation_contracts(
         self,
@@ -126,6 +123,7 @@ class TestInstalledCLI:
         workflow = tmp_path / 'ci.yml'
         source = f'jobs: {{test: {{steps: [{{uses: {reference}}}]}}}}'
         workflow.write_text(source, encoding='utf-8')
+        before = snapshot_files(tmp_path)
         result = installation.run(
             'check-automation-contracts',
             '--root',
@@ -133,29 +131,37 @@ class TestInstalledCLI:
             module=use_module,
         )
         assert result.returncode == status, result.stdout + result.stderr
-        assert not result.stderr
-        assert workflow.read_text(encoding='utf-8') == source
+        assert result.stdout == (
+            'PASS: automation contracts are valid\n'
+            if status == 0
+            else (
+                f'FAIL: {workflow}: remote action must use a full commit SHA: '
+                f'{reference}\n'
+            )
+        )
+        assert result.stderr == ''
+        assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        ('content', 'status', 'message'),
-        [
-            ('# Consumer\n', 0, 'PASS:'),
+        'content,status,message',
+        (
+            ('# Consumer\n', 0, None),
             (
                 '[Jump](#quick-start)\n\n## [Quick Start](https://example.invalid/guide)\n',
                 0,
-                'PASS:',
+                None,
             ),
-            ('[missing](missing.md)\n', 1, 'FAIL:'),
-            ('[Text][missing]\n', 1, 'undefined reference:'),
-            ('![Image](missing.png)\n', 1, 'local target does not exist:'),
-        ],
-        ids=[
+            ('[missing](missing.md)\n', 1, 'local target does not exist: missing.md'),
+            ('[Text][missing]\n', 1, 'undefined reference: missing'),
+            ('![Image](missing.png)\n', 1, 'local target does not exist: missing.png'),
+        ),
+        ids=(
             'valid-project',
             'linked-heading-anchor',
             'broken-link',
             'undefined-reference',
             'missing-image',
-        ],
+        ),
     )
     def test_checks_consumer(
         self,
@@ -164,7 +170,7 @@ class TestInstalledCLI:
         use_module: bool,
         content: str,
         status: int,
-        message: str,
+        message: str | None,
     ) -> None:
         """
         Verify checks consumer.
@@ -185,11 +191,12 @@ class TestInstalledCLI:
             scenario.
         status : int
             Expected process or CLI exit status.
-        message : str
-            Expected standard-output substring for the supplied exit status.
+        message : str or None
+            Complete failure body, or None for the passing summary.
         """
         readme = tmp_path / 'README.md'
         readme.write_text(content, encoding='utf-8')
+        before = snapshot_files(tmp_path)
         result = installation.run(
             'check-docs',
             '--root',
@@ -197,13 +204,17 @@ class TestInstalledCLI:
             module=use_module,
         )
         assert result.returncode == status, result.stderr
-        assert message in result.stdout
-        assert not result.stderr
-        assert readme.read_text(encoding='utf-8') == content
+        assert result.stdout == (
+            f'PASS: {DOCS_SUCCESS}\n'
+            if message is None
+            else f'FAIL: {readme}:1: {message}\n'
+        )
+        assert result.stderr == ''
+        assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
         'argument',
-        ['--help', '--version'],
+        ('--help', '--version'),
     )
     def test_information_commands(
         self,
@@ -233,12 +244,12 @@ class TestInstalledCLI:
             assert 'check-all' in result.stdout
         else:
             assert Version(result.stdout.split()[-1]) == artifact_version
-        assert not result.stderr
+        assert result.stderr == ''
 
-    @pytest.mark.parametrize('valid', [True, False], ids=['passing', 'failing'])
+    @pytest.mark.parametrize('valid', (True, False), ids=('passing', 'failing'))
     @pytest.mark.parametrize(
         'command',
-        ['check-required-files', 'check-file-headers'],
+        ('check-required-files', 'check-file-headers'),
     )
     def test_installed_file_policies(
         self,
@@ -288,11 +299,24 @@ reason = "Synthetic policy fixture"
         original = snapshot_files(tmp_path)
         result = installation.run(command, '--root', str(tmp_path), module=use_module)
         assert result.returncode == (0 if valid else 1), result.stdout + result.stderr
-        assert ('PASS:' if valid else 'FAIL:') in result.stdout
+        if valid:
+            summary = (
+                'required files are present'
+                if command == 'check-required-files'
+                else 'configured file headers are valid'
+            )
+            assert result.stdout == f'PASS: {summary}\n'
+        else:
+            message = (
+                'required file does not exist or is not a file'
+                if command == 'check-required-files'
+                else 'header does not match configured identity/prefix'
+            )
+            assert result.stdout == f'FAIL: required.txt: {message}\n'
         assert result.stderr == ''
         assert snapshot_files(tmp_path) == original
 
-    @pytest.mark.parametrize('format_', ['json', 'spdx'])
+    @pytest.mark.parametrize('format_', ('json', 'spdx'))
     def test_source_inventory(
         self,
         installation: Installation,
@@ -333,16 +357,49 @@ reason = "Synthetic policy fixture"
         )
         assert result.returncode == 0, result.stderr
         report = json.loads(result.stdout)
-        assert len(report['files']) == 2
-        assert (
-            report.get('revision') == commit
-            if format_ == 'json'
-            else report['spdxVersion'] == 'SPDX-2.3'
-        )
+        contents = {'a-b.txt': b'\x00\xff\nblob', 'a_b.txt': b'committed\n'}
+        if format_ == 'json':
+            assert report['revision'] == commit
+            assert report['scope'] == 'committed-blobs'
+            assert report['files'] == [
+                {
+                    'path': name,
+                    'mode': '100644',
+                    'sha256': hashlib.sha256(data).hexdigest(),
+                }
+                for name, data in contents.items()
+            ]
+        else:
+            assert report['spdxVersion'] == 'SPDX-2.3'
+            assert report['comment'] == (
+                f'Source/assets at commit {commit}. Not a binary dependency SBOM.'
+            )
+            assert [
+                (item['fileName'], item['checksums']) for item in report['files']
+            ] == [
+                (
+                    './' + name,
+                    [
+                        {
+                            'algorithm': 'SHA1',
+                            'checksumValue': hashlib.sha1(
+                                data,
+                                usedforsecurity=False,
+                            ).hexdigest(),
+                        },
+                        {
+                            'algorithm': 'SHA256',
+                            'checksumValue': hashlib.sha256(data).hexdigest(),
+                        },
+                    ],
+                )
+                for name, data in contents.items()
+            ]
         assert result.stderr == ''
         assert snapshot_files(tmp_path) == before
 
 
+@pytest.mark.parametrize('use_module', ENTRY_POINTS)
 class TestInstalledSelection:
     """
     Cover installed selection.
@@ -414,7 +471,7 @@ class TestInstalledSelection:
         )
         assert snapshot_files(root) == original
 
-    @pytest.mark.parametrize('valid', [True, False], ids=['passing', 'failing'])
+    @pytest.mark.parametrize('valid', (True, False), ids=('passing', 'failing'))
     def test_standalone_profile(
         self,
         installation: Installation,
@@ -455,7 +512,22 @@ class TestInstalledSelection:
         report = json.loads(result.stdout)
         assert report['schema_version'] == 1
         assert report['passed'] is valid
-        assert report['checks'][0]['check'] == 'check-docs'
+        assert report['command'] == 'check-all'
+        assert report['checks'] == [
+            {
+                'check': 'check-docs',
+                'passed': valid,
+                'diagnostics': []
+                if valid
+                else [
+                    {
+                        'severity': 'error',
+                        'message': (f'{readme}:1: local target does not exist: absent'),
+                    },
+                ],
+                'summary': DOCS_SUCCESS if valid else '',
+            },
+        ]
         assert snapshot_files(tmp_path) == original
 
 

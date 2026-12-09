@@ -1,10 +1,16 @@
 """
 :mod:`tests.unit.config.test_u_project` module.
 
-Test project configuration discovery and shared loader contracts.
+Unit tests for :mod:`popo.config.project`.
+
+Notes
+-----
+Test project loader defaults, overrides, exports, and domain validation.
 """
 
+import tomllib
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -13,19 +19,27 @@ from popo.config import (
     AutomationConfig,
     ConfigurationError,
     DependencyConfig,
-    DependencyMode,
     ProjectConfig,
     PythonPolicyConfig,
     load_automation_config,
     load_config,
 )
-from popo.config.dependencies import parse_dependencies
 from tests.support.files import FileWriter, snapshot_files
+from tests.support.policies import PolicyWriter
+
+# SECTION: TYPE ALIASES
+
+
+type ConfigLoader = Callable[[Path], ProjectConfig | AutomationConfig]
+
+
+# !SECTION
+
 
 # SECTION: TESTS
 
 
-class TestConfiguration:
+class TestProjectLoaderContracts:
     """
     Cover layout defaults, explicit overrides, and invalid project metadata.
 
@@ -36,188 +50,10 @@ class TestConfiguration:
     handling. No consumer policy files are created outside the test fixtures.
     """
 
-    @pytest.mark.parametrize(
-        'metadata,requirements,mode,uninspected',
-        [
-            (
-                'pyproject.toml',
-                'requirements/lowest.txt',
-                'minimum-constraints',
-                ('requirements.txt', 'infra/pyproject.toml', 'infra/requirements.txt'),
-            ),
-            (
-                'pyproject.toml',
-                'requirements.txt',
-                'exact',
-                ('infra/pyproject.toml', 'infra/requirements.txt'),
-            ),
-            (
-                'infra/pyproject.toml',
-                'infra/requirements.txt',
-                'exact',
-                ('requirements/lowest.txt', 'requirements.txt'),
-            ),
-        ],
-        ids=('minimum-first', 'root-exact-before-infra', 'missing-root-metadata'),
-    )
-    def test_dependency_discovery_skips_unneeded_probes(
-        self,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-        write_file: FileWriter,
-        metadata: str,
-        requirements: str,
-        mode: DependencyMode,
-        uninspected: tuple[str, ...],
-    ) -> None:
-        """
-        Stop after a complete layout and skip companions of missing metadata.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Isolated consumer root containing one complete dependency layout.
-        monkeypatch : pytest.MonkeyPatch
-            Restore the filesystem probe after the scenario.
-        write_file : FileWriter
-            Writer creating the selected metadata and requirements inputs.
-        metadata : str
-            Repository-relative metadata path of the selected layout.
-        requirements : str
-            Repository-relative requirements path of the selected layout.
-        mode : DependencyMode
-            Comparison mode established by that layout.
-        uninspected : tuple[str, ...]
-            Unneeded paths whose inspection would raise a private error.
-        """
-        write_file(metadata, 'intentionally not parsed during discovery')
-        write_file(requirements, 'intentionally not parsed during discovery')
-        before = snapshot_files(tmp_path)
-        original = Path.is_file
-        blocked = {tmp_path / name for name in uninspected}
-
-        def is_file(
-            path: Path,
-        ) -> bool:
-            """
-            Reject unneeded probes while retaining real file-existence checks.
-
-            Parameters
-            ----------
-            path : pathlib.Path
-                Candidate path inspected by dependency discovery.
-
-            Returns
-            -------
-            bool
-                Original filesystem observation for a permitted path.
-
-            Raises
-            ------
-            PermissionError
-                If discovery inspects a path excluded by the scenario.
-            """
-            if path in blocked:
-                raise PermissionError('PRIVATE UNNEEDED INPUT')
-            return original(path)
-
-        with monkeypatch.context() as patch:
-            patch.setattr(Path, 'is_file', is_file)
-            config = parse_dependencies(tmp_path, {})
-        assert config == DependencyConfig(
-            tmp_path / metadata,
-            tmp_path / requirements,
-            mode,
-        )
-        assert snapshot_files(tmp_path) == before
-
-    @pytest.mark.parametrize(
-        ('metadata', 'requirements', 'mode', 'shadowed'),
-        [
-            ('infra/pyproject.toml', 'infra/requirements.txt', 'exact', ()),
-            ('pyproject.toml', 'requirements.txt', 'exact', ()),
-            ('pyproject.toml', 'requirements/lowest.txt', 'minimum-constraints', ()),
-            (
-                'pyproject.toml',
-                'requirements.txt',
-                'exact',
-                ('infra/pyproject.toml', 'infra/requirements.txt'),
-            ),
-            (
-                'pyproject.toml',
-                'requirements/lowest.txt',
-                'minimum-constraints',
-                ('requirements.txt',),
-            ),
-            (
-                'pyproject.toml',
-                'requirements/lowest.txt',
-                'minimum-constraints',
-                ('infra/pyproject.toml', 'infra/requirements.txt'),
-            ),
-            (
-                'pyproject.toml',
-                'requirements/lowest.txt',
-                'minimum-constraints',
-                ('requirements.txt', 'infra/pyproject.toml', 'infra/requirements.txt'),
-            ),
-            (
-                'infra/pyproject.toml',
-                'infra/requirements.txt',
-                'exact',
-                ('pyproject.toml',),
-            ),
-        ],
-    )
-    def test_detects_layout(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-        metadata: str,
-        requirements: str,
-        mode: str,
-        shadowed: tuple[str, ...],
-    ) -> None:
-        """
-        Verify discovered dependency files, precedence and comparison mode.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Temporary directory for isolated test inputs.
-        write_file : FileWriter
-            UTF-8 writer creating parent directories in ``tmp_path``.
-        metadata : str
-            Expected repository-relative metadata file discovered for the
-            layout.
-        requirements : str
-            Expected repository-relative requirements file discovered for the
-            layout.
-        mode : str
-            Dependency comparison policy selected for the scenario.
-        shadowed : tuple[str, ...]
-            Lower-priority or incomplete candidate files that must not win.
-        """
-        write_file(metadata, '[project]\nrequires-python = ">=3.13"\ndependencies = []')
-        write_file(requirements, '')
-        for name in shadowed:
-            write_file(
-                name,
-                '[project]\nrequires-python=">=3.14"\ndependencies=[]'
-                if name.endswith('.toml')
-                else '',
-            )
-        before = snapshot_files(tmp_path)
-        config = load_config(tmp_path)
-        assert config.dependencies.metadata == tmp_path / metadata
-        assert config.dependencies.requirements == tmp_path / requirements
-        assert config.dependencies.mode == mode
-        assert config.python_policy.requires_python == '>=3.13'
-        assert snapshot_files(tmp_path) == before
-
     def test_empty_repository_defaults(
         self,
         tmp_path: Path,
+        expected_project_config: ProjectConfig,
     ) -> None:
         """
         Verify an empty repository receives resolved portable policy defaults.
@@ -226,16 +62,20 @@ class TestConfiguration:
         ----------
         tmp_path : pathlib.Path
             Temporary directory for isolated test inputs.
+        expected_project_config : ProjectConfig
+            Independent complete portable defaults.
         """
-        config = load_config(tmp_path)
-        assert config.root == tmp_path.resolve()
-        assert config.dependencies.requirements == tmp_path / 'requirements/lowest.txt'
-        assert config.python_policy.requires_python == '>=3.13'
+        before = snapshot_files(tmp_path)
+        assert load_config(tmp_path) == expected_project_config
+        assert snapshot_files(tmp_path) == before
 
+    @pytest.mark.parametrize('filename', ('popo.toml', 'pyproject.toml'))
     def test_explicit_overrides(
         self,
         tmp_path: Path,
         write_file: FileWriter,
+        filename: str,
+        expected_project_config: ProjectConfig,
     ) -> None:
         """
         Verify explicit overrides.
@@ -249,21 +89,42 @@ class TestConfiguration:
             Temporary directory for isolated test inputs.
         write_file : FileWriter
             UTF-8 writer creating parent directories in ``tmp_path``.
+        filename : str
+            Standalone or embedded consumer policy filename.
+        expected_project_config : ProjectConfig
+            Complete defaults with unchanged fields retained explicitly.
         """
-        write_file(
-            'pyproject.toml',
-            '[tool.popo.dependencies]\n'
+        metadata = '[project]\nrequires-python = ">=3.12"\ndependencies = []\n'
+        if filename == 'popo.toml':
+            write_file('pyproject.toml', metadata)
+        PolicyWriter(write_file, filename)(
+            (metadata if filename == 'pyproject.toml' else '')
+            + '[tool.popo.dependencies]\n'
             'metadata = "custom.toml"\nrequirements = "pins.txt"\nmode = "exact"\n'
             '[tool.popo.python-policy]\npython-version = "3.14"\n'
             'ruff-config = "ruff.toml"\nworkflow-directory = "automation"',
         )
-        config = load_config(tmp_path)
-        assert config.dependencies.metadata == tmp_path / 'custom.toml'
-        assert config.dependencies.requirements == tmp_path / 'pins.txt'
-        assert config.python_policy.ruff_target_version == 'py314'
-        assert config.python_policy.mypy_python_version == '3.14'
-        assert config.python_policy.ruff_config == tmp_path / 'ruff.toml'
-        assert config.python_policy.workflow_directory == tmp_path / 'automation'
+        write_file('requirements/lowest.txt', 'demo==1')
+        before = snapshot_files(tmp_path)
+        root = expected_project_config.root
+        assert load_config(tmp_path) == replace(
+            expected_project_config,
+            dependencies=DependencyConfig(
+                root / 'custom.toml',
+                root / 'pins.txt',
+                'exact',
+            ),
+            python_policy=replace(
+                expected_project_config.python_policy,
+                metadata=root / 'custom.toml',
+                python_version='3.14',
+                ruff_target_version='py314',
+                mypy_python_version='3.14',
+                ruff_config=root / 'ruff.toml',
+                workflow_directory=root / 'automation',
+            ),
+        )
+        assert snapshot_files(tmp_path) == before
 
     def test_exported_models(
         self,
@@ -277,40 +138,18 @@ class TestConfiguration:
         tmp_path : pathlib.Path
             Temporary directory for isolated test inputs.
         """
+        before = snapshot_files(tmp_path)
         config = load_config(tmp_path)
-        mode: DependencyMode = 'minimum-constraints'
         assert isinstance(config, ProjectConfig)
         assert isinstance(config.dependencies, DependencyConfig)
         assert isinstance(config.python_policy, PythonPolicyConfig)
-        assert config.dependencies.mode == mode
+        assert config.dependencies.mode == 'minimum-constraints'
         assert isinstance(load_automation_config(tmp_path), AutomationConfig)
-
-    @pytest.mark.parametrize('metadata', ['[', '[project]\nrequires-python = 313'])
-    def test_invalid_consumer_metadata_uses_policy_default(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-        metadata: str,
-    ) -> None:
-        """
-        Verify invalid selected metadata falls back to Python-policy defaults.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Temporary directory for isolated test inputs.
-        write_file : FileWriter
-            UTF-8 writer creating parent directories in ``tmp_path``.
-        metadata : str
-            Metadata text selected for the parsing or validation scenario.
-        """
-        write_file('infra/pyproject.toml', metadata)
-        write_file('infra/requirements.txt', '')
-        assert load_config(tmp_path).python_policy.requires_python == '>=3.13'
+        assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize(
-        ('loader', 'content', 'message'),
-        [
+        'loader,content,message',
+        (
             *(
                 pytest.param(loader, content, message, id=f'{domain}-{case}')
                 for domain, loader in (
@@ -318,7 +157,7 @@ class TestConfiguration:
                     ('automation', load_automation_config),
                 )
                 for case, content, message in (
-                    ('invalid-toml', '[', 'invalid TOML'),
+                    ('invalid-toml', '[', None),
                     ('invalid-tool', 'tool = 1', 'tool must be a TOML table'),
                     (
                         'invalid-popo',
@@ -338,7 +177,7 @@ class TestConfiguration:
                     (
                         'dependency-mode',
                         '[tool.popo.dependencies]\nmode = "unknown"',
-                        'dependency mode must be',
+                        'dependency mode must be minimum-constraints or exact',
                     ),
                     (
                         'empty-metadata',
@@ -348,20 +187,20 @@ class TestConfiguration:
                     (
                         'python-version',
                         '[tool.popo.python-policy]\npython-version = 313',
-                        'python-version must be',
+                        'python-version must be a non-empty string',
                     ),
                     ('project-table', 'project = []', 'project must be a TOML table'),
                 )
             ),
-        ],
+        ),
     )
     def test_loaders_reject_invalid_configuration(
         self,
         tmp_path: Path,
         write_file: FileWriter,
-        loader: Callable[[Path], ProjectConfig | AutomationConfig],
+        loader: ConfigLoader,
         content: str,
-        message: str,
+        message: str | None,
     ) -> None:
         """
         Reject shared root errors and project-specific policy errors.
@@ -380,19 +219,79 @@ class TestConfiguration:
             Project or automation loader under test.
         content : str
             Invalid project configuration supplied to the loader.
-        message : str
-            Regular expression matching the expected configuration error.
+        message : str or None
+            Complete owned configuration error, or None for malformed TOML
+            whose complete diagnostic comes from an independent native parser.
+
+        Notes
+        -----
+        Native TOML wording may vary with Python versions. Compare the exact
+        current parser detail and selected source path without permitting
+        truncated diagnostics or unrelated prefix/suffix text.
         """
-        write_file('pyproject.toml', content)
+        policy = write_file('pyproject.toml', content)
         before = snapshot_files(tmp_path)
-        with pytest.raises(ConfigurationError, match=message):
+        if message is None:
+            with pytest.raises(tomllib.TOMLDecodeError) as native:
+                tomllib.loads(content)
+            message = f'{policy}: invalid TOML: {native.value}'
+        with pytest.raises(ConfigurationError) as raised:
             loader(tmp_path)
+        assert str(raised.value) == message
         assert snapshot_files(tmp_path) == before
 
+    @pytest.mark.parametrize('filename', ('popo.toml', 'pyproject.toml'))
+    @pytest.mark.parametrize('loader', (load_config, load_automation_config))
+    @pytest.mark.parametrize(
+        'content,project_error,automation_error',
+        (
+            pytest.param(
+                (
+                    '[tool.popo.dependencies]\n'
+                    'mode = "invalid"\n'
+                    '[tool.popo.python-policy]\n'
+                    'python-version = 313\n'
+                    '[tool.popo.automation]\n'
+                ),
+                'dependency mode must be minimum-constraints or exact',
+                None,
+                id='dependency-error-first',
+            ),
+            pytest.param(
+                (
+                    '[tool.popo.python-policy]\n'
+                    'python-version = 313\n'
+                    '[tool.popo.automation]\n'
+                ),
+                'python-version must be a non-empty string',
+                None,
+                id='python-error-isolated',
+            ),
+            pytest.param(
+                (
+                    '[tool.popo.dependencies]\n'
+                    'unknown = true\n'
+                    '[tool.popo.python-policy]\n'
+                    'unknown = true\n'
+                    '[tool.popo.automation]\n'
+                    'unknown = true\n'
+                ),
+                None,
+                'unknown tool.popo.automation setting',
+                id='unknown-keys-by-domain',
+            ),
+        ),
+    )
     def test_loaders_validate_only_their_domains(
         self,
         tmp_path: Path,
         write_file: FileWriter,
+        filename: str,
+        loader: ConfigLoader,
+        expected_project_config: ProjectConfig,
+        content: str,
+        project_error: str | None,
+        automation_error: str | None,
     ) -> None:
         """
         Verify loader validation and unknown-key handling stay domain-specific.
@@ -403,55 +302,37 @@ class TestConfiguration:
             Temporary directory for isolated test inputs.
         write_file : FileWriter
             UTF-8 writer creating parent directories in ``tmp_path``.
+        filename : str
+            Standalone or embedded consumer policy filename.
+        loader : ConfigLoader
+            Project or automation loader independently exercising each case.
+        expected_project_config : ProjectConfig
+            Complete independent model for accepted project configuration.
+        content : str
+            Independent consumer policy selecting the domain-isolation case.
+        project_error, automation_error : str or None
+            Complete diagnostic for a rejected loader, or None for acceptance.
         """
-        write_file(
-            'pyproject.toml',
-            '[tool.popo.dependencies]\nmode = "invalid"\n'
-            '[tool.popo.python-policy]\npython-version = 313\n'
-            '[tool.popo.automation]\n',
-        )
-        assert load_automation_config(tmp_path).configured
-        with pytest.raises(ConfigurationError, match='dependency mode'):
-            load_config(tmp_path)
-        write_file(
-            'pyproject.toml',
-            '[tool.popo.dependencies]\nunknown = true\n'
-            '[tool.popo.python-policy]\nunknown = true\n'
-            '[tool.popo.automation]\nunknown = true\n',
-        )
-        assert load_config(tmp_path).python_policy.python_version == '3.13'
-        with pytest.raises(ConfigurationError, match='unknown tool.popo.automation'):
-            load_automation_config(tmp_path)
-
-    def test_python_defaults_follow_dependency_metadata(
-        self,
-        tmp_path: Path,
-        write_file: FileWriter,
-    ) -> None:
-        """
-        Verify python defaults follow dependency metadata.
-
-        Verify default Python requirements and Ruff paths follow dependency
-        metadata.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Temporary directory for isolated test inputs.
-        write_file : FileWriter
-            UTF-8 writer creating parent directories in ``tmp_path``.
-        """
-        write_file(
-            'pyproject.toml',
-            '[tool.popo.dependencies]\nmetadata = "dependencies.toml"\n'
-            '[tool.popo.python-policy]\nmetadata = "python.toml"\n',
-        )
-        write_file('dependencies.toml', '[project]\nrequires-python = ">=3.14"')
-        write_file('python.toml', '[project]\nrequires-python = ">=3.13"')
-        config = load_config(tmp_path)
-        assert config.python_policy.metadata == tmp_path / 'python.toml'
-        assert config.python_policy.ruff_config == tmp_path / 'dependencies.toml'
-        assert config.python_policy.requires_python == '>=3.14'
+        PolicyWriter(write_file, filename)(content)
+        before = snapshot_files(tmp_path)
+        outcomes: dict[ConfigLoader, ProjectConfig | AutomationConfig | str] = {
+            load_config: (
+                expected_project_config if project_error is None else project_error
+            ),
+            load_automation_config: (
+                AutomationConfig(root=tmp_path.resolve(), configured=True)
+                if automation_error is None
+                else automation_error
+            ),
+        }
+        expected = outcomes[loader]
+        if isinstance(expected, str):
+            with pytest.raises(ConfigurationError) as error:
+                loader(tmp_path)
+            assert str(error.value) == expected
+        else:
+            assert loader(tmp_path) == expected
+        assert snapshot_files(tmp_path) == before
 
 
 # !SECTION

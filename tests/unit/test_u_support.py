@@ -1,14 +1,16 @@
 """
 :mod:`tests.unit.test_u_support` module.
 
-Cover automation discovery, release versions and source-import fallback.
+Unit tests for :mod:`popo.support`.
+
+Notes
+-----
+Cover automation discovery and canonical release-version normalization.
 """
 
-import runpy
 from collections.abc import Callable
-from importlib.metadata import PackageNotFoundError
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -18,101 +20,14 @@ from tests.support.files import FileWriter, snapshot_files
 # SECTION: TESTS
 
 
-@pytest.mark.parametrize('prefix', ('', 'v'), ids=('plain', 'v-prefixed'))
-class TestReleaseNormalization:
-    """Require canonical ASCII releases with only an optional lowercase v."""
-
-    @pytest.mark.parametrize('version', ['0.0.0', '1.2.3', '10.20.30'])
-    def test_normalize_release_ascii_components(
-        self,
-        version: str,
-        prefix: str,
-    ) -> None:
-        """
-        Preserve ASCII version components and remove only the v prefix.
-
-        Parameters
-        ----------
-        version : str
-            Version value supplied to the parser or policy comparison.
-        prefix : str
-            Prefix inserted into the source or configuration input.
-        """
-        assert normalize_release(prefix + version) == version
-
-    @pytest.mark.parametrize('digit', ['١', '１'])
-    @pytest.mark.parametrize('component', [0, 1, 2])
-    def test_normalize_release_rejects_non_ascii_digits(
-        self,
-        digit: str,
-        component: int,
-        prefix: str,
-    ) -> None:
-        """
-        Reject Unicode digits even after a valid ASCII leading digit.
-
-        Parameters
-        ----------
-        digit : str
-            Digit spelling supplied to release-version parsing.
-        component : int
-            Numeric version component selected for mutation.
-        prefix : str
-            Prefix inserted into the source or configuration input.
-        """
-        parts = ['1', '2', '3']
-        parts[component] += digit
-        with pytest.raises(ValueError, match='release version must use'):
-            normalize_release(prefix + '.'.join(parts))
-
-    @pytest.mark.parametrize(
-        'version',
-        (
-            '',
-            '1',
-            '1.2',
-            '1.2.3.4',
-            '01.2.3',
-            '1.02.3',
-            '1.2.03',
-            '1.2.3-rc.1',
-            '1.2.3+build',
-            ' 1.2.3',
-            '1.2.3 ',
-            'V1.2.3',
-        ),
-    )
-    def test_normalize_release_rejects_noncanonical_versions(
-        self,
-        prefix: str,
-        version: str,
-    ) -> None:
-        """
-        Reject partial versions, zero padding, suffixes and extra syntax.
-
-        Parameters
-        ----------
-        prefix : str
-            Prefix inserted into the source or configuration input.
-        version : str
-            Version value supplied to the parser or policy comparison.
-        """
-        with pytest.raises(ValueError, match='^release version must use '):
-            normalize_release(prefix + version)
-
-
-class TestSupport:
+class TestAutomationDiscovery:
     """
-    Verify safe defaults when optional repository or installation data is.
-
-    Verify safe defaults when optional repository or installation data is
-    absent.
+    Verify safe defaults when optional repository data is absent.
 
     Notes
     -----
-    Exercise automation discovery, absent directories and missing installed-
-    distribution metadata. Version lookup is patched for source execution and
-    restored after the scenario; no package installation is required.
+    Exercise automation discovery and absent directories without reading
+    matching YAML contents or following directory symlinks.
     """
 
     def test_automation_discovery_preserves_sorted_glob_matches(
@@ -186,9 +101,15 @@ class TestSupport:
         symlink(root / f'directory{suffix}', external)
         symlink(root / f'missing{suffix}', external / 'absent')
         before = snapshot_files(tmp_path)
-        expected = sorted((*root.rglob('*.yml'), *root.rglob('*.yaml')))
-        assert automation_paths(root) == expected
-        assert all(path.parent == root for path in expected)
+        matches = suffix.islower() or Path('a') == Path('A')
+        expected = (
+            [root / f'{name}{suffix}' for name in ('directory', 'file', 'missing')]
+            if matches
+            else []
+        )
+        with patch.object(Path, 'open', autospec=True, side_effect=Path.open) as opened:
+            assert automation_paths(root) == expected
+        opened.assert_not_called()
         assert snapshot_files(tmp_path) == before
 
     @pytest.mark.parametrize('kind', ('absent', 'file', 'empty-directory'))
@@ -212,29 +133,98 @@ class TestSupport:
             path.write_text('fixture', encoding='utf-8')
         elif kind == 'empty-directory':
             path.mkdir()
-        assert automation_paths(path) == []
+        before = snapshot_files(tmp_path)
+        with patch.object(Path, 'walk', autospec=True, side_effect=Path.walk) as walk:
+            assert automation_paths(path) == []
+        if kind == 'empty-directory':
+            walk.assert_called_once_with(path)
+        else:
+            walk.assert_not_called()
+        assert snapshot_files(tmp_path) == before
+        assert path.exists() == (kind != 'absent')
 
-    def test_uninstalled_version(
+
+@pytest.mark.parametrize('prefix', ('', 'v'), ids=('plain', 'v-prefixed'))
+class TestReleaseNormalization:
+    """Require canonical ASCII releases with only an optional lowercase v."""
+
+    @pytest.mark.parametrize('version', ('0.0.0', '1.2.3', '10.20.30'))
+    def test_normalize_release_ascii_components(
         self,
-        repository_root: Path,
-        monkeypatch: pytest.MonkeyPatch,
+        version: str,
+        prefix: str,
     ) -> None:
         """
-        Verify absent distribution metadata uses the source-import fallback.
+        Preserve ASCII version components and remove only the v prefix.
 
         Parameters
         ----------
-        repository_root : pathlib.Path
-            Checkout containing canonical project files.
-        monkeypatch : pytest.MonkeyPatch
-            Restore environment, attributes, and working directory.
+        version : str
+            Version value supplied to the parser or policy comparison.
+        prefix : str
+            Prefix inserted into the source or configuration input.
         """
-        version = Mock(side_effect=PackageNotFoundError('popo'))
-        monkeypatch.setattr('importlib.metadata.version', version)
-        namespace = runpy.run_path(str(repository_root / 'src/popo/__init__.py'))
-        assert namespace['__version__'] == '0.1.0'
-        assert namespace['__all__'] == ['__version__']
-        version.assert_called_once_with('popo')
+        assert normalize_release(prefix + version) == version
+
+    @pytest.mark.parametrize('digit', ('١', '１'))
+    @pytest.mark.parametrize('component', (0, 1, 2))
+    def test_normalize_release_rejects_non_ascii_digits(
+        self,
+        digit: str,
+        component: int,
+        prefix: str,
+    ) -> None:
+        """
+        Reject Unicode digits even after a valid ASCII leading digit.
+
+        Parameters
+        ----------
+        digit : str
+            Digit spelling supplied to release-version parsing.
+        component : int
+            Numeric version component selected for mutation.
+        prefix : str
+            Prefix inserted into the source or configuration input.
+        """
+        parts = ['1', '2', '3']
+        parts[component] += digit
+        with pytest.raises(ValueError, match='release version must use'):
+            normalize_release(prefix + '.'.join(parts))
+
+    @pytest.mark.parametrize(
+        'version',
+        (
+            '',
+            '1',
+            '1.2',
+            '1.2.3.4',
+            '01.2.3',
+            '1.02.3',
+            '1.2.03',
+            '1.2.3-rc.1',
+            '1.2.3+build',
+            ' 1.2.3',
+            '1.2.3 ',
+            'V1.2.3',
+        ),
+    )
+    def test_normalize_release_rejects_noncanonical_versions(
+        self,
+        prefix: str,
+        version: str,
+    ) -> None:
+        """
+        Reject partial versions, zero padding, suffixes and extra syntax.
+
+        Parameters
+        ----------
+        prefix : str
+            Prefix inserted into the source or configuration input.
+        version : str
+            Version value supplied to the parser or policy comparison.
+        """
+        with pytest.raises(ValueError, match='^release version must use '):
+            normalize_release(prefix + version)
 
 
 # !SECTION

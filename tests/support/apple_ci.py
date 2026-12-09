@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.apple_ci` module.
 
+Shared test support for apple ci scenarios.
+
+Notes
+-----
 Provide independent declarations for configurable Apple CI coverage.
 """
 

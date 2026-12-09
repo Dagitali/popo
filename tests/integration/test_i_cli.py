@@ -1,6 +1,10 @@
 """
 :mod:`tests.integration.test_i_cli` module.
 
+Integration tests for public CLI dispatch and exit behavior.
+
+Notes
+-----
 Test command-line success and failure reporting.
 """
 
@@ -96,8 +100,8 @@ reason = "Synthetic metadata"
         assert 'no automation files match: absent.yml' in capsys.readouterr().out
 
     @pytest.mark.parametrize(
-        ('arguments', 'path', 'content', 'status', 'message'),
-        [
+        'arguments,path,content,status,message',
+        (
             (['check-docs'], 'README.md', '# Project\n', 0, 'PASS:'),
             (['audit-github-settings'], None, '', 1, 'configuration:'),
             (['check-file-headers'], None, '', 1, 'requires tool.popo.headers'),
@@ -217,7 +221,7 @@ reason = "Synthetic metadata"
             ),
             (['check-python-policy'], 'pyproject.toml', '[project]', 1, 'FAIL:'),
             (['check-all'], 'README.md', '# Empty repository', 1, 'FAIL:'),
-        ],
+        ),
     )
     def test_commands(
         self,
@@ -278,7 +282,7 @@ reason = "Synthetic metadata"
 
     @pytest.mark.parametrize(
         'constraint',
-        ['demo==1', 'demo==1 # minimum'],
+        ('demo==1', 'demo==1 # minimum'),
     )
     def test_dependency_command(
         self,
@@ -334,13 +338,13 @@ reason = "Synthetic metadata"
         assert __version__ in capsys.readouterr().out
 
     @pytest.mark.parametrize(
-        ('arguments', 'status', 'message'),
-        [
+        'arguments,status,message',
+        (
             (['--version'], 0, __version__),
             (['--help'], 0, 'check-all'),
             ([], 2, 'required'),
             (['unknown'], 2, 'invalid choice'),
-        ],
+        ),
     )
     def test_parser_exits(
         self,
@@ -378,8 +382,8 @@ class TestHeaderPolicyCommand:
     """Exercise configured header dispatch through public CLI reporting."""
 
     @pytest.mark.parametrize(
-        ('content', 'status'),
-        [('HEADER Purpose.', 0), ('missing', 1)],
+        'content,status',
+        (('HEADER Purpose.', 0), ('missing', 1)),
     )
     def test_configured_header_check(
         self,

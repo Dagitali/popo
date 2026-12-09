@@ -1,6 +1,10 @@
 """
 :mod:`tests.e2e.test_e_apple_metadata` module.
 
+End-to-end tests for installed Apple metadata checks.
+
+Notes
+-----
 Exercise installed Apple metadata checks outside the source checkout.
 """
 

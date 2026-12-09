@@ -1,13 +1,16 @@
 """
 :mod:`tests.integration.test_i_source_checks` module.
 
+Integration tests for source and log checker CLI dispatch.
+
+Notes
+-----
 Exercise opt-in source and artifact commands through the public dispatcher.
 """
 
 import json
 from collections.abc import Callable
 from pathlib import Path
-from typing import Self
 
 import pytest
 
@@ -22,7 +25,7 @@ class TestSourceCommands:
     """Verify selection, JSON reporting and private-artifact boundaries."""
 
     def test_explicit_external_log_root_redacts_financial_contents(
-        self: Self,
+        self,
         tmp_path: Path,
         capsys: pytest.CaptureFixture[str],
     ) -> None:
@@ -76,9 +79,9 @@ class TestSourceCommands:
             ('check-logs', 'logs', 'console.log', 'Clean startup'),
         ),
     )
-    @pytest.mark.parametrize('present', [True, False], ids=['present', 'missing'])
+    @pytest.mark.parametrize('present', (True, False), ids=('present', 'missing'))
     def test_selected_dispatch_preserves_inputs(
-        self: Self,
+        self,
         tmp_path: Path,
         capsys: pytest.CaptureFixture[str],
         command: str,

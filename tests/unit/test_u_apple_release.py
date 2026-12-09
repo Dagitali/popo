@@ -1,12 +1,16 @@
 """
 :mod:`tests.unit.test_u_apple_release` module.
 
+Unit tests for :mod:`popo.apple_release`.
+
+Notes
+-----
 Validate exact native release selection, numeric formats and literal agreement.
 """
 
 from copy import deepcopy
 from dataclasses import replace
-from typing import Any, Self
+from typing import Any
 
 import pytest
 
@@ -17,19 +21,6 @@ from popo.config.apple_release import AppleReleaseConfig
 from tests.support.apple_release import PROJECT
 
 # SECTION: FIXTURES
-
-
-@pytest.fixture(name='release_project')
-def release_project_fixture() -> dict[str, Any]:
-    """
-    Decode a fresh independent native project graph for each mutation.
-
-    Returns
-    -------
-    dict[str, Any]
-        Application target with two explicit release configurations.
-    """
-    return mapping(parse_project(PROJECT))
 
 
 @pytest.fixture(name='release_config')
@@ -49,6 +40,19 @@ def release_config_fixture() -> AppleReleaseConfig:
         'com.apple.product-type.application',
         'v',
     )
+
+
+@pytest.fixture(name='release_project')
+def release_project_fixture() -> dict[str, Any]:
+    """
+    Decode a fresh independent native project graph for each mutation.
+
+    Returns
+    -------
+    dict[str, Any]
+        Application target with two explicit release configurations.
+    """
+    return mapping(parse_project(PROJECT))
 
 
 # !SECTION
@@ -86,7 +90,7 @@ class TestAppleReleaseIdentity:
         ),
     )
     def test_exact_owner_and_configuration_set(
-        self: Self,
+        self,
         release_project: dict[str, Any],
         release_config: AppleReleaseConfig,
         case: str,
@@ -108,24 +112,29 @@ class TestAppleReleaseIdentity:
         """
         objects = release_project['objects']
         references = objects['L']['buildConfigurations']
-        if case == 'missing':
-            references.pop()
-        elif case == 'repeated-reference':
-            references.append('D')
-        elif case in ('extra', 'duplicate-name'):
-            objects['X'] = deepcopy(objects['D'])
-            if case == 'extra':
-                objects['X']['name'] = 'Unexpected'
-            references.append('X')
-        elif case == 'unnamed':
-            del objects['R']['name']
-        elif case == 'ambiguous-target':
-            objects['X'] = deepcopy(objects['T'])
-        else:
-            objects['T']['productType'] = 'com.apple.product-type.bundle.unit-test'
+        match case:
+            case 'missing':
+                references.pop()
+            case 'repeated-reference':
+                references.append('D')
+            case 'extra' | 'duplicate-name':
+                objects['X'] = deepcopy(objects['D'])
+                if case == 'extra':
+                    objects['X']['name'] = 'Unexpected'
+                references.append('X')
+            case 'unnamed':
+                del objects['R']['name']
+            case 'ambiguous-target':
+                objects['X'] = deepcopy(objects['T'])
+            case 'wrong-product':
+                objects['T']['productType'] = 'com.apple.product-type.bundle.unit-test'
+            case _:
+                pytest.fail(f'Unsupported selection scenario: {case}')
+        before = deepcopy(release_project)
         with pytest.raises(ValueError) as raised:
             identity(release_project, release_config)
         assert str(raised.value) == message
+        assert release_project == before
 
     @pytest.mark.parametrize(
         'field,value',
@@ -148,12 +157,14 @@ class TestAppleReleaseIdentity:
             ('CURRENT_PROJECT_VERSION', '$(BUILD)'),
         ),
     )
+    @pytest.mark.parametrize('configuration', ('D', 'R'), ids=('debug', 'release'))
     def test_formats_require_explicit_numeric_strings(
-        self: Self,
+        self,
         release_project: dict[str, Any],
         release_config: AppleReleaseConfig,
         field: str,
         value: object,
+        configuration: str,
     ) -> None:
         """
         Reject missing, nonliteral, non-ASCII and incorrectly typed fields.
@@ -168,19 +179,23 @@ class TestAppleReleaseIdentity:
             Version or build setting independently mutated.
         value : object
             Invalid native setting value.
+        configuration : str
+            Native configuration receiving the invalid value, first or last.
         """
-        release_project['objects']['D']['buildSettings'][field] = value
+        release_project['objects'][configuration]['buildSettings'][field] = value
         message = (
             'invalid marketing version'
             if field == 'MARKETING_VERSION'
             else 'invalid build number'
         )
+        before = deepcopy(release_project)
         with pytest.raises(ValueError) as raised:
             identity(release_project, release_config)
         assert str(raised.value) == message
+        assert release_project == before
 
     def test_other_targets_do_not_contribute_identity(
-        self: Self,
+        self,
         release_project: dict[str, Any],
         release_config: AppleReleaseConfig,
     ) -> None:
@@ -212,7 +227,9 @@ class TestAppleReleaseIdentity:
                 'CURRENT_PROJECT_VERSION': '999',
             },
         }
+        before = deepcopy(release_project)
         assert identity(release_project, release_config) == ReleaseIdentity('1.2.0', 7)
+        assert release_project == before
 
     @pytest.mark.parametrize(
         'field,value',
@@ -224,7 +241,7 @@ class TestAppleReleaseIdentity:
         ),
     )
     def test_raw_spelling_agrees_before_normalization(
-        self: Self,
+        self,
         release_project: dict[str, Any],
         release_config: AppleReleaseConfig,
         field: str,
@@ -245,8 +262,10 @@ class TestAppleReleaseIdentity:
             Individually valid but inconsistent literal.
         """
         release_project['objects']['D']['buildSettings'][field] = value
-        with pytest.raises(ValueError, match='inconsistent release identity'):
+        before = deepcopy(release_project)
+        with pytest.raises(ValueError, match='^inconsistent release identity$'):
             identity(release_project, release_config)
+        assert release_project == before
 
     @pytest.mark.parametrize(
         'prefix,tag,accepted',
@@ -262,7 +281,7 @@ class TestAppleReleaseIdentity:
         ),
     )
     def test_tag_matching_is_explicit_and_exact(
-        self: Self,
+        self,
         release_project: dict[str, Any],
         release_config: AppleReleaseConfig,
         prefix: str,
@@ -286,11 +305,13 @@ class TestAppleReleaseIdentity:
             Whether it exactly matches prefix plus normalized version.
         """
         config = replace(release_config, tag_prefix=prefix)
+        before = deepcopy(release_project)
         if accepted:
-            assert identity(release_project, config, tag).version == '1.2.0'
+            assert identity(release_project, config, tag) == ReleaseIdentity('1.2.0', 7)
         else:
-            with pytest.raises(ValueError, match='release tag mismatch'):
+            with pytest.raises(ValueError, match='^release tag mismatch$'):
                 identity(release_project, config, tag)
+        assert release_project == before
 
     @pytest.mark.parametrize(
         'version,build,normalized,number',
@@ -301,14 +322,16 @@ class TestAppleReleaseIdentity:
             ('0.0.0', '1', '0.0.0', 1),
         ),
     )
+    @pytest.mark.parametrize('reverse', (False, True), ids=('forward', 'reverse'))
     def test_valid_identity_normalizes_after_agreement(
-        self: Self,
+        self,
         release_project: dict[str, Any],
         release_config: AppleReleaseConfig,
         version: str,
         build: str,
         normalized: str,
         number: int,
+        reverse: bool,
     ) -> None:
         """
         Preserve compatible numeric formats without a second version source.
@@ -325,16 +348,27 @@ class TestAppleReleaseIdentity:
             Expected three-part version.
         number : int
             Expected positive integer build.
+        reverse : bool
+            Reverse the explicit configuration selection without changing
+            values.
         """
         for key in ('D', 'R'):
             release_project['objects'][key]['buildSettings'].update(
                 MARKETING_VERSION=version,
                 CURRENT_PROJECT_VERSION=build,
             )
-        assert identity(release_project, release_config) == ReleaseIdentity(
+        config = replace(
+            release_config,
+            configurations=release_config.configurations[::-1]
+            if reverse
+            else release_config.configurations,
+        )
+        before = deepcopy(release_project)
+        assert identity(release_project, config) == ReleaseIdentity(
             normalized,
             number,
         )
+        assert release_project == before
 
 
 # !SECTION

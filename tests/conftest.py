@@ -1,6 +1,11 @@
 """
 :mod:`tests.conftest` module.
 
+Shared pytest fixtures and configuration for test-suite classification and
+shared fixture registration.
+
+Notes
+-----
 Classify tests by architectural layer and register shared test fixtures.
 """
 
@@ -24,6 +29,7 @@ pytest_plugins = (
     'tests.support.upstream',
     'tests.support.python_boundaries',
     'tests.support.toolchains',
+    'tests.support.workflows',
     'tests.support.source_checks',
     'tests.support.symlinks',
     'tests.support.artifacts',
@@ -136,38 +142,7 @@ def write_file_fixture(
     traversal.
     """
 
-    def write(
-        relative_path: str,
-        content: str,
-    ) -> Path:
-        """
-        Create a UTF-8 fixture file and return its path.
-
-        Parameters
-        ----------
-        relative_path : str
-            Path joined to the enclosing test's ``tmp_path``. The caller is
-            responsible for supplying a trusted path; containment is not
-            enforced.
-        content : str
-            Text written to the file, replacing any existing contents.
-
-        Returns
-        -------
-        pathlib.Path
-            Written file path after creating its parent directories.
-
-        Raises
-        ------
-        OSError, UnicodeError
-            If directory creation or UTF-8 writing fails.
-        """
-        path = tmp_path / relative_path
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding='utf-8')
-        return path
-
-    return write
+    return FileWriter(tmp_path)
 
 
 # !SECTION

@@ -97,6 +97,8 @@ UNIT_TEST_PATH ?= $(TESTS_DIR)/unit
 UNIT_TEST_ARGS ?= $(TEST_ARGS) "$(UNIT_TEST_PATH)"
 INTEGRATION_TEST_PATH ?= $(TESTS_DIR)/integration
 INTEGRATION_TEST_ARGS ?= $(TEST_ARGS) "$(INTEGRATION_TEST_PATH)"
+REPOSITORY_TEST_PATH ?= $(TESTS_DIR)/meta/repository
+REPOSITORY_TEST_ARGS ?= $(TEST_ARGS) "$(REPOSITORY_TEST_PATH)"
 DISTRIBUTION_TEST_PATH ?= $(TESTS_DIR)/meta/test_m_package_artifacts.py
 DISTRIBUTION_TEST_ARGS ?= $(TEST_ARGS) "$(DISTRIBUTION_TEST_PATH)"
 INSTALLATION_TEST_PATH ?= $(TESTS_DIR)/e2e
@@ -104,7 +106,7 @@ INSTALLATION_TEST_ARGS ?= $(TEST_ARGS) "$(INSTALLATION_TEST_PATH)"
 
 # Host regressions remain separate from artifact and clean-install tests.
 HOST_TEST_ARGS ?= $(TEST_ARGS)
-HOST_TEST_PATHS ?= "$(UNIT_TEST_PATH)" "$(INTEGRATION_TEST_PATH)"
+HOST_TEST_PATHS ?= "$(UNIT_TEST_PATH)" "$(INTEGRATION_TEST_PATH)" "$(REPOSITORY_TEST_PATH)"
 
 include .make/common.mk .make/python.mk .make/policy.mk
 
@@ -151,25 +153,29 @@ release-changelog: ## Verify a dated changelog section (RELEASE_VERSION=x.y.z)
 test: ## Run the default regression suite
 	$(PYTEST) $(TEST_ARGS)
 
-.PHONY: test-unit
-test-unit: ## Run isolated checker and automation contract tests
-	$(PYTEST) $(UNIT_TEST_ARGS)
-
-.PHONY: test-integration
-test-integration: ## Run CLI dispatch and reporting integration tests
-	$(PYTEST) $(INTEGRATION_TEST_ARGS)
-
 # Without --artifact-dir the fixtures build fresh artifacts in a temporary directory.
 .PHONY: test-distribution
 test-distribution: ## Build temporary distributions and verify contents and metadata
 	$(PYTEST) $(DISTRIBUTION_TEST_ARGS)
 
+.PHONY: test-full
+test-full: test test-distribution test-installation ## Run all available test suites
+
 .PHONY: test-installation
 test-installation: ## Build and smoke-test wheel and sdist in clean environments
 	$(PYTEST) $(INSTALLATION_TEST_ARGS)
 
-.PHONY: test-full
-test-full: test test-distribution test-installation ## Run all available test suites
+.PHONY: test-integration
+test-integration: ## Run CLI dispatch and reporting integration tests
+	$(PYTEST) $(INTEGRATION_TEST_ARGS)
+
+.PHONY: test-repository
+test-repository: ## Run deterministic repository structure and policy meta-tests
+	$(PYTEST) $(REPOSITORY_TEST_ARGS)
+
+.PHONY: test-unit
+test-unit: ## Run isolated checker and automation contract tests
+	$(PYTEST) $(UNIT_TEST_ARGS)
 
 ##@ Packaging
 

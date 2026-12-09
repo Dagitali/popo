@@ -1,12 +1,56 @@
 """
 :mod:`tests.support.python_boundaries` module.
 
+Shared test support for python boundaries scenarios.
+
+Notes
+-----
 Share inert Python boundary consumers across checker and CLI test layers.
 """
 
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+
+# SECTION: CONSTANTS
+
+
+# Keep the shared alias oracle independent of checker output and source reads.
+PATH_FINDINGS = ('src/pkg/core.py:2: core: forbidden symbol pathlib.Path',)
+
+
+# !SECTION
+
+
+# SECTION: DATA CLASSES
+
+
+@dataclass(frozen=True, slots=True)
+class PythonBoundaryCase:
+    """
+    Name an inert consumer and its complete expected boundary findings.
+
+    Attributes
+    ----------
+    root : pathlib.Path
+        Independent source/import graph owned by the requesting test.
+    findings : tuple[str, ...]
+        Exact ordered diagnostics, empty for accepted source. Expectations
+        retain locations and contain no excerpts or inferred runtime behavior.
+
+    Notes
+    -----
+    The fixture selects only the Python boundary checker for aggregate runs.
+    Constructing this immutable record does not execute or validate sources.
+    """
+
+    root: Path
+    findings: tuple[str, ...]
+
+
+# !SECTION
+
 
 # SECTION: FIXTURES
 
@@ -14,31 +58,52 @@ import pytest
 @pytest.fixture(
     name='python_boundary_case',
     params=(
-        ('import pkg.ui', 'forbidden layer import pkg.ui'),
-        ('from .ui import Screen', 'forbidden layer import pkg.ui.Screen'),
-        ('from . import ui', 'forbidden layer import pkg.ui'),
-        ('from ..ui import Screen', 'unresolved relative import'),
-        ('import os', 'forbidden import os'),
+        ('import pkg.ui', ('src/pkg/core.py:1: core: forbidden layer import pkg.ui',)),
+        (
+            'from .ui import Screen',
+            ('src/pkg/core.py:1: core: forbidden layer import pkg.ui.Screen',),
+        ),
+        (
+            'from . import ui',
+            ('src/pkg/core.py:1: core: forbidden layer import pkg.ui',),
+        ),
+        (
+            'from ..ui import Screen',
+            ('src/pkg/core.py:1: core: unresolved relative import',),
+        ),
+        ('import os', ('src/pkg/core.py:1: core: forbidden import os',)),
         (
             'import pathlib.Path\nx = pathlib.Path()',
-            'forbidden symbol pathlib.Path',
+            PATH_FINDINGS,
         ),
-        ('from pathlib import Path as P\nx = P()', 'forbidden symbol pathlib.Path'),
-        ('import pathlib as p\nx = p.Path()', 'forbidden symbol pathlib.Path'),
-        ('from pathlib import Path\nx = Path', 'forbidden symbol pathlib.Path'),
-        ('import pathlib.Path as P\nx = P', 'forbidden symbol pathlib.Path'),
-        ('import pathlib as Π\nx = Π.Path', 'forbidden symbol pathlib.Path'),
-        ('import pathlib as p\nx = pExtra.Path', None),
-        ('def broken(', 'invalid Python source'),
-        ('# import pkg.ui\nx = "pkg.ui"', None),
-        ('raise RuntimeError("must not execute")', None),
-        ('from pathlib import PurePath', None),
+        ('from pathlib import Path as P\nx = P()', PATH_FINDINGS),
+        ('import pathlib as p\nx = p.Path()', PATH_FINDINGS),
+        ('from pathlib import Path\nx = Path', PATH_FINDINGS),
+        ('import pathlib.Path as P\nx = P', PATH_FINDINGS),
+        ('import pathlib as Π\nx = Π.Path', PATH_FINDINGS),
+        ('import pathlib as p\nx = pExtra.Path', ()),
+        ('def broken(', ('src/pkg/core.py:1: invalid Python source',)),
+        ('# import pkg.ui\nx = "pkg.ui"', ()),
+        ('raise RuntimeError("must not execute")', ()),
+        ('from pathlib import PurePath', ()),
+        (
+            'import os\nfrom .ui import Screen\nfrom pathlib import Path as P\nx = P()',
+            (
+                'src/pkg/core.py:1: core: forbidden import os',
+                'src/pkg/core.py:2: core: forbidden layer import pkg.ui.Screen',
+                'src/pkg/core.py:4: core: forbidden symbol pathlib.Path',
+            ),
+        ),
+        (
+            'import pathlib as p\nx = p.Path()\nimport os',
+            ('src/pkg/core.py:3: core: forbidden import os', *PATH_FINDINGS),
+        ),
     ),
 )
 def python_boundary_case_fixture(
     tmp_path: Path,
     request: pytest.FixtureRequest,
-) -> tuple[Path, str | None]:
+) -> PythonBoundaryCase:
     """
     Create an independent source/import graph without executing consumer code.
 
@@ -47,15 +112,15 @@ def python_boundary_case_fixture(
     tmp_path : pathlib.Path
         Disposable consumer repository owned by the requesting test.
     request : pytest.FixtureRequest
-        Native source and expected diagnostic substring from the case table.
+        Native source and complete ordered diagnostics from the case table.
 
     Returns
     -------
-    tuple[pathlib.Path, str or None]
-        Consumer root and expected diagnostic, or None for accepted inputs.
+    PythonBoundaryCase
+        Named consumer root and findings, empty for accepted inputs.
         Each case selects only the Python boundary checker for aggregate runs.
     """
-    source, expected = request.param
+    source, findings = request.param
     folder = tmp_path / 'src/pkg'
     folder.mkdir(parents=True)
     (folder / 'core.py').write_text(source, encoding='utf-8')
@@ -69,7 +134,7 @@ def python_boundary_case_fixture(
         'include=["src/pkg/ui.py"]\n',
         encoding='utf-8',
     )
-    return tmp_path, expected
+    return PythonBoundaryCase(tmp_path, findings)
 
 
 # !SECTION

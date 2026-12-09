@@ -29,7 +29,25 @@ VERSION_KEYS = ('minimum-macos-version', 'xcode-version')
 def _versions(
     value: Any,
 ) -> bool:
-    """Return whether a nonempty mapping contains named numeric releases."""
+    """
+    Return whether a nonempty mapping contains named numeric releases.
+
+    Parameters
+    ----------
+    value : Any
+        Unvalidated TOML value; mapping keys are expected to be strings.
+
+    Returns
+    -------
+    bool
+        Whether every mapping key is a valid identifier and every value is a
+        numeric two- or three-component release string.
+
+    Raises
+    ------
+    TypeError
+        A directly supplied mapping has a non-string key.
+    """
     return (
         isinstance(value, dict)
         and bool(value)
@@ -46,7 +64,31 @@ def _rows(
     config: AppleCIConfig,
     policy: dict[str, Any],
 ) -> dict[str, Any]:
-    """Resolve every coverage declaration, including inactive variants."""
+    """
+    Resolve every coverage declaration, including inactive variants.
+
+    Parameters
+    ----------
+    config : AppleCIConfig
+        Validated group rules, generic selectors, and simulator profile names.
+    policy : dict[str, Any]
+        Parsed coverage selections and validated runtime alias declarations.
+
+    Returns
+    -------
+    dict[str, Any]
+        Coverage names mapped to ordered platform/profile/OS row dictionaries.
+        Generic selectors use an empty OS string. Shared declarations must
+        satisfy every group that references them.
+
+    Raises
+    ------
+    ContractViolation
+        Coverage names, selections, group permissions, aliases, or normalized
+        row identities violate the configured contract.
+    KeyError, TypeError, ValueError
+        Direct inputs violate the prevalidated rule or version-table shape.
+    """
     rules = config.rules
     coverage = policy['coverage']
     groups = rules['groups']

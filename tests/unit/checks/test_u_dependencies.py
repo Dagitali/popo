@@ -1,47 +1,22 @@
 """
 :mod:`tests.unit.checks.test_u_dependencies` module.
 
+Unit tests for :mod:`popo.checks.dependencies`.
+
+Notes
+-----
 Test dependency lower bounds, exact matching, and policy failures.
 """
 
 import json
-from pathlib import Path
-from typing import cast
 
 import pytest
+from packaging.requirements import InvalidRequirement, Requirement
 
 from popo.checks.dependencies import validate
-from popo.config import DependencyConfig, DependencyMode
+from popo.config import DependencyMode
+from tests.support.dependencies import DependencyWriter
 from tests.support.files import FileWriter, snapshot_files
-
-# SECTION: FIXTURES
-
-
-@pytest.fixture(
-    name='mode',
-    params=['exact', 'minimum-constraints'],
-)
-def comparison_mode_fixture(
-    request: pytest.FixtureRequest,
-) -> DependencyMode:
-    """
-    Select each comparison policy with independent temporary inputs.
-
-    Parameters
-    ----------
-    request : pytest.FixtureRequest
-        Pytest request carrying the selected fixture parameter.
-
-    Returns
-    -------
-    DependencyMode
-        Dependency comparison mode selected by the fixture parameter.
-    """
-    return cast(DependencyMode, request.param)
-
-
-# !SECTION
-
 
 # SECTION: TESTS
 
@@ -57,108 +32,132 @@ class TestDependencyPolicy:
     without installing or resolving dependencies.
     """
 
-    def test_commented_directive_retains_line_number(
-        self,
-        write_file: FileWriter,
-        mode: DependencyMode,
-    ) -> None:
-        """
-        Comments must not enable installer directives or hide their location.
-
-        Parameters
-        ----------
-        write_file : FileWriter
-            UTF-8 writer creating parent directories in ``tmp_path``.
-        mode : DependencyMode
-            Dependency comparison policy selected for the scenario.
-        """
-        metadata = write_file('pyproject.toml', '[project]\ndependencies = []')
-        requirements = write_file(
-            'requirements.txt',
-            '# heading\n-r other.txt # include\n',
-        )
-        assert validate(DependencyConfig(metadata, requirements, mode)) == [
-            f"{requirements}:2: installer directives are not supported: '-r other.txt'",
-        ]
-
     @pytest.mark.parametrize(
-        ('dependencies', 'constraints', 'mode', 'message'),
-        [
-            (
+        'dependencies,constraints,mode,message',
+        (
+            pytest.param(
                 '"demo>=2,<4"',
                 '# pins\n\ndemo==2',
                 'minimum-constraints',
                 None,
+                id='minimum-matches',
             ),
-            (
+            pytest.param(
                 '"demo>=2,<4"',
                 'demo==1',
                 'minimum-constraints',
-                "expected {'demo': '2'}; received {'demo': '1'}",
+                "<requirements>: expected {'demo': '2'}; received {'demo': '1'}",
+                id='minimum-below-bound',
             ),
-            (
+            pytest.param(
                 '"demo>=2,<4"',
                 'demo==3',
                 'minimum-constraints',
-                "expected {'demo': '2'}; received {'demo': '3'}",
+                "<requirements>: expected {'demo': '2'}; received {'demo': '3'}",
+                id='minimum-above-bound',
             ),
-            ('"demo==2"', 'demo==2', 'exact', None),
-            (
+            pytest.param('"demo==2"', 'demo==2', 'exact', None, id='exact-matches'),
+            pytest.param(
                 '"demo==2"',
                 'demo==3',
                 'exact',
-                "expected {'demo': 'demo==2'}; received {'demo': 'demo==3'}",
+                (
+                    "<requirements>: expected {'demo': 'demo==2'}; received "
+                    "{'demo': 'demo==3'}"
+                ),
+                id='exact-drift',
             ),
-            (
+            pytest.param(
                 '"demo_pkg>=1,<2", "demo-pkg>=1,<2"',
                 'demo-pkg==1',
                 'minimum-constraints',
-                'duplicate dependency',
+                "<metadata>: duplicate dependency 'demo-pkg'",
+                id='duplicate-metadata-name',
             ),
-            (
+            pytest.param(
                 '"demo>=1,<2"',
                 'demo==1\ndemo==1',
                 'minimum-constraints',
-                'duplicate dependency',
+                "<requirements>: duplicate dependency 'demo'",
+                id='duplicate-constraint-name',
             ),
-            (
+            pytest.param(
                 '"demo>=1,<2"',
                 'demo>=1',
                 'minimum-constraints',
-                'constraint must use name==version',
+                '<requirements>: constraint must use name==version: demo>=1',
+                id='constraint-lower-bound',
             ),
-            (
+            pytest.param(
                 '"demo>=1,<2"',
                 'demo>=1,<2',
                 'minimum-constraints',
-                'constraint must use name==version',
+                '<requirements>: constraint must use name==version: demo<2,>=1',
+                id='constraint-range',
             ),
-            (
+            pytest.param(
                 '"demo>=1,<2"',
                 'demo @ https://example.com/demo.whl',
                 'minimum-constraints',
-                'constraint must use name==version',
+                (
+                    '<requirements>: constraint must use name==version: demo '
+                    '@ https://example.com/demo.whl'
+                ),
+                id='constraint-url',
             ),
-            (
+            pytest.param(
                 '"demo~=1.0"',
                 'demo==1.0',
                 'minimum-constraints',
-                'dependency must declare',
+                (
+                    '<metadata>: dependency must declare one >= lower bound '
+                    "and an upper bound: 'demo~=1.0'"
+                ),
+                id='missing-bounds',
             ),
-            (
+            pytest.param(
                 '"demo>=1,<2"',
                 '-r other.txt',
                 'minimum-constraints',
-                'installer directives are not supported',
+                (
+                    '<requirements>:1: installer directives are not '
+                    "supported: '-r other.txt'"
+                ),
+                id='installer-directive',
             ),
-            (
+            pytest.param(
                 '"demo>=1,<2"',
                 'not a requirement!',
                 'minimum-constraints',
-                'invalid requirement',
+                "<requirements>: invalid requirement 'not a requirement!': <detail>",
+                id='malformed-requirement',
             ),
-            ('"demo>=1,<2"', '', 'minimum-constraints', 'expected'),
-        ],
+            pytest.param(
+                '"demo>=1,<2"',
+                '',
+                'minimum-constraints',
+                "<requirements>: expected {'demo': '1'}; received {}",
+                id='missing-constraint',
+            ),
+            *(
+                pytest.param(
+                    f'"{declaration}"',
+                    f'  # heading\n\ndemo==1{suffix}\n',
+                    mode,
+                    None,
+                    id=f'{mode}-{label}',
+                )
+                for mode, declaration in (
+                    ('exact', 'demo==1'),
+                    ('minimum-constraints', 'demo>=1,<2'),
+                )
+                for suffix, label in (
+                    (' # minimum', 'space-comment'),
+                    ('\t# minimum', 'tab-comment'),
+                    ('   # note # more', 'multiple-comment-markers'),
+                )
+            ),
+        ),
     )
     def test_comparison(
         self,
@@ -169,10 +168,10 @@ class TestDependencyPolicy:
         message: str | None,
     ) -> None:
         """
-        Verify comparison.
+        Report dependency agreement or drift under each comparison policy.
 
-        Verify dependency comparisons report the expected result for each
-        policy mode.
+        Accept trailing annotations without changing comparison policy.
+        Requirement text exercises inline-comment and URL-fragment boundaries.
 
         Parameters
         ----------
@@ -185,290 +184,135 @@ class TestDependencyPolicy:
         mode : DependencyMode
             Dependency comparison policy selected for the scenario.
         message : str | None
-            Expected diagnostic substring; ``None`` selects a successful case.
+            Complete diagnostic template; ``None`` selects a successful case.
+            ``<detail>`` permits upstream parser wording after the label.
+            An independent native parser supplies that complete detail.
         """
-        metadata = write_file(
-            'pyproject.toml',
+        config = DependencyWriter(write_file)(
             f'[project]\ndependencies = [{dependencies}]',
+            constraints,
+            mode,
         )
-        requirements = write_file('requirements.txt', constraints)
-        failures = validate(DependencyConfig(metadata, requirements, mode))
+        before = snapshot_files(config.metadata.parent)
+        failures = validate(config)
         if message is None:
             assert failures == []
         else:
-            assert len(failures) == 1
-            assert message in failures[0]
+            expected = message.replace('<metadata>', str(config.metadata)).replace(
+                '<requirements>',
+                str(config.requirements),
+            )
+            if '<detail>' in expected:
+                with pytest.raises(InvalidRequirement) as native:
+                    Requirement(constraints)
+                expected = expected.replace('<detail>', str(native.value))
+            assert failures == [expected]
+        assert snapshot_files(config.metadata.parent) == before
 
     @pytest.mark.parametrize(
-        'names',
-        [('Demo_Pkg', 'demo-pkg'), ('demo.pkg', 'Demo__Pkg'), ('DEMO', 'demo')],
+        'declared_name,constraint_name,canonical_name',
+        (
+            pytest.param('Demo_Pkg', 'demo-pkg', 'demo-pkg', id='underscore-hyphen'),
+            pytest.param('demo.pkg', 'Demo__Pkg', 'demo-pkg', id='dot-underscores'),
+            pytest.param('DEMO', 'demo', 'demo', id='case'),
+        ),
     )
     @pytest.mark.parametrize(
-        ('declaration_suffix', 'constraint_suffix'),
+        'declaration_suffix,constraint_suffix,matches',
         (
             *(
-                (suffix, suffix)
-                for suffix in (
-                    '==1',
-                    '[feature]>=1,<2',
-                    '>=1,<2; python_version < "3.15"',
-                    ' @ https://example.com/demo.whl#sha256=abc123',
+                pytest.param(suffix, suffix, True, id=label)
+                for suffix, label in (
+                    ('==1', 'version'),
+                    ('[feature]>=1,<2', 'extras'),
+                    ('>=1,<2; python_version < "3.15"', 'marker'),
+                    (' @ https://example.com/demo.whl#sha256=abc123', 'url-hash'),
+                    (' @ https://example.com/🚀.whl#sha256=abc123', 'unicode-url'),
                 )
             ),
             pytest.param(
                 ' @ https://example.com/demo.whl#sha256=abc123',
                 ' @ https://example.com/demo.whl#sha256=abc123 # artifact',
+                True,
                 id='url-fragment-with-comment',
+            ),
+            *(
+                pytest.param('==1', suffix, False, id=label)
+                for suffix, label in (
+                    ('==2', 'version-drift'),
+                    ('[other]==1', 'added-extras'),
+                    ('==1; python_version < "3.15"', 'added-marker'),
+                    (' @ https://example.com/demo.whl', 'version-to-url'),
+                )
+            ),
+            pytest.param('[feature]==1', '[other]==1', False, id='extras-drift'),
+            pytest.param(
+                '==1; python_version < "3.15"',
+                '==1; python_version < "3.14"',
+                False,
+                id='marker-drift',
+            ),
+            pytest.param(
+                ' @ https://example.com/demo.whl#sha256=abc123',
+                ' @ https://example.com/demo.whl#sha256=def456',
+                False,
+                id='url-hash-drift',
             ),
         ),
     )
-    def test_exact_comparison_canonicalizes_only_package_names(
+    def test_exact_comparison_normalizes_names_and_preserves_other_fields(
         self,
         write_file: FileWriter,
-        names: tuple[str, str],
+        declared_name: str,
+        constraint_name: str,
+        canonical_name: str,
         declaration_suffix: str,
         constraint_suffix: str,
+        matches: bool,
     ) -> None:
         """
-        Accept equivalent package spelling while preserving other fields.
+        Accept equivalent package names while retaining non-name drift.
 
         Parameters
         ----------
         write_file : FileWriter
             Fixture writing UTF-8 files beneath the temporary consumer root.
-        names : tuple[str, str]
-            Names checked against the selected matching rule.
+        declared_name : str
+            Package spelling used in project metadata.
+        constraint_name : str
+            Equivalent spelling used in the requirements file.
+        canonical_name : str
+            Independent expected name shared by both normalized declarations.
         declaration_suffix : str
             Version, extras, marker or URL text declared in project metadata.
         constraint_suffix : str
             Corresponding requirement text, optionally with an inline comment.
+        matches : bool
+            Whether the declarations agree after name/comment normalization.
 
         Notes
         -----
         Do not erase a URL hash when stripping a separate inline comment.
         Trailing requirement text exercises comment and URL-fragment handling.
+        Version, extras, marker, and URL differences must remain visible after
+        normalization; compare complete diagnostics and preserve input bytes.
         """
-        expected = names[0] + declaration_suffix
-        actual = names[1] + constraint_suffix
-        metadata = write_file(
-            'pyproject.toml',
-            f'[project]\ndependencies = [{json.dumps(expected)}]',
+        declaration = declared_name + declaration_suffix
+        config = DependencyWriter(write_file)(
+            '[project]\n'
+            f'dependencies = [{json.dumps(declaration, ensure_ascii=False)}]',
+            constraint_name + constraint_suffix,
+            'exact',
         )
-        requirements = write_file('requirements.txt', actual)
-        before = snapshot_files(metadata.parent)
-        assert validate(DependencyConfig(metadata, requirements, 'exact')) == []
-        assert snapshot_files(metadata.parent) == before
-
-    @pytest.mark.parametrize(
-        'suffix',
-        [' # minimum', '\t# minimum', '   # note # more'],
-    )
-    def test_inline_comments(
-        self,
-        write_file: FileWriter,
-        suffix: str,
-        mode: DependencyMode,
-    ) -> None:
-        """
-        Accept trailing annotations without changing comparison policy.
-
-        Parameters
-        ----------
-        write_file : FileWriter
-            UTF-8 writer creating parent directories in ``tmp_path``.
-        suffix : str
-            Trailing requirement text exercising comment or URL-fragment
-            handling.
-        mode : DependencyMode
-            Dependency comparison policy selected for the scenario.
-        """
-        declaration = 'demo==1' if mode == 'exact' else 'demo>=1,<2'
-        metadata = write_file(
-            'pyproject.toml',
-            f'[project]\ndependencies = ["{declaration}"]',
+        expected = {canonical_name: canonical_name + declaration_suffix}
+        actual = {canonical_name: canonical_name + constraint_suffix}
+        before = snapshot_files(config.metadata.parent)
+        assert validate(config) == (
+            []
+            if matches
+            else [f'{config.requirements}: expected {expected!r}; received {actual!r}']
         )
-        requirements = write_file(
-            'requirements.txt',
-            f'  # heading\n\ndemo==1{suffix}\n',
-        )
-        assert validate(DependencyConfig(metadata, requirements, mode)) == []
-
-    @pytest.mark.parametrize(
-        ('content', 'message'),
-        [
-            ('[', 'invalid TOML'),
-            ('[project]\ndependencies = 42', 'must be a string array'),
-            ('[project]\ndependencies = [42]', 'must be a string array'),
-        ],
-    )
-    def test_malformed_metadata(
-        self,
-        write_file: FileWriter,
-        content: str,
-        message: str,
-        mode: DependencyMode,
-    ) -> None:
-        """
-        Verify invalid dependency metadata produces the expected diagnostic.
-
-        Parameters
-        ----------
-        write_file : FileWriter
-            UTF-8 writer creating parent directories in ``tmp_path``.
-        content : str
-            Malformed TOML or dependency-array contents to reject.
-        message : str
-            Expected diagnostic substring for malformed metadata.
-        mode : DependencyMode
-            Dependency comparison policy selected for the scenario.
-        """
-        config = DependencyConfig(
-            write_file('pyproject.toml', content),
-            write_file('requirements.txt', ''),
-            mode,
-        )
-        failures = validate(config)
-        assert len(failures) == 1
-        assert message in failures[0]
-
-    @pytest.mark.parametrize('project', ['1', '"metadata"', '[]', 'false'])
-    def test_malformed_project_table(
-        self,
-        write_file: FileWriter,
-        project: str,
-        mode: DependencyMode,
-    ) -> None:
-        """
-        Report malformed project tables instead of crashing during lookup.
-
-        Parameters
-        ----------
-        write_file : FileWriter
-            Fixture writing UTF-8 files beneath the temporary consumer root.
-        project : str
-            Project identity inserted into the header policy.
-        mode : DependencyMode
-            Dependency comparison mode selected for the scenario.
-        """
-        metadata = write_file('pyproject.toml', f'project = {project}')
-        requirements = write_file('requirements.txt', '')
-        assert validate(DependencyConfig(metadata, requirements, mode)) == [
-            f'{metadata}: project must be a TOML table',
-        ]
-
-    @pytest.mark.parametrize('structural', [False, True])
-    def test_metadata_failures_preserve_validation_order(
-        self,
-        write_file: FileWriter,
-        mode: DependencyMode,
-        structural: bool,
-    ) -> None:
-        """
-        Keep metadata and installer failure ordering stable.
-
-        Parameters
-        ----------
-        write_file : FileWriter
-            Fixture writing UTF-8 files beneath the temporary consumer root.
-        mode : DependencyMode
-            Dependency comparison mode selected for the scenario.
-        structural : bool
-            Whether the scenario uses structural declaration syntax.
-        """
-        metadata = write_file(
-            'pyproject.toml',
-            '[project]\ndependencies = '
-            + ('42' if structural else '["not a requirement"]'),
-        )
-        requirements = write_file('requirements.txt', '-r other.txt\ninvalid???')
-        failures = validate(DependencyConfig(metadata, requirements, mode))
-        if structural:
-            assert failures == [
-                f'{metadata}: project.dependencies must be a string array',
-            ]
-        else:
-            assert len(failures) == 3
-            assert failures[0].startswith(f'{metadata}: invalid requirement')
-            assert failures[1].startswith(f'{requirements}:1: installer directives')
-            assert failures[2].startswith(f'{requirements}: invalid requirement')
-
-    @pytest.mark.parametrize(
-        'missing',
-        [
-            ('pyproject.toml',),
-            ('requirements.txt',),
-            ('pyproject.toml', 'requirements.txt'),
-        ],
-        ids=('metadata', 'requirements', 'both'),
-    )
-    def test_missing_files(
-        self,
-        tmp_path: Path,
-        mode: DependencyMode,
-        missing: tuple[str, ...],
-    ) -> None:
-        """
-        Verify missing files.
-
-        Verify absent dependency metadata and constraints each produce a
-        diagnostic.
-
-        An undecodable existing partner must not be read before missing-input
-        checks finish. Validation preserves all existing input bytes.
-
-        Parameters
-        ----------
-        tmp_path : pathlib.Path
-            Temporary directory for isolated test inputs.
-        mode : DependencyMode
-            Dependency comparison policy selected for the scenario.
-        missing : tuple[str, ...]
-            Metadata, requirements or both filenames deliberately left absent.
-        """
-        paths = (tmp_path / 'pyproject.toml', tmp_path / 'requirements.txt')
-        for path in paths:
-            if path.name not in missing:
-                path.write_bytes(b'\xffPRIVATE input')
-        before = snapshot_files(tmp_path)
-        assert validate(DependencyConfig(*paths, mode)) == [
-            f'dependency-policy file does not exist: {path}'
-            for path in paths
-            if path.name in missing
-        ]
-        assert snapshot_files(tmp_path) == before
-
-    @pytest.mark.parametrize(
-        'suffix',
-        [
-            '==2',
-            '[other]==1',
-            '==1; python_version < "3.15"',
-            ' @ https://example.com/demo.whl',
-        ],
-    )
-    def test_name_normalization_keeps_other_exact_differences(
-        self,
-        write_file: FileWriter,
-        suffix: str,
-    ) -> None:
-        """
-        Keep non-name dependency drift visible after normalization.
-
-        Parameters
-        ----------
-        write_file : FileWriter
-            Fixture writing UTF-8 files beneath the temporary consumer root.
-        suffix : str
-            Suffix appended to the version or syntax input.
-        """
-        metadata = write_file(
-            'pyproject.toml',
-            '[project]\ndependencies = ["Demo_Pkg==1"]',
-        )
-        requirements = write_file('requirements.txt', 'demo-pkg' + suffix)
-        failures = validate(DependencyConfig(metadata, requirements, 'exact'))
-        assert len(failures) == 1
-        assert 'expected' in failures[0]
+        assert snapshot_files(config.metadata.parent) == before
 
 
 # !SECTION

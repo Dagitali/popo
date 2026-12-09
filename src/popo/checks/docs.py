@@ -47,6 +47,113 @@ IGNORED_PARTS = {
 # !SECTION
 
 
+# SECTION: CLASSES
+
+
+class _HeadingParser:
+    """
+    Reuse document reference definitions and one parser for heading labels.
+
+
+    Attributes
+    ----------
+    _parser : markdown_it.MarkdownIt
+        One CommonMark parser reused for this document's inline heading labels.
+    _environment : markdown_it.utils.EnvType
+        Document-local reference definitions collected before heading parsing.
+
+    Notes
+    -----
+    State belongs to one inspected document, never a process-global cache.
+    Entity decoding remains disabled for inline heading labels; collecting
+    reference definitions retains the complete CommonMark document parse.
+    """
+
+    def __init__(
+        self,
+        lines: list[tuple[int, str]],
+    ) -> None:
+        """
+        Collect document references before interpreting any heading labels.
+
+        Parameters
+        ----------
+        lines : list[tuple[int, str]]
+            Visible Markdown lines retaining their original source positions.
+            Document reference definitions collected by the CommonMark parser
+            remain local to this instance.
+        """
+        self._parser = MarkdownIt('commonmark')
+        self._environment: EnvType = {}
+        self._parser.parse('\n'.join(line for _, line in lines), self._environment)
+        self._parser.disable('entity')
+
+    @staticmethod
+    def _inline_text(
+        tokens: list[Token],
+    ) -> str:
+        """
+        Collect visible text from heading tokens, including image labels.
+
+        Parameters
+        ----------
+        tokens : list[markdown_it.token.Token]
+            Inline tokens with nesting bounded by the parser's configured
+            limit.
+
+        Returns
+        -------
+        str
+            Label/code text without link destinations or formatting delimiters.
+        """
+        parts = []
+        for token in tokens:
+            if token.type == 'image':
+                parts.append(_HeadingParser._inline_text(token.children or []))
+            elif token.type in ('text', 'code_inline'):
+                parts.append(token.content)
+            elif token.type in ('softbreak', 'hardbreak'):
+                parts.append(' ')
+        return ''.join(parts)
+
+    def slugify(
+        self,
+        heading: str,
+    ) -> str:
+        """
+        Convert heading text to the checker's simplified lowercase anchor slug.
+
+        Parameters
+        ----------
+        heading : str
+            Heading text after removal of the Markdown heading markers.
+
+        Returns
+        -------
+        str
+            Normalized anchor base, possibly empty, without a duplicate suffix.
+
+        Notes
+        -----
+        Use visible inline/link labels instead of their destinations, then
+        strip
+        HTML tags and surrounding whitespace and retain word characters,
+        hyphens, and spaces, then replace surviving space runs with hyphens.
+        Underscores are retained. Duplicate suffixes are added by
+        :func:`~popo.checks.docs._anchors`, not here; full Markdown rendering
+        and
+        entity decoding are not performed.
+        """
+        inline = self._parser.parseInline(heading, self._environment)
+        heading = self._inline_text(inline[0].children or [])
+        heading = re.sub(r'<[^>]+>', '', heading).strip().lower()
+        heading = re.sub(r'[^\w\- ]', '', heading)
+        return re.sub(r'[\s]+', '-', heading)
+
+
+# !SECTION
+
+
 # SECTION: PROTECTED FUNCTIONS
 
 
@@ -85,8 +192,7 @@ def _anchors(
     anchors: set[str] = set()
     counts: dict[str, int] = {}
     lines = list(_content_lines(path))
-    environment: EnvType = {}
-    MarkdownIt('commonmark').parse('\n'.join(line for _, line in lines), environment)
+    headings = _HeadingParser(lines)
     for _, line in lines:
         anchors.update(
             match[1].lower() for match in EXPLICIT_ANCHOR_PATTERN.finditer(line)
@@ -94,7 +200,7 @@ def _anchors(
         match = HEADING_PATTERN.match(line)
         if match is None:
             continue
-        base = _slugify(match.group('heading'), environment)
+        base = headings.slugify(match.group('heading'))
         slug = base
         while slug in counts:
             counts[base] += 1
@@ -212,69 +318,6 @@ def _markdown_paths(
             if name not in IGNORED_PARTS and Path(name).match('*.md')
         )
     return sorted(paths)
-
-
-def _inline_text(
-    tokens: list[Token],
-) -> str:
-    """
-    Collect visible text from parsed heading tokens, including image labels.
-
-    Parameters
-    ----------
-    tokens : list[markdown_it.token.Token]
-        Inline tokens with nesting bounded by the parser's configured limit.
-
-    Returns
-    -------
-    str
-        Label/code text without link destinations or formatting delimiters.
-    """
-    parts = []
-    for token in tokens:
-        if token.type == 'image':
-            parts.append(_inline_text(token.children or []))
-        elif token.type in ('text', 'code_inline'):
-            parts.append(token.content)
-        elif token.type in ('softbreak', 'hardbreak'):
-            parts.append(' ')
-    return ''.join(parts)
-
-
-def _slugify(
-    heading: str,
-    environment: EnvType | None = None,
-) -> str:
-    """
-    Convert heading text to the checker's simplified lowercase anchor slug.
-
-    Parameters
-    ----------
-    heading : str
-        Heading text after removal of the Markdown heading markers.
-    environment : markdown_it.utils.EnvType or None, optional
-        Document reference definitions collected by the CommonMark parser.
-
-    Returns
-    -------
-    str
-        Normalized anchor base, possibly empty, without a duplicate suffix.
-
-    Notes
-    -----
-    Use visible inline/link labels instead of their destinations, then strip
-    HTML tags and surrounding whitespace and retain word characters,
-    hyphens, and spaces, then replace surviving space runs with hyphens.
-    Underscores are retained. Duplicate suffixes are added by
-    :func:`~popo.checks.docs._anchors`, not here; full Markdown rendering and
-    entity decoding are not performed.
-    """
-    heading = re.sub(r'<[^>]+>', '', heading)
-    parser = MarkdownIt('commonmark').disable('entity')
-    inline = parser.parseInline(heading, environment if environment is not None else {})
-    heading = _inline_text(inline[0].children or []).strip().lower()
-    heading = re.sub(r'[^\w\- ]', '', heading)
-    return re.sub(r'[\s]+', '-', heading)
 
 
 def _target_findings(

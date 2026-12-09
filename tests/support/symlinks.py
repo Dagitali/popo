@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.symlinks` module.
 
+Shared test support for symlinks scenarios.
+
+Notes
+-----
 Share platform-aware symlink creation across test layers.
 """
 
@@ -50,9 +54,18 @@ def symlink_fixture() -> Callable[[Path, Path], None]:
         ------
         OSError
             If creation fails for reasons other than platform restrictions.
+
+        Notes
+        -----
+        Determine directory targets relative to the link's parent, including
+        when Windows requires an explicit target type. Absolute targets retain
+        their original meaning.
         """
         try:
-            link.symlink_to(target, target_is_directory=target.is_dir())
+            link.symlink_to(
+                target,
+                target_is_directory=(link.parent / target).is_dir(),
+            )
         except NotImplementedError:
             pytest.skip('Symlinks are unavailable on this platform')
         except OSError as error:

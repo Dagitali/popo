@@ -5,28 +5,23 @@ Collect Python declaration facts through the standard-library AST.
 """
 
 import ast
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from itertools import chain
 
+from ._python_signatures import CallableSignature, CallableSyntax
 from ._python_syntax import DocstringOwner, documentation_lines, nodes
 from ._python_syntax import parse as parse_syntax
 from ._source_declarations import (
     CallableRequirements,
     DeclarationFacts,
-    ParameterSpan,
     SourceFacts,
-    parameter_lines,
 )
 
 # SECTION: TYPE ALIASES
 
 
-# Native AST nodes already carry parsed declaration and parameter syntax; no
-# wrappers are needed.
-type _CallableSyntax = ast.FunctionDef | ast.AsyncFunctionDef
-type _DeclarationSyntax = ast.ClassDef | _CallableSyntax
-type _ParameterSyntax = ast.arg
+type _DeclarationSyntax = ast.ClassDef | CallableSyntax
 
 
 # !SECTION
@@ -37,57 +32,9 @@ type _ParameterSyntax = ast.arg
 
 CALLABLE_KINDS = frozenset({'function'})
 NOMINAL_KINDS = frozenset({'class'})
-NONVALUE_RETURN_TYPES = frozenset(
-    {
-        '',
-        'None',
-        'NoReturn',
-        'Never',
-        'typing.NoReturn',
-        'typing.Never',
-    },
-)
 
 # Native Python AST classes identify declarations before facts are derived.
 DECLARATION_NODE_TYPES = (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
-
-
-# !SECTION
-
-
-# SECTION: PROTECTED DATA CLASSES
-
-
-@dataclass(frozen=True, slots=True)
-class _Signature:
-    """
-    Store native callable signature observations.
-
-    Attributes
-    ----------
-    parameter_names : tuple[str, ...]
-        Documentable names in established AST grouping, excluding a leading
-        positional self or cls receiver.
-    parameter_lines : bool
-        Whether native parameter/default spans satisfy the layout rule.
-    returns : bool
-        Whether the return annotation alone requires a Returns section.
-        Explicit value returns or yields can add requirements in _requirements.
-    annotated : bool
-        Whether every parameter, including receivers, and the return have
-        annotations. Annotation contents are observed, not resolved.
-
-    Notes
-    -----
-    Native AST arguments already provide parsed syntax. This record retains
-    derived signature facts, not another syntax tree or body observations.
-    Its parameter fields structurally satisfy the shared SignatureRecord.
-    """
-
-    parameter_names: tuple[str, ...]
-    parameter_lines: bool
-    returns: bool
-    annotated: bool
 
 
 # !SECTION
@@ -126,14 +73,14 @@ class Declaration:
 
 
 def _body(
-    node: _CallableSyntax,
+    node: CallableSyntax,
 ) -> Iterator[ast.AST]:
     """
     Walk a callable body without attributing nested callables' contracts.
 
     Parameters
     ----------
-    node : _CallableSyntax
+    node : CallableSyntax
         Function or async-function node whose own body supplies requirements.
 
     Yields
@@ -197,7 +144,8 @@ def _declaration(
 
     Notes
     -----
-    Signature observations come from _signature using native AST arguments.
+    Signature observations come from CallableSignature using native AST
+    arguments.
     _requirements combines them with body facts while excluding nested bodies;
     explicit raises include locally caught ones. Type annotations are observed,
     not resolved or validated.
@@ -219,7 +167,7 @@ def _declaration(
             ),
             instance_methods=methods,
         )
-    signature = _signature(syntax)
+    signature = CallableSignature.from_node(syntax)
     requirements = _requirements(syntax, signature)
     return Declaration(
         DeclarationFacts.from_requirements(
@@ -331,125 +279,18 @@ def _file_overview(
     return bool(_documentation(tree))
 
 
-def _parameter_lines(
-    node: _CallableSyntax,
-    parameters: Sequence[_ParameterSyntax],
-) -> bool:
-    """
-    Check physical parameter/default spans using native AST locations.
-
-    Parameters
-    ----------
-    node : _CallableSyntax
-        Function or async-function node identifying the declaration line.
-    parameters : collections.abc.Sequence[_ParameterSyntax]
-        Native ast.arg nodes from _parameters; defaults come from node.args.
-
-    Returns
-    -------
-    bool
-        Whether parameters occupy distinct lines after the declaration and
-        each parameter/default remains on one physical line. Preserve Python's
-        exception for an empty list or a sole parameter named self.
-    """
-    if not parameters or (len(parameters) == 1 and parameters[0].arg == 'self'):
-        return True
-    args = node.args
-    positional = [*args.posonlyargs, *args.args]
-    defaults = chain(
-        zip(
-            positional[len(positional) - len(args.defaults) :],
-            args.defaults,
-            strict=True,
-        ),
-        (
-            (arg, default)
-            for arg, default in zip(args.kwonlyargs, args.kw_defaults, strict=True)
-            if default is not None
-        ),
-    )
-    return parameter_lines(
-        node.lineno,
-        (ParameterSpan(arg.lineno, arg.end_lineno) for arg in parameters),
-    ) and all(
-        arg.lineno == default.lineno == default.end_lineno for arg, default in defaults
-    )
-
-
-def _parameter_names(
-    node: _CallableSyntax,
-    parameters: Sequence[_ParameterSyntax],
-) -> tuple[str, ...]:
-    """
-    Interpret documentable names from native parameter syntax.
-
-    Parameters
-    ----------
-    node : _CallableSyntax
-        Callable node identifying positional receiver placement.
-    parameters : collections.abc.Sequence[_ParameterSyntax]
-        Native argument nodes in the established _parameters grouping order.
-        The sequence is inspected without modification.
-
-    Returns
-    -------
-    tuple[str, ...]
-        Names excluding an initial positional self or cls receiver. An empty
-        tuple is a supported signature with no documentable parameters.
-
-    Notes
-    -----
-    Receiver exclusion does not waive annotation requirements. Unlike Swift's
-    bounded text interpretation, native AST arguments need no unsupported-name
-    marker. Layout checks remain separate; no defaults are executed.
-    """
-    positional = node.args.posonlyargs or node.args.args
-    names = [arg.arg for arg in parameters]
-    if positional and positional[0].arg in {'self', 'cls'}:
-        names.remove(positional[0].arg)
-    return tuple(names)
-
-
-def _parameters(
-    node: _CallableSyntax,
-) -> list[_ParameterSyntax]:
-    """
-    Extract parameter syntax in the front end's established order.
-
-    Parameters
-    ----------
-    node : _CallableSyntax
-        Function or async-function AST node with an already parsed signature.
-
-    Returns
-    -------
-    list[_ParameterSyntax]
-        Native ast.arg nodes for positional-only, positional, keyword-only,
-        vararg and kwarg parameters in established grouping order.
-        Receiver removal and annotation/layout checks are separate operations.
-        Native AST locations retain parameter and default-expression spans.
-    """
-    args = node.args
-    return [
-        *args.posonlyargs,
-        *args.args,
-        *args.kwonlyargs,
-        *(arg for arg in (args.vararg, args.kwarg) if arg is not None),
-    ]
-
-
 def _requirements(
-    node: _CallableSyntax,
-    signature: _Signature,
+    node: CallableSyntax,
+    signature: CallableSignature,
 ) -> CallableRequirements:
     """
     Derive callable result and exception documentation requirements.
 
     Parameters
     ----------
-    node : _CallableSyntax
+    node : CallableSyntax
         Function or async-function node supplying explicit body observations.
-    signature : _Signature
+    signature : CallableSignature
         Previously collected native-AST signature observations.
 
     Returns
@@ -488,73 +329,6 @@ def _requirements(
         returns=returns,
         yields=yields,
         exceptions=raises,
-    )
-
-
-def _returns(
-    annotation: ast.expr | None,
-) -> bool:
-    """
-    Determine whether native result syntax requires documentation.
-
-    Parameters
-    ----------
-    annotation : ast.expr or None
-        Native return annotation, or None when absent.
-
-    Returns
-    -------
-    bool
-        Whether the annotation spelling is outside NONVALUE_RETURN_TYPES.
-        Absent annotations do not require result documentation by themselves.
-        String-literal annotations use their exact contents; other expressions
-        use ast.unparse. Aliases and whitespace in quoted text are unresolved.
-
-    Notes
-    -----
-    Body returns and yields can add requirements later in _requirements.
-    Python's non-value spellings differ from Swift's Void/Never spellings;
-    this classification neither resolves types nor executes annotations.
-    """
-    text = ast.unparse(annotation) if annotation is not None else ''
-    if isinstance(annotation, ast.Constant) and isinstance(annotation.value, str):
-        text = annotation.value
-    return text not in NONVALUE_RETURN_TYPES
-
-
-def _signature(
-    node: _CallableSyntax,
-) -> _Signature:
-    """
-    Extract one callable's native signature observations.
-
-    Parameters
-    ----------
-    node : _CallableSyntax
-        Function or async-function node with an already parsed signature.
-
-    Returns
-    -------
-    _Signature
-        Documentable names, physical layout, return-annotation requirement and
-        annotation completeness. Receiver annotations remain required even
-        though receiver names are omitted from documentation requirements.
-
-    Notes
-    -----
-    Quoted non-value return annotations follow the same rules as unquoted
-    forms. Body-derived return/yield/raise requirements come from
-    _requirements, which uses _body to exclude nested bodies. No consumer code
-    executes.
-    """
-    parameters = _parameters(node)
-    names = _parameter_names(node, parameters)
-    return _Signature(
-        names,
-        _parameter_lines(node, parameters),
-        _returns(node.returns),
-        node.returns is not None
-        and all(arg.annotation is not None for arg in parameters),
     )
 
 

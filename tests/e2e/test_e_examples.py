@@ -1,6 +1,11 @@
 """
 :mod:`tests.e2e.test_e_examples` module.
 
+End-to-end tests for installed example-consumer Make, Git-hook, and local
+CI-command paths.
+
+Notes
+-----
 Exercise example consumers through installed Make, Git-hook and CI paths.
 
 Use the same example with both wheel and source installations. Execute only
@@ -125,7 +130,7 @@ def _run_consumer(
 
 @pytest.fixture(
     name='entry_point',
-    params=['make', 'pre-commit', 'ci'],
+    params=('make', 'pre-commit', 'ci'),
 )
 def entry_point_fixture(
     request: pytest.FixtureRequest,
@@ -232,7 +237,7 @@ def guardrail_tools_fixture(
     return replace(installation, environment=environment)
 
 
-# !SECTIONS
+# !SECTION
 
 
 # SECTION: TESTS
@@ -245,7 +250,7 @@ class TestExampleAdoption:
     Prove shared policy executes and reports drift without rewriting files.
     """
 
-    @pytest.mark.parametrize('entry_point', ['make', 'pre-commit'])
+    @pytest.mark.parametrize('entry_point', ('make', 'pre-commit'))
     def test_detect_drift(
         self,
         guardrail_tools: Installation,

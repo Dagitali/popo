@@ -1,6 +1,10 @@
 """
 :mod:`tests.unit.checks.test_u_python_syntax` module.
 
+Unit tests for :mod:`popo.checks._python_syntax`.
+
+Notes
+-----
 Verify native Python parsing, physical documentation spans and redaction.
 """
 
@@ -51,7 +55,7 @@ class TestPythonSyntax:
 
     @pytest.mark.parametrize(
         'source,kind',
-        [
+        (
             pytest.param(
                 'raise RuntimeError("must not execute")',
                 ast.Raise,
@@ -64,7 +68,7 @@ class TestPythonSyntax:
                 ast.FunctionDef,
                 id='default-expression',
             ),
-        ],
+        ),
     )
     def test_source_is_not_executed_or_imported(
         self,
@@ -88,12 +92,12 @@ class TestPythonSyntax:
 
     @pytest.mark.parametrize(
         'prefix,line',
-        [
+        (
             pytest.param('', 1, id='first-line'),
             pytest.param('\n\n', 3, id='blank-lines'),
             pytest.param('value = "é😀"\n', 2, id='unicode'),
             pytest.param('# PRIVATE comment\r\n\r\n', 3, id='crlf'),
-        ],
+        ),
     )
     def test_syntax_diagnostic_excludes_private_source(
         self,

@@ -1,6 +1,10 @@
 """
 :mod:`tests.support.examples` module.
 
+Shared test support for examples scenarios.
+
+Notes
+-----
 Copy maintained consumers without changing their source examples.
 """
 
@@ -94,7 +98,7 @@ def example_consumer_fixture(
 
 @pytest.fixture(
     name='example_drift',
-    params=[
+    params=(
         (
             'Makefile',
             '\tpopo check-all --profile guardrails',
@@ -120,8 +124,8 @@ def example_consumer_fixture(
             '      run:\n        working-directory: Sources',
             'guardrail invocation must use the repository root',
         ),
-    ],
-    ids=['make-recipe', 'hook-arguments', 'ci-command', 'working-directory'],
+    ),
+    ids=('make-recipe', 'hook-arguments', 'ci-command', 'working-directory'),
 )
 def example_drift_fixture(
     request: pytest.FixtureRequest,
@@ -165,7 +169,7 @@ def example_drift_fixture(
 @pytest.fixture(
     name='example_name',
     scope='module',
-    params=['swift', 'python', 'cdk'],
+    params=('swift', 'python', 'cdk'),
 )
 def example_name_fixture(
     request: pytest.FixtureRequest,

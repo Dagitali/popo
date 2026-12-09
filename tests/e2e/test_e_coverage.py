@@ -1,12 +1,15 @@
 """
 :mod:`tests.e2e.test_e_coverage` module.
 
+End-to-end tests for installed coverage-summary reporting.
+
+Notes
+-----
 Verify installed coverage reporting from wheel and source distributions.
 """
 
 import json
 from pathlib import Path
-from typing import Self
 
 import pytest
 
@@ -26,7 +29,7 @@ class TestInstalledCoverage:
     @pytest.mark.parametrize('module', (False, True), ids=('console', 'module'))
     @pytest.mark.parametrize('format_', ('markdown', 'json'))
     def test_installed_summary_is_read_only_and_private(
-        self: Self,
+        self,
         installation: Installation,
         tmp_path: Path,
         adapter: str,

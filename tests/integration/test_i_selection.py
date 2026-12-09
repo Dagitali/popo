@@ -1,6 +1,10 @@
 """
 :mod:`tests.integration.test_i_selection` module.
 
+Integration tests for CLI check selection, profiles, and explanations.
+
+Notes
+-----
 Exercise language-neutral CLI plans and versioned offline JSON reports.
 """
 
@@ -179,7 +183,7 @@ class TestSelectedChecks:
         assert result['command'] == 'check-docs'
         assert result['checks'][0]['diagnostics'] == []
 
-    @pytest.mark.parametrize('command', ['check-all', 'explain'])
+    @pytest.mark.parametrize('command', ('check-all', 'explain'))
     def test_invalid_plan(
         self,
         write_file: FileWriter,
@@ -218,7 +222,7 @@ class TestSelectedChecks:
         else:
             assert 'checks must select at least one check' in output.out
 
-    @pytest.mark.parametrize('profile', ['docs', None], ids=['named', 'default'])
+    @pytest.mark.parametrize('profile', ('docs', None), ids=('named', 'default'))
     def test_profile_execution(
         self,
         profile_consumer: Path,
@@ -270,7 +274,7 @@ class TestSelectedChecks:
                 'requires tool.popo.files' if profile is None else 'PASS:'
             ) in output.out
 
-    @pytest.mark.parametrize('valid', [True, False], ids=['passing', 'failing'])
+    @pytest.mark.parametrize('valid', (True, False), ids=('passing', 'failing'))
     def test_swift_consumer(
         self,
         write_file: FileWriter,
