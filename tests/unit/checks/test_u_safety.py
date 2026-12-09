@@ -1,5 +1,3 @@
-# test_u_safety.py
-# Deterministic static safety regressions; never install npm dependencies.
 """
 :mod:`tests.unit.checks.test_u_safety` module.
 
@@ -9,6 +7,8 @@ Notes
 -----
 Exercise workflow trust boundaries and bounded approval exceptions.
 """
+
+# Deterministic static safety regressions; never install npm dependencies.
 
 from collections.abc import Callable
 from datetime import date

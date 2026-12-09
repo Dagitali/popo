@@ -1,12 +1,3 @@
-# tests/unit/checks/test_u_actionlint_view.py
-# popo
-#
-# Responsibilities
-# - Verify parsed-value normalization preserves scripts and YAML anchors.
-#
-# Maintainer Notes
-# - Keep adaptation independent of tool installation and hosted execution.
-
 """
 :mod:`tests.unit.checks.test_u_actionlint_view` module.
 
@@ -16,6 +7,12 @@ Notes
 -----
 Unit coverage for the temporary actionlint source view.
 """
+
+# Responsibilities
+# - Verify parsed-value normalization preserves scripts and YAML anchors.
+#
+# Maintainer Notes
+# - Keep adaptation independent of tool installation and hosted execution.
 
 import subprocess
 from contextlib import nullcontext

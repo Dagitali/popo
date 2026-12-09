@@ -1,12 +1,3 @@
-# tests/unit/checks/test_u_automation_self_references.py
-# popo
-#
-# Responsibilities
-# - Verify native self-reference syntax, target safety, and input contracts.
-#
-# Maintainer Notes
-# - Keep consumer trees isolated; do not fetch or execute referenced actions.
-
 """
 :mod:`tests.unit.checks.test_u_automation_self_references` module.
 
@@ -16,6 +7,12 @@ Notes
 -----
 Regression coverage for native same-repository automation references.
 """
+
+# Responsibilities
+# - Verify native self-reference syntax, target safety, and input contracts.
+#
+# Maintainer Notes
+# - Keep consumer trees isolated; do not fetch or execute referenced actions.
 
 from collections.abc import Callable
 from pathlib import Path

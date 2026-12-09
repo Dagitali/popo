@@ -1,5 +1,3 @@
-# test_u_safety_npm.py
-# Deterministic static safety regressions; never install npm dependencies.
 """
 :mod:`tests.unit.checks.test_u_safety_npm` module.
 
@@ -7,8 +5,10 @@ Unit tests for :mod:`popo.checks.safety`.
 
 Notes
 -----
-Exercise manifest/lockfile root drift without installing npm dependencies.
+Exercise manifest/lockfile root drift.
 """
+
+# Deterministic static safety regressions; never install npm dependencies.
 
 import json
 from pathlib import Path
