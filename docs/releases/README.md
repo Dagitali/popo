@@ -51,6 +51,9 @@ Use the [changelog] for concise change history, the [release playbook] for prepa
 
 ## 0.24 Series
 
+- [v0.24.8] — 2026-12-12: Restore repository-local default code ownership and document its
+  separation from hosted approval enforcement; released-form record, with tagging and publication
+  separate.
 - [v0.24.7] — 2026-12-12: Preserve separator spaces in Markdown heading anchors, with regression
   coverage and Code of Conduct formatting updates; released-form record, with tagging and
   publication separate.
@@ -323,6 +326,7 @@ prepared.
 [v0.24.5]: v0.24.5.md
 [v0.24.6]: v0.24.6.md
 [v0.24.7]: v0.24.7.md
+[v0.24.8]: v0.24.8.md
 [v0.3.0]: v0.3.0.md
 [v0.3.1]: v0.3.1.md
 [v0.3.2]: v0.3.2.md

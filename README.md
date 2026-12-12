@@ -70,11 +70,10 @@ To get started:
 
 ## Release Status
 
-[Popo v0.24.7](docs/releases/v0.24.7.md) fixes Markdown heading anchors by preserving each surviving
-separator space, including repeated spaces left by removed punctuation.  Valid fragments such as
-`#build--verify` now pass; incorrectly collapsed fragments fail unless they name another heading.
-Existing commands and configuration remain supported.  Release documentation is written in released
-form; tagging, hosted validation, and publication remain separate evidence.
+[Popo v0.24.8](docs/releases/v0.24.8.md) restores repository-local CODEOWNERS with one default owner
+for all paths and documents the distinction between review routing and required approval.  Runtime
+behavior, consumer configuration, and dependencies are unchanged.  Release documentation is written
+in released form; tagging, hosted validation, and publication remain separate evidence.
 
 Popo is a pre-1.0 package with alpha development status. Review the [changelog] and [release
 archive] for compatibility changes and release status. The release badge reports Git tags; it does
@@ -372,6 +371,10 @@ legacy protections. Malformed or parser-depth-limited CLI JSON remains unavailab
 malformed required-check objects cannot establish confirmed absence. See the [hosted audit guide]
 for configuration, exceptions, evidence limits, and exit behavior. This opt-in command is excluded
 from `check-all` and ordinary `make check`; those checks remain offline.
+
+Repository review ownership is declared in [CODEOWNERS](.github/CODEOWNERS), with one default owner
+for all paths.  Required code-owner approval depends on hosted branch rules; adding the file does
+not enable that enforcement.
 
 ## Design Boundaries
 

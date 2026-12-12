@@ -1,0 +1,26 @@
+# CODEOWNERS
+# popo
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# GitHub CODEOWNERS configuration for repository review ownership.
+#
+# Responsibilities
+# - Assign review ownership for repository automation, release packaging,
+#   security, community health, and published documentation surfaces.
+# - Keep ownership routing aligned with protected-branch review expectations.
+#
+# Maintainer Notes
+# - GitHub applies the last matching pattern when multiple CODEOWNERS patterns
+#   match a changed file.
+# - Keep governance and release-critical ownership broad enough to preserve
+#   review coverage for CI, packaging, and documentation changes.
+#
+# References
+# - GitHub CODEOWNERS documentation:
+#   https://docs.github.com/en/repositories/
+#   managing-your-repositorys-settings-and-features/
+#   customizing-your-repository/about-code-owners
+
+# Default ownership until a Dagitali maintainers team is established.
+* @djrlj694

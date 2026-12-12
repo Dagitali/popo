@@ -21,6 +21,7 @@ guide].
 The format is based on [Keep a Changelog], and this project follows [Semantic Versioning].
 
 - [Unreleased](#unreleased)
+- [\[0.24.8\] - 2026-12-12](#0248---2026-12-12)
 - [\[0.24.7\] - 2026-12-12](#0247---2026-12-12)
 - [\[0.24.6\] - 2026-12-09](#0246---2026-12-09)
 - [\[0.24.5\] - 2026-12-08](#0245---2026-12-08)
@@ -179,6 +180,11 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
   - [Fixed](#fixed-24)
 
 ## Unreleased
+
+## [0.24.8] - 2026-12-12
+
+- Restore repository-local CODEOWNERS with one default owner for all paths; keep required code-owner
+  approval enforcement separate from ownership routing.
 
 ## [0.24.7] - 2026-12-12
 
