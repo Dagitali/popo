@@ -70,11 +70,11 @@ To get started:
 
 ## Release Status
 
-[Popo v0.24.6](docs/releases/v0.24.6.md) raises the `markdown-it-py` runtime minimum to 4.3.0,
-including upstream Markdown parsing performance and correctness fixes.  Existing Popo commands and
-configuration remain supported; environments pinning older parser versions must update.  Release
-documentation is written in released form; tagging, hosted validation, and publication remain
-separate evidence.
+[Popo v0.24.7](docs/releases/v0.24.7.md) fixes Markdown heading anchors by preserving each surviving
+separator space, including repeated spaces left by removed punctuation.  Valid fragments such as
+`#build--verify` now pass; incorrectly collapsed fragments fail unless they name another heading.
+Existing commands and configuration remain supported.  Release documentation is written in released
+form; tagging, hosted validation, and publication remain separate evidence.
 
 Popo is a pre-1.0 package with alpha development status. Review the [changelog] and [release
 archive] for compatibility changes and release status. The release badge reports Git tags; it does
@@ -546,6 +546,9 @@ Markdown anchor validation uses visible link/image labels in linked headings.  O
 is reused per document, with reference definitions kept local; missing anchors still fail and
 duplicate headings retain their numbered suffixes.  Angle-wrapped link and image destinations,
 including titled links, do not become part of the visible heading anchor.
+Each surviving heading space becomes one hyphen, including repeated spaces left
+by removed punctuation. GitHub fragments such as `#build--matrix` therefore remain
+valid; an incorrectly collapsed fragment is rejected unless it names a heading.
 
 [Python support]: #requirements
 [agent instructions]: AGENTS.md

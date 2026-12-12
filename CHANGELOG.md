@@ -21,6 +21,7 @@ guide].
 The format is based on [Keep a Changelog], and this project follows [Semantic Versioning].
 
 - [Unreleased](#unreleased)
+- [\[0.24.7\] - 2026-12-12](#0247---2026-12-12)
 - [\[0.24.6\] - 2026-12-09](#0246---2026-12-09)
 - [\[0.24.5\] - 2026-12-08](#0245---2026-12-08)
 - [\[0.24.4\] - 2026-12-03](#0244---2026-12-03)
@@ -178,6 +179,16 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
   - [Fixed](#fixed-24)
 
 ## Unreleased
+
+## [0.24.7] - 2026-12-12
+
+- Preserve each surviving heading space in Markdown anchor IDs, including spaces around removed
+  punctuation.  Accept GitHub-compatible repeated-hyphen fragments while continuing to reject
+  missing IDs and allocate duplicate-heading suffixes.
+- Add regression coverage for literal repeated spaces, punctuation removal, linked/code headings,
+  duplicate-anchor collisions, missing fragments, and preservation of inspected files.
+- Refresh Code of Conduct header guidance and formatting without changing participation standards,
+  reporting instructions, or moderation policy.
 
 ## [0.24.6] - 2026-12-09
 
