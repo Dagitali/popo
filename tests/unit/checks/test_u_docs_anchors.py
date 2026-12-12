@@ -22,6 +22,84 @@ from tests.support.files import FileWriter, snapshot_files
 # SECTION: TESTS
 
 
+class TestGitHubHeadingSpaces:
+    """Match GitHub's space-preserving slugs without accepting missing IDs."""
+
+    @pytest.mark.parametrize(
+        'heading,slug,collapsed',
+        (
+            ('Build — 2026-12-12', 'build--2026-12-12', 'build-2026-12-12'),
+            ('Build  Matrix', 'build--matrix', 'build-matrix'),
+            ('Build & Verify', 'build--verify', 'build-verify'),
+            ('[Build](guide.md) — `Matrix`', 'build--matrix', 'build-matrix'),
+        ),
+    )
+    @pytest.mark.parametrize('invalid', (False, True))
+    def test_repeated_spaces_are_preserved(
+        self,
+        tmp_path: Path,
+        write_file: FileWriter,
+        heading: str,
+        slug: str,
+        collapsed: str,
+        invalid: bool,
+    ) -> None:
+        """Accept GitHub fragments and reject their collapsed alternatives.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated repository containing the test Markdown files.
+        write_file : FileWriter
+            UTF-8 fixture writer beneath the isolated repository.
+        heading : str
+            Visible text or inline markup with repeated surviving spaces.
+        slug : str
+            GitHub-compatible fragment preserving each surviving space.
+        collapsed : str
+            Missing fragment produced by incorrectly collapsing space runs.
+        invalid : bool
+            Select the missing fragment instead of the valid destination.
+        """
+        target = collapsed if invalid else slug
+        path = write_file('README.md', f'## {heading}\n\n[Jump](#{target})\n')
+        write_file('guide.md', '# Guide\n')
+        before = snapshot_files(tmp_path)
+        expected = [f'{path}:3: anchor does not exist: #{target}'] if invalid else []
+        assert validate(tmp_path) == expected
+        assert snapshot_files(tmp_path) == before
+
+    def test_punctuation_and_literal_spaces_share_duplicate_counters(
+        self,
+        tmp_path: Path,
+        write_file: FileWriter,
+    ) -> None:
+        """Allocate duplicate suffixes after preserving separator spaces.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated repository containing colliding and distinct headings.
+        write_file : FileWriter
+            UTF-8 fixture writer beneath the isolated repository.
+        """
+        headings = ('Build — Matrix', 'Build  Matrix', 'Build--Matrix', 'Build Matrix')
+        slugs = ('build--matrix', 'build--matrix-1', 'build--matrix-2', 'build-matrix')
+        path = write_file(
+            'README.md',
+            '\n'.join(
+                [
+                    *(f'## {heading}' for heading in headings),
+                    *(f'[Jump](#{slug})' for slug in slugs),
+                ]
+            ),
+        )
+        before = snapshot_files(tmp_path)
+        assert docs._anchors(path) == set(slugs)
+        assert validate(tmp_path) == []
+        assert snapshot_files(tmp_path) == before
+
+
 class TestHeadingSlugCollisions:
     """Allocate unique heading suffixes without affecting explicit anchors."""
 

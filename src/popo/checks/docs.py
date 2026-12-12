@@ -138,7 +138,9 @@ class _HeadingParser:
         Use visible inline/link labels instead of their destinations, then
         strip
         HTML tags and surrounding whitespace and retain word characters,
-        hyphens, and spaces, then replace surviving space runs with hyphens.
+        hyphens, and spaces, then replace each surviving space with a hyphen.
+        Preserve repeated spaces, including those left by removed punctuation,
+        so generated IDs agree with GitHub rather than collapsing boundaries.
         Underscores are retained. Duplicate suffixes are added by
         :func:`~popo.checks.docs._anchors`, not here; full Markdown rendering
         and
@@ -148,7 +150,7 @@ class _HeadingParser:
         heading = self._inline_text(inline[0].children or [])
         heading = re.sub(r'<[^>]+>', '', heading).strip().lower()
         heading = re.sub(r'[^\w\- ]', '', heading)
-        return re.sub(r'[\s]+', '-', heading)
+        return heading.replace(' ', '-')
 
 
 # !SECTION
