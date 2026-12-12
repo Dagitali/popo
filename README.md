@@ -373,6 +373,10 @@ malformed required-check objects cannot establish confirmed absence. See the [ho
 for configuration, exceptions, evidence limits, and exit behavior. This opt-in command is excluded
 from `check-all` and ordinary `make check`; those checks remain offline.
 
+Repository review ownership is declared in [CODEOWNERS](.github/CODEOWNERS), with one default owner
+for all paths.  Required code-owner approval depends on hosted branch rules; adding the file does
+not enable that enforcement.
+
 ## Design Boundaries
 
 All checks are read-only. `popo` does not deploy infrastructure, modify repositories, or contact
