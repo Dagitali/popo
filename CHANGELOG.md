@@ -180,6 +180,9 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+- Restore repository-local CODEOWNERS with one default owner for all paths; keep required code-owner
+  approval enforcement separate from ownership routing.
+
 ## [0.24.7] - 2026-12-12
 
 - Preserve each surviving heading space in Markdown anchor IDs, including spaces around removed
