@@ -546,6 +546,9 @@ Markdown anchor validation uses visible link/image labels in linked headings.  O
 is reused per document, with reference definitions kept local; missing anchors still fail and
 duplicate headings retain their numbered suffixes.  Angle-wrapped link and image destinations,
 including titled links, do not become part of the visible heading anchor.
+Each surviving heading space becomes one hyphen, including repeated spaces left
+by removed punctuation. GitHub fragments such as `#build--matrix` therefore remain
+valid; an incorrectly collapsed fragment is rejected unless it names a heading.
 
 [Python support]: #requirements
 [agent instructions]: AGENTS.md

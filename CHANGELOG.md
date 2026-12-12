@@ -179,6 +179,10 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+- Preserve each surviving heading space in Markdown anchor IDs, including spaces
+  around removed punctuation. Accept GitHub-compatible repeated-hyphen fragments
+  while continuing to reject missing IDs and allocate duplicate-heading suffixes.
+
 ## [0.24.6] - 2026-12-09
 
 - Raise the `markdown-it-py` runtime minimum from 4.0.0 to 4.3.0, keeping the `<5` upper bound, and
