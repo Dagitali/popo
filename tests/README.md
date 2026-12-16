@@ -2,7 +2,7 @@
 README.md
 popo/tests
 
-Copyright © 2026 Dagitali LLC. All rights reserved.
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
 Test layout, selection, and artifact-validation boundaries.
 
@@ -181,7 +181,7 @@ set `COVERAGE_CORE=ctrace` for that contextual run.
   comes first or last; explicit single-summary reads leave siblings untouched.  They share the
   unit-only `passing_result_summary` and `native_result_config` fixtures.  Escaping-report fixtures
   stay within their own pytest directory and must be rejected before reading.
-  `checks/test_u_changelog.py` covers calendar boundaries, first-matching-heading semantics and
+  `checks/test_u_changelog.py` covers calendar boundaries, first-matching-heading semantics, and
   version validation before filesystem inspection.  Its shared input matrix crosses dated/missing
   changelogs with both version-prefix forms, requiring one UTF-8 read for present files and no read
   for missing files, with unchanged fixture bytes.  `checks/test_u_hosted_github_adapter.py` uses a
@@ -494,9 +494,9 @@ declarations easier to read.  This is a readability convention, not a performanc
 Preserve single-argument unpacking semantics: `'value'` treats each case as its value, while
 `('value',)` expects each ordinary case to wrap that value in a one-element sequence.
 
-Unit suites use tuples for literal outer case and ID collections, including named tables.
-Preserve payload types, including mutable lists used as invalid inputs. Generated tables may
-use comprehensions.
+Unit suites use tuples for literal outer case and ID collections, including named tables.  Preserve
+payload types, including mutable lists used as invalid inputs.  Generated tables may use
+comprehensions.
 
 ## Discovery and Selection
 
@@ -509,43 +509,43 @@ automation test modules.
 
 `make test` and plain pytest collect unit, integration, and deterministic repository meta-tests.
 `make test-host` selects the same three paths; `make test-repository` selects only
-`tests/meta/repository/`, and `make test-unit` remains unit-only. Artifact tests remain opt-in
+`tests/meta/repository/`, and `make test-unit` remains unit-only.  Artifact tests remain opt-in
 because building and installing distributions may access package indexes.
 
-Selecting `tests/` explicitly collects all test layers. Marker filters operate only on the
-selected paths: `python -m pytest -m meta` runs repository meta-tests from default discovery,
-whereas selecting `tests/meta/` also includes the artifact suite. Use `make test-distribution` for
-artifact-only checks. No CDK synthesis, deployment, or cloud credentials are involved.
+Selecting `tests/` explicitly collects all test layers.  Marker filters operate only on the selected
+paths: `python -m pytest -m meta` runs repository meta-tests from default discovery, whereas
+selecting `tests/meta/` also includes the artifact suite.  Use `make test-distribution` for
+artifact-only checks.  No CDK synthesis, deployment, or cloud credentials are involved.
 
 ## Dependency Prerequisites
 
 Install the project and development tools with `make dev PY=python3.13` (or `PY=python3.14`), or
-install `-e '.[dev]'` in an active supported Python environment. Default tests do not require
-cloud credentials or package-index access. Artifact tests may download build and installation
+install `-e '.[dev]'` in an active supported Python environment.  Default tests do not require cloud
+credentials or package-index access.  Artifact tests may download build and installation
 dependencies; see the [contributing guide] for isolated environments and dependency boundaries.
 
 ## Shared Fixtures
 
-The [test configuration] registers [artifact fixtures], hosted-policy and guardrail fixtures as
+The [test configuration] registers [artifact fixtures], hosted-policy, and guardrail fixtures as
 pytest plugins.  Both artifact layers reuse one wheel and one sdist per session, either from
 `--artifact-dir` or an isolated temporary build.  The directory must contain exactly one wheel and
 one sdist before `twine check` runs.  Archive assertions share an explicit package-file contract
-across both formats while retaining source-only documentation, tests and build files.  Member names
+across both formats while retaining source-only documentation, tests, and build files.  Member names
 must be unique; wheel metadata and console-entry records must each be unique and share one
 distribution directory.  Inspection never extracts archives into the checkout.  Installation tests
 remove source-path overrides and exercise the installed CLI outside the checkout.
 
-Use the session-scoped `repository_root` fixture for project-level fixture needs. Keep fixtures
-at the narrowest useful scope and put cross-layer helpers in `support/`. Do not add empty layers
-for infrastructure or examples that this project does not have.
+Use the session-scoped `repository_root` fixture for project-level fixture needs.  Keep fixtures at
+the narrowest useful scope and put cross-layer helpers in `support/`.  Do not add empty layers for
+infrastructure or examples that this project does not have.
 
-Automation, file-policy, selection, and Apple release configuration tests share the frozen
-callable `PolicyWriter` in `support/policies.py`. It writes complete embedded tables/array
-tables or one explicit domain's contents, removing the root header and namespace prefixes from
-standalone table headers. Values remain unchanged; this fixture transform does not parse or
-merge arbitrary TOML. Automation array suites parameterize keys directly and retain duplicates
-and declaration order for all six settings under both policy sources, including interleaved
-values that would change under sorting.
+Automation, file-policy, selection, and Apple release configuration tests share the frozen callable
+`PolicyWriter` in `support/policies.py`.  It writes complete embedded tables/array tables or one
+explicit domain's contents, removing the root header and namespace prefixes from standalone table
+headers.  Values remain unchanged; this fixture transform does not parse or merge arbitrary TOML.
+Automation array suites parameterize keys directly and retain duplicates and declaration order for
+all six settings under both policy sources, including interleaved values that would change under
+sorting.
 
 File-policy configuration cases compare complete owned diagnostics for invalid rules, tables,
 preservation exceptions, and required paths.  Malformed-template syntax details come from an
@@ -575,21 +575,21 @@ fixture regressions live in `unit/repository/test_u_symlink_fixture.py`.  Unexpe
 errors propagate.
 
 Inventory and release fixtures share the frozen `GitRunner` in `support/git.py`.  Each command
-filters inherited Git overrides, ignores system/global configuration, and disables hooks, signing
+filters inherited Git overrides, ignores system/global configuration, and disables hooks, signing,
 and terminal prompts while retaining ordinary process settings.  Existing adapters preserve stripped
 UTF-8 inventory output with universal newlines and exact release bytes.  Release consumers also
 isolate ambient Git settings for fingerprint calls made by the source under test.
 
 ## Suite Design
 
-Start each Python module docstring with its actual dotted `:mod:` identity and `module.`
-(or `package.` for an initializer), followed by a blank line and a scope sentence.  Suite
-summaries begin with `Unit tests for`, `Integration tests for`, `End-to-end tests for`, or
-`Meta tests for`.  Unit suites name their mirrored source module where applicable; schema
-and repository automation suites name their contract instead.  Fixture modules describe their
-shared pytest or test-support role.  Put additional purpose, isolation boundaries, and maintainer
-guidance under one optional NumPy-style `Notes` section, preserving the documentation details.
-Keep docstring lines within 79 characters, including indentation.
+Start each Python module docstring with its actual dotted `:mod:` identity and `module.` (or
+`package.` for an initializer), followed by a blank line and a scope sentence.  Suite summaries
+begin with `Unit tests for`, `Integration tests for`, `End-to-end tests for`, or `Meta tests for`.
+Unit suites name their mirrored source module where applicable; schema and repository automation
+suites name their contract instead.  Fixture modules describe their shared pytest or test-support
+role.  Put additional purpose, isolation boundaries, and maintainer guidance under one optional
+NumPy-style `Notes` section, preserving the documentation details.  Keep docstring lines within 79
+characters, including indentation.
 
 Use the module docstring as the single home for descriptive file documentation.  Integrate unique
 responsibilities and maintainer guidance into its `Notes` section rather than repeating them in a
@@ -597,14 +597,14 @@ file header comment.  Preserve required license notices, shebangs, encoding decl
 tooling directives as comments where applicable.
 
 Group related scenarios into plain pytest `Test*` classes with instance methods; use fixtures rather
-than constructors or shared mutable class state.  Alphabetize classes, methods and fixtures within
+than constructors or shared mutable class state.  Alphabetize classes, methods, and fixtures within
 logical groups, preserving fixture/hook sections and definition-time dependencies.  Put each
 function or method parameter on its own line with a trailing comma, including `self` when other
 parameters exist.  Only a sole `self` parameter may remain inline; parameterless definitions remain
 compact.  Parameterize inputs that share a contract so each scenario has independent setup and
 failure reporting; reserve loops for assertions about one result.  Check fields of one returned
 configuration together rather than recreating it for each field.  Assert specific diagnostics, not
-merely a nonempty result.  For complete collections, assert expected names, counts and order rather
+merely a nonempty result.  For complete collections, assert expected names, counts, and order rather
 than using predicates that also pass on empty output.  For mutation cases, verify the source marker
 exists before replacing it.  Compare file-byte snapshots when checking that validation preserves
 consumer inputs, including rejected configurations.  For read-only AST helpers, compare structural
@@ -643,7 +643,7 @@ successful policies.
 Integration scenarios use focused class suites and immutable outer parameter tables; mutable CLI
 argument values remain local to their scenarios.  Release-draft and captured-artifact report cases
 share `PolicyWriter` for standalone policy setup, preserving literal values when removing embedded
-table namespaces.  Invalid-usage input guards intercept `Path.open`, covering text, binary and
+table namespaces.  Invalid-usage input guards intercept `Path.open`, covering text, binary, and
 streamed reads.  Process-launch guards intercept `subprocess.Popen`, covering convenience calls such
 as `run` and `check_output` as well as direct launches.
 
@@ -654,82 +654,89 @@ digests only for explicit diff output.  Mutated cases first run successfully so 
 reread changed inputs.  Every invocation preserves all consumer bytes.
 
 Apple CI integration cases apply ordinary/expanded coverage only to matrix output; direct and
-profiled checks run once each.  Complete version, ordered row and native-report expectations retain
+profiled checks run once each.  Complete version, ordered row, and native-report expectations retain
 success-then-damage rereads, forbid subprocess launches, and preserve GitHub output absence and all
 consumer bytes after each call.
 
-Parameterized CLI-format fixtures in `integration/conftest.py` cover default text, explicit text and
-JSON independently for hosted and native commands; invalid configuration must fail before the
+Parameterized CLI-format fixtures in `integration/conftest.py` cover default text, explicit text,
+and JSON independently for hosted and native commands; invalid configuration must fail before the
 observer runs.  A shared function-scoped selection factory in that conftest configures individual,
-explicit aggregate and profile dispatch for a caller-supplied consumer root.  Source-command success
-and missing-input cases use separate consumers and byte snapshots; YAML text/file parser cases use a
-parameterized fixture so failures are reported independently.  Toolchain suites likewise isolate
-scoped workflow states and CI preference modes.  Swift compiler observations share accepted/rejected
-cases without requiring Python metadata; independent CI expectations distinguish preferred,
-supported, and unsupported declarations with stable diagnostic ordering and an external-tool
-execution guard.  Shared workflow version tests separate complete observation/provenance contracts
-(`checks/test_u_toolchain_policy.py`) from malformed documents, missing declarations, and
-unsupported references (`checks/test_u_toolchain_policy_inputs.py`).  Resolution never borrows
-environment or matrix values from sibling jobs; roles come from the caller, and each workflow
-retains its original bytes.  Missing, undecodable and permission-denied Swift inputs assert exact
-diagnostics and unchanged input bytes.  Swift policy permission cases require one read per local,
-manifest, and workflow input in that order, including after a failed read.  Escaping symlink cases
-retain consumers and outside targets within one pytest-owned directory, verify that rejected targets
-stay unopened, and compare all fixture bytes.  Loader defaults are tested under `config/`.
-Subprocess tests use timeouts; Make runs against a temporary copy of the Makefile, and Make and Git
-fixtures exclude inherited tool configuration where it can change the result.  Synthetic inventory
-Git commands discard inherited `GIT_*` controls and disable system/global configuration, preserving
-ordinary process settings such as `PATH`.  The Make runner derives configurable variables from the
-copied Makefile and strips caller overrides such as `TEST_ARGS`; pass deliberate overrides as Make
-command arguments instead.  Header-policy unit fixtures simulate missing Git by default, with
-explicit subprocess outcomes for inventory cases.  Required-file and header-policy cases use
-separate class suites.  Configuration cases share a writer for standalone and embedded policy
-tables, including array tables.  Directive presence, optional schema preambles, required maintainer
-notes and rule ordering are parameterized with fresh consumers and file-byte snapshots, including
-rejected inputs.  Actionlint unit tests inspect the temporary source view during the mocked tool
-call and check cleanup after successful execution, tool failure, and process-launch failure.
+explicit aggregate, and profile dispatch for a caller-supplied consumer root.  Source-command
+success and missing-input cases use separate consumers and byte snapshots; YAML text/file parser
+cases use a parameterized fixture so failures are reported independently.  Toolchain suites likewise
+isolate scoped workflow states and CI preference modes.  Swift compiler observations share
+accepted/rejected cases without requiring Python metadata; independent CI expectations distinguish
+preferred, supported, and unsupported declarations with stable diagnostic ordering and an
+external-tool execution guard.  Shared workflow version tests separate complete
+observation/provenance contracts (`checks/test_u_toolchain_policy.py`) from malformed documents,
+missing declarations, and unsupported references (`checks/test_u_toolchain_policy_inputs.py`).
+Resolution never borrows environment or matrix values from sibling jobs; roles come from the caller,
+and each workflow retains its original bytes.  Missing, undecodable, and permission-denied Swift
+inputs assert exact diagnostics and unchanged input bytes.  Swift policy permission cases require
+one read per local, manifest, and workflow input in that order, including after a failed read.
+Escaping symlink cases retain consumers and outside targets within one pytest-owned directory,
+verify that rejected targets stay unopened, and compare all fixture bytes.  Loader defaults are
+tested under `config/`.  Subprocess tests use timeouts; Make runs against a temporary copy of the
+Makefile, and Make and Git fixtures exclude inherited tool configuration where it can change the
+result.  Synthetic inventory Git commands discard inherited `GIT_*` controls and disable
+system/global configuration, preserving ordinary process settings such as `PATH`.  The Make runner
+derives configurable variables from the copied Makefile and strips caller overrides such as
+`TEST_ARGS`; pass deliberate overrides as Make command arguments instead.  Header-policy unit
+fixtures simulate missing Git by default, with explicit subprocess outcomes for inventory cases.
+Required-file and header-policy cases use separate class suites.  Configuration cases share a writer
+for standalone and embedded policy tables, including array tables.  Directive presence, optional
+schema preambles, required maintainer notes, and rule ordering are parameterized with fresh
+consumers and file-byte snapshots, including rejected inputs.  Actionlint unit tests inspect the
+temporary source view during the mocked tool call and check cleanup after successful execution, tool
+failure, and process-launch failure.
 
-Installed-CLI scenarios share a module-scoped environment per artifact, but each consumer check
-gets its own temporary project. Help and version checks exercise both the console script and
-module entry point for each artifact. Shared class-level entry-point cases also run Markdown and
-file policies through both interfaces, without a pass-through Boolean fixture. Passing and
-failing policy cases compare complete command output and all consumer-file bytes after checking.
-Installed inventory cases verify committed text/binary checksums and revision bindings in JSON
-and SPDX, despite staged and worktree edits. Standalone-profile cases assert complete
-selected-check results. Version output must equal the selected artifact filename version rather
-than merely parse as a version. Coverage is diagnostic; no reduced threshold masks regressions.
+Installed-CLI scenarios share a module-scoped environment per artifact, but each consumer check gets
+its own temporary project.  Help and version checks exercise both the console script and module
+entry point for each artifact.  Shared class-level entry-point cases also run Markdown and file
+policies through both interfaces, without a pass-through Boolean fixture.  Passing and failing
+policy cases compare complete command output and all consumer-file bytes after checking.  Installed
+inventory cases verify committed text/binary checksums and revision bindings in JSON and SPDX,
+despite staged and worktree edits.  Standalone-profile cases assert complete selected-check results.
+Version output must equal the selected artifact filename version rather than merely parse as a
+version.  Coverage is diagnostic; no reduced threshold masks regressions.
 
 E2e scenarios use class suite instance methods and immutable outer parameter tables.  Installed
 release-contract cases share console/module selection at class scope, retaining independent consumer
 inputs and both distribution formats.
 
-`e2e/conftest.py` supplies artifact installations shared by the e2e modules, with the process
-helper in `support/installation.py`. `make test-installation` selects the entire e2e directory,
-including the [consumer examples]. `support/examples.py` parameterizes Swift, Python and Python
-CDK consumers, copies their maintained inputs and supplies independent drift cases to
-integration and installed execution tests. Each consumer's own pinned hook runner is selected
-for that example. The latter install the example's pinned pre-commit runner alongside the wheel
-or sdist under test, put installed commands on PATH, and clear inherited Make/Git/hook
-overrides. Each case owns a disposable consumer.
+`e2e/conftest.py` supplies artifact installations shared by the e2e modules, with the process helper
+in `support/installation.py`.  `make test-installation` selects the entire e2e directory, including
+the [consumer examples].  `support/examples.py` parameterizes Swift, Python, Python CDK, dbt, and
+Markdown consumers, copies their maintained inputs, and supplies independent drift cases to
+integration and installed execution tests.  Each consumer's own pinned hook runner is selected for
+that example.  The latter install the example's pinned pre-commit runner alongside the wheel or
+sdist under test, put installed commands on PATH, and clear inherited Make/Git/hook overrides.  Each
+case owns a disposable consumer.
 
 Integration example cases share a function-scoped guardrails/JSON argument fixture.  It returns a
-fresh list for the CLI contract; command execution, diagnostics and byte snapshots remain explicit
+fresh list for the CLI contract; command execution, diagnostics, and byte snapshots remain explicit
 in each test.
 
-Consumer adoption tests execute Make, a Git commit through an actually installed pre-commit
-hook, and the workflow step's command locally. Matching cases pass; documentation failures fail
-every caller; recipe, hook-argument, CI-command and working-directory drift fail Make and
-Git-hook execution with specific diagnostics. Source-byte comparisons exclude disposable Git
-metadata and keep tool caches outside consumers. These tests require Git, Make and a POSIX shell
-and run on Linux/macOS; Windows skips these examples while retaining native installed-CLI tests.
-Integration tests also reject changed Python-version and dependency declarations in Python/CDK
-consumers while their wiring remains valid. Application tests and CDK synthesis are separate
-optional commands in each example. Local execution does not establish hosted workflow results,
-installation from the examples' Git pins, or branch enforcement.
+Consumer adoption tests execute Make, a Git commit through an actually installed pre-commit hook,
+and the workflow step's command locally.  Matching cases pass; documentation failures fail every
+caller; recipe, hook-argument, CI-command, and working-directory drift fail Make and Git-hook
+execution with specific diagnostics.  Source-byte comparisons exclude disposable Git metadata and
+keep tool caches outside consumers.  These tests require Git, Make, and a POSIX shell and run on
+Linux/macOS; Windows skips these examples while retaining native installed-CLI tests.  Integration
+tests also reject changed Python-version and dependency declarations in Python/CDK consumers while
+their wiring remains valid.  Application tests and CDK synthesis are separate optional commands in
+each example.  Local execution does not establish hosted workflow results, installation from the
+examples' Git pins, or branch enforcement.
 
-Guardrail contract fixtures live in `tests/support/guardrails.py` and serve configuration, checker
+The dbt and Markdown examples also carry independent domain mutations through the public CLI, Make,
+installed hooks, and local workflow commands. dbt metadata-only checks pass without the installed
+fixture, while full checks reject missing bytes.  Markdown copies initialize a temporary Git index
+so Title Case and reference-policy failures exercise tracked files.  Artifact contracts verify that
+source distributions retain every new example input, including hidden wiring.
+
+Guardrail contract fixtures live in `tests/support/guardrails.py` and serve configuration, checker,
 and CLI tests.  Cases cover non-Python consumers, explicit profiles, structured results, root
-containment and independently reported Make/hook/workflow drift without executing those inputs.
+containment, and independently reported Make/hook/workflow drift without executing those inputs.
 Guardrail configuration cases compare complete defaults, exact identifier/path diagnostics, and
 unchanged policy snapshots.  Invalid settings, self-inspecting profiles, and escaping symlinks run
 under both standalone and embedded policy, sharing `PolicyWriter` with the snapshot cases.  Their
@@ -741,7 +748,7 @@ independently of expected diagnostics.  Missing-input cases cover every nonempty
 exact native errors and one read per Make/hook/workflow input in that order.  Malformed-YAML cases
 isolate hooks, workflows, and both; native parser errors, owned duplicate-key errors, and invalid
 contract shapes have complete ordered expectations.  Shared parameterized fixtures prepare matching,
-Make, hook and workflow cases for standalone, default-selection and self-inspecting profile
+Make, hook, and workflow cases for standalone, default-selection, and self-inspecting profile
 commands.  In-process and installed tests give each combination a fresh consumer.
 `support/files.py` provides recursive byte snapshots, including nested files, for read-only
 comparisons; these snapshots do not record empty directories or file metadata.
@@ -753,7 +760,7 @@ form runs alone and after a plain heading to verify shared duplicate counters; p
 isolated between documents in either inspection order.
 
 Markdown destination tests live in `unit/checks/test_u_docs.py`; heading collisions, explicit
-anchors and per-run target caching live in `checks/test_u_docs_anchors.py`.  Cache cases cross dot,
+anchors, and per-run target caching live in `checks/test_u_docs_anchors.py`.  Cache cases cross dot,
 encoded, and symlink aliases with single/multiple sources, then edit the target to require fresh
 anchors on the next validation run.  Initial, unchanged, and edited stages each use a fresh spy and
 require one canonical target scan, preserving fixture bytes and complete findings.  Markdown suffix
@@ -772,7 +779,7 @@ symlink.  Explicit external Markdown destinations remain unopened when the sourc
 consumer bytes and link identity preserved.  Separate discovery cases retain exactly one lexical
 source-symlink read and propagate invalid UTF-8 errors, preserving the documented distinction
 between source selection and link-target confinement.  Reference/image cases live in
-`checks/test_u_docs_references.py`, where wrapped, titled and spaced destinations cross unused
+`checks/test_u_docs_references.py`, where wrapped, titled, and spaced destinations cross unused
 standalone definitions with explicit full link/image references.  Accepted and rejected
 reference/image syntax shares target setup, including full and collapsed image references with
 normalized or undefined labels.  Symlink cases require exactly one source-document open and verify
@@ -796,9 +803,9 @@ Its case IDs stay independent of raw workflow text, and complete native YAML err
 separate safe parse.  Exception cases cross both privileged triggers, inclusive/future/expired
 reviews, trigger removal, and direct head checkout: approvals never authorize privileged checkout,
 and combined findings retain their order.  Escaping workflow targets remain unopened whether their
-bytes are readable or undecodable.  npm shape/lockfile cases share one harness with exact ordered
+bytes are readable or undecodable. npm shape/lockfile cases share one harness with exact ordered
 reads and independent native JSON error details.  Drift cases use explicit ordered diagnostics,
-including simultaneous root/resolved mismatches.  npm matrices share one immutable dependency-group
+including simultaneous root/resolved mismatches. npm matrices share one immutable dependency-group
 list and require complete drift diagnostics.  Safety traversal cases reuse the scoped
 `DiscoveryFault` and cover empty and interrupted glob results with independent, same-named
 workflows.  Failed-pattern partial inventories are discarded; later workflows and npm pairs retain
@@ -807,7 +814,7 @@ including recursive and shared aliases.
 
 Shared YAML traversal tests cover deep parsed containers, depth-first order, caller-supplied visited
 sets, and repeated aliases.  Checker tests separately verify cyclic YAML input, retained policy
-diagnostics and unchanged source bytes.  Mapping/sequence cycle text is parameterized directly,
+diagnostics, and unchanged source bytes.  Mapping/sequence cycle text is parameterized directly,
 preserving explicit case IDs and independent workflow-policy selections.  Traversal depth tests
 construct Python containers directly so parser limits do not mask walker bugs.  Parser cases share a
 frozen `YamlParser` fixture selecting text or file input.  File cases verify byte preservation even
