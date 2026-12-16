@@ -182,7 +182,9 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
-No changes recorded.
+- Add independently copyable dbt and Markdown consumers with explicit profiles, pinned tool inputs,
+  shared Make/hook/CI entry points, synthetic dbt fixtures, and installed-artifact drift checks.
+  Preserve Git-tracked Markdown coverage and package the examples in source distributions.
 
 ## [0.25.0] - 2026-12-16
 

@@ -152,9 +152,10 @@ publishing is not configured; see the [release policy].
 
 Guardrail parity keeps reading Make recipes across non-recipe comments, accepting comment-only
 separators without allowing them to hide extra commands.  The runnable [consumer examples] cover AWS
-CDK (Python only), Python, and Swiftrepositories, each with its own explicit policy, Make target,
-local Git hook, and CI workflow.  Shared installed-artifact tests exercise the actual callers and
-intentional drift while retaining language-specific dependency and Python-policy checks.
+CDK (Python only), dbt package integrity, tracked Markdown style, Python, and Swift, each with its
+own explicit policy, Make target, local Git hook, and CI workflow.  Shared installed-artifact tests
+exercise the actual callers and intentional drift while retaining language-specific dependency and
+Python-policy checks.
 
 Python-policy checks report unresolved environment or matrix version references even alongside valid
 declarations; package and embedded Ruff settings are validated from the same metadata read.
