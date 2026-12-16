@@ -2,7 +2,7 @@
 CODE_OF_CONDUCT.md
 popo
 
-Copyright © 2026 Dagitali LLC. All rights reserved.
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
 Participation standards, private reporting, and proportionate moderation.
 
@@ -62,28 +62,28 @@ that center our shared values, including:
 We agree to restrict the following behaviors in our community.  Instances, threats, and promotion of
 these behaviors are violations of this Code of Conduct.
 
-1. **Harassment.** Violating explicitly expressed boundaries or engaging in unnecessary personal
+1. **Harassment.** V iolating explicitly expressed boundaries or engaging in unnecessary personal
    attention after any clear request to stop.
-2. **Character attacks.** Making insulting, demeaning, or pejorative comments directed at a
+2. **Character attacks.**  Making insulting, demeaning, or pejorative comments directed at a
    community member or group of people.
-3. **Stereotyping or discrimination.** Characterizing anyone’s personality or behavior on the basis
+3. **Stereotyping or discrimination.**  Characterizing anyone’s personality or behavior on the basis
    of immutable identities or traits.
-4. **Sexualization.** Behaving in a way that would generally be considered inappropriately intimate
+4. **Sexualization.**  Behaving in a way that would generally be considered inappropriately intimate
    in the context or purpose of the community.
 5. **Violating confidentiality**.  Sharing or acting on someone's personal or private information
    without their permission.
-6. **Endangerment.** Causing, encouraging, or threatening violence or other harm toward any person
+6. **Endangerment.**  Causing, encouraging, or threatening violence or other harm toward any person
    or group.
 7. Behaving in other ways that **threaten the well-being** of our community.
 
 ### Other Restrictions
 
-1. **Misleading identity.** Impersonating someone else for any reason, or pretending to be someone
+1. **Misleading identity.**  Impersonating someone else for any reason, or pretending to be someone
    else to evade enforcement actions.
-2. **Failing to credit sources.** Not properly crediting the sources of content you contribute.
+2. **Failing to credit sources.**  Not properly crediting the sources of content you contribute.
 3. **Promotional materials**.  Sharing marketing or other commercial content in a way that is
    outside the norms of the community.
-4. **Irresponsible communication.** Failing to responsibly present content which includes, links or
+4. **Irresponsible communication.**  Failing to responsibly present content which includes, links, or
    describes any other restricted behaviors.
 
 ## Reporting an Issue
@@ -159,10 +159,10 @@ Contributor Covenant is stewarded by the Organization for Ethical Source and lic
 [CC BY-SA 4.0].
 
 For answers to common questions about Contributor Covenant, see the FAQ at
-[https://www.contributor-covenant.org/faq][FAQ]. Translations are provided at
-[https://www.contributor-covenant.org/translations][Translations]. Additional enforcement and
+[https://www.contributor-covenant.org/faq][FAQ].  Translations are provided at
+[https://www.contributor-covenant.org/translations][Translations].  Additional enforcement and
 community guideline resources can be found at
-[https://www.contributor-covenant.org/resources][Resources]. The enforcement ladder was inspired by
+[https://www.contributor-covenant.org/resources][Resources].  The enforcement ladder was inspired by
 the work of [Mozilla’s code of conduct team][Mozilla].
 
 [CC BY-SA 4.0]: https://creativecommons.org/licenses/by-sa/4.0/

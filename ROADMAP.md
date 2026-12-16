@@ -2,7 +2,7 @@
 ROADMAP.md
 popo
 
-Copyright © 2026 Dagitali LLC. All rights reserved.
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
 Current foundations and evidence required for future scope decisions.
 
@@ -13,10 +13,10 @@ Maintainer Notes
 
 # Roadmap
 
-This is the canonical active roadmap for planning and readiness. Priorities depend on consumer
-evidence rather than a fixed release schedule or a commitment to new features. Current
+This is the canonical active roadmap for planning and readiness.  Priorities depend on consumer
+evidence rather than a fixed release schedule or a commitment to new features.  Current
 implementation is described by the [README]; version-specific scope and validation belong in the
-[release archive]. Keep completed work in those records and current priorities here.
+[release archive].  Keep completed work in those records and current priorities here.
 
 - [Current Foundations](#current-foundations)
 - [Near-Term Review](#near-term-review)
@@ -39,29 +39,29 @@ every capability in the working development line.
 ## Near-Term Review
 
 Use the [adoption playbook] to compare Popo with a consumer's existing checks before retiring them.
-Collect small, sanitized fixtures for unsupported behavior or compatibility gaps. Prioritize
+Collect small, sanitized fixtures for unsupported behavior or compatibility gaps.  Prioritize
 demonstrated requirements and preserve consumer-specific policies instead of importing them into
 generic validators.
 
-Keep configuration, diagnostics, docs, and regression cases synchronized. Use the [interface
-checklist] to decide whether a proposed extension changes an existing contract.
+Keep configuration, diagnostics, docs, and regression cases synchronized.  Use the
+[interface checklist] to decide whether a proposed extension changes an existing contract.
 
 ## Before Broader Publication
 
 Any proposal to publish to an additional package index needs explicit authorization, confirmed
 package ownership, a reviewed publication mechanism, and installation validation from the published
-artifacts. PyPI publication is not currently configured.
+artifacts.  PyPI publication is not currently configured.
 
 Before claiming stable support, define the public compatibility boundary, maintenance expectations,
-deprecation policy, and representative consumer evidence. No stable-release date or support window
-is promised here. The [release policy] remains authoritative for current delivery.
+deprecation policy, and representative consumer evidence.  No stable-release date or support window
+is promised here.  The [release policy] remains authoritative for current delivery.
 
 ## Future Opportunities
 
 Consider additional formats or policy domains only when repeatable consumer evidence establishes
-their inputs, ownership, failure behavior, and test strategy. Evaluate extensions against [design
-guidance]. Automatic fixes, cloud operations, and hosted administration would require separate scope
-decisions; they are not implied by this roadmap.
+their inputs, ownership, failure behavior, and test strategy.  Evaluate extensions against
+[design guidance].  Automatic fixes, cloud operations, and hosted administration would require
+separate scope decisions; they are not implied by this roadmap.
 
 [release policy]: CONTRIBUTING.md#release-policy
 [design guidance]: DESIGN.md

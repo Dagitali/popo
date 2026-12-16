@@ -2,7 +2,7 @@
 CHANGELOG.md
 popo
 
-Copyright © 2026 Dagitali LLC. All rights reserved.
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
 Public history of user-visible changes and compatibility corrections.
 
@@ -14,9 +14,9 @@ Maintainer Notes
 
 # Changelog
 
-This file records concise, user-visible changes. The [release notes archive] indexes detailed scope,
-compatibility, validation evidence, and release status; shared guidance lives in its [reading
-guide].
+This file records concise, user-visible changes.  The [release notes archive] indexes detailed
+scope, compatibility, validation evidence, and release status; shared guidance lives in its
+[reading guide].
 
 The format is based on [Keep a Changelog], and this project follows [Semantic Versioning].
 
@@ -186,20 +186,20 @@ No changes recorded.
 
 ## [0.25.0] - 2026-12-16
 
-- Add opt-in CommonMark Title Case, brand exceptions, reference ordering and footer policy to
+- Add opt-in CommonMark Title Case, brand exceptions, reference ordering, and footer policy to
   `check-docs`, preserving existing default behavior and its success-message contract.
-- Add explicit `check-file-manifest`, `check-uv-sources` and `check-dbt-package` commands for
-  reviewed byte contracts, approved locked sources and installed shared SQL integrity.
-- Add explicit GUI-safe hook installation, registry inventory export and disposable
+- Add explicit `check-file-manifest`, `check-uv-sources`, and `check-dbt-package` commands for
+  reviewed byte contracts, approved locked sources, and installed shared SQL integrity.
+- Add explicit GUI-safe hook installation, registry inventory export, and disposable
   default/alternate bootstrap verification through `python -m popo.repository_tools`.
-- Keep ordinary checks read-only and retain consumer-owned identities, paths and immutable pins.
+- Keep ordinary checks read-only and retain consumer-owned identities, paths, and immutable pins.
   Reject malformed native-check inputs through structured configuration diagnostics.
 - Preserve reference footers in bootstrap commit probes and verify immutable inputs after hook
   commits as well as after installation and validation.
-- Standardize internal relative imports, multiline signatures, logical ordering, module overviews
+- Standardize internal relative imports, multiline signatures, logical ordering, module overviews,
   and typed NumPy docstrings; align test-module summaries with the suite conventions.
 - Document consumer migration and pre-install source-validation boundaries without inventing release
-  pins or changing dependency declarations, Python support or publication controls.
+  pins or changing dependency declarations, Python support, or publication controls.
 
 ## [0.24.8] - 2026-12-12
 
@@ -401,9 +401,9 @@ No changes recorded.
 
 - Alphabetize Python tool tables and distinguish reusable pytest/Ruff defaults from package and
   consumer policy; align pytest's minimum with 9.1 within the existing >=9.1.1 development
-  constraint, preserving packaging, discovery, coverage, typing and lint rules.
-- Document shared-configuration boundaries while retaining project-specific metadata, source layouts,
-  warning policy and native application checks.
+  constraint, preserving packaging, discovery, coverage, typing, and lint rules.
+- Document shared-configuration boundaries while retaining project-specific metadata, source
+  layouts, warning policy, and native application checks.
 
 ## [0.17.1] - 2026-11-06
 
@@ -414,7 +414,7 @@ No changes recorded.
   with helper exclusions, and share Ruff dependency constraints through a YAML anchor.
 - Move autopep8 line-length policy into `pyproject.toml`, preserving Ruff-compatible formatting;
   document shared-hook packaging boundaries while retaining repository-specific security, branch,
-  tool-version and native-check policy.
+  tool-version, and native-check policy.
 
 ### Fixed
 
@@ -425,14 +425,14 @@ No changes recorded.
 
 ### Added
 - Extend opt-in Apple metadata checks with all-configuration scope, typed optional expectations,
-  required-anywhere keys, forbidden key patterns and explicit discovered-file rule coverage; keep
-  directory discovery confined, nonrecursive, read-only and failure-redacted.
+  required-anywhere keys, forbidden key patterns, and explicit discovered-file rule coverage; keep
+  directory discovery confined, nonrecursive, read-only, and failure-redacted.
 
 ### Changed
 
 - Reuse compiled key patterns in policy contradiction checks and metadata validation, combine
-  positive-key sets directly and stream expected values without tuple copies, preserving validation
-  order, substring matching and diagnostics.
+  positive-key sets directly, and stream expected values without tuple copies, preserving validation
+  order, substring matching, and diagnostics.
 - Consolidate metadata configuration and CLI suites into their existing modules with focused
   classes, preserving cases and docstrings; assert ordered JSON diagnostics and command/pass fields
   and guard aggregate-check process creation through Popen.
@@ -442,16 +442,16 @@ No changes recorded.
 ### Added
 
 - Add standalone `apple-release-identity` text/JSON reporting with exact native target/configuration
-  selection, agreed numeric version/build normalization, explicit tag matching and value-redacted
+  selection, agreed numeric version/build normalization, explicit tag matching, and value-redacted
   failures; share confined literal paths and Xcode reference resolution with Apple metadata checks.
 
 ### Changed
 
 - Track release version/build pairs together and avoid temporary intersection sets and redundant
-  target validation, preserving literal agreement, diagnostic order, normalization and existing
+  target validation, preserving literal agreement, diagnostic order, normalization, and existing
   metadata selection behavior.
-- Consolidate release policy, identity, CLI and installed-command tests with named mutations, exact
-  diagnostics, explicit UTF-8 fixtures, independent text/JSON failures and unchanged-file
+- Consolidate release policy, identity, CLI, and installed-command tests with named mutations, exact
+  diagnostics, explicit UTF-8 fixtures, independent text/JSON failures, and unchanged-file
   assertions; retain both entry points and wheel/sdist installation coverage.
 
 ## [0.15.0] - 2026-11-04
@@ -459,51 +459,51 @@ No changes recorded.
 ### Added
 
 - Add opt-in `check-apple-metadata` for typed XML/binary plist expectations and explicit Xcode
-  target/project configuration contracts, with confined paths, value-redacted diagnostics and
+  target/project configuration contracts, with confined paths, value-redacted diagnostics, and
   text/JSON reports through direct invocation or explicit `check-all` profiles.
 
 ### Changed
 
 - Reuse decoded Apple metadata and failed reads/parses within each validation run; index Xcode
-  configurations once while preserving selection order, native settings identities and independent
+  configurations once while preserving selection order, native settings identities, and independent
   rule findings.  Compile native boundary identifier patterns once per policy load without changing
   Python dotted-name or Swift identifier rules.
 - Consolidate class-based Apple metadata suites with named parameterized cases, exact ordered
-  diagnostics, unique policy mutations, isolated parser/configuration responsibilities and read-only
-  assertions; share platform-aware symlink fixtures across unit and integration tests.
+  diagnostics, unique policy mutations, isolated parser/configuration responsibilities, and
+  read-only assertions; share platform-aware symlink fixtures across unit and integration tests.
 
 ### Fixed
 
 - Reject unquoted OpenStep structural delimiters as scalar values or dictionary keys while retaining
   quoted punctuation; verify empty policies, assertion-free rules, ambiguous configuration names,
-  symlink escapes and fresh reads of repaired inputs on subsequent validation runs.
+  symlink escapes, and fresh reads of repaired inputs on subsequent validation runs.
 
 ## [0.14.0] - 2026-10-31
 
 ### Added
 
 - Add read-only `coverage-summary` with LLVM/xccov adapters, POSIX source selection, aggregate
-  Markdown/JSON output and redacted failures; keep it outside check profiles without a percentage
+  Markdown/JSON output, and redacted failures; keep it outside check profiles without a percentage
   gate.
 
 ### Changed
 
 - Stream source inspection and text reporting, reuse boundary-read caches, bound source-guide
   matching, and mask Swift noncode with translation tables; preserve diagnostic order, duplicates,
-  Unicode positions, LF boundaries, JSON schemas and exit codes.
+  Unicode positions, LF boundaries, JSON schemas, and exit codes.
 - Simplify callable documentation checks, scoped Python/Swift toolchain normalization, dependency
-  layout discovery, automation defaults and YAML traversal while preserving native language rules,
-  scope precedence, provenance, lazy selection, explicit empty arrays and cycle/alias handling.
-- Consolidate and parameterize configuration, source, Markdown, dependency, npm, safety and hosted
-  policy tests with named cases, exact diagnostics, unique mutation markers and read-only
-  assertions; retain native Python/Swift differences, validation precedence and documented fixture
+  layout discovery, automation defaults, and YAML traversal while preserving native language rules,
+  scope precedence, provenance, lazy selection, explicit empty arrays, and cycle/alias handling.
+- Consolidate and parameterize configuration, source, Markdown, dependency, npm, safety, and hosted
+  policy tests with named cases, exact diagnostics, unique mutation markers, and read-only
+  assertions; retain native Python/Swift differences, validation precedence, and documented fixture
   contracts.
-- Strengthen CLI, reporting and guardrail tests with independent success/failure scenarios, complete
-  text/JSON assertions, explicit-root and relative-override checks, redaction, process-launch guards
-  and unchanged-input checks across repository and artifact roots.
+- Strengthen CLI, reporting, and guardrail tests with independent success/failure scenarios,
+  complete text/JSON assertions, explicit-root and relative-override checks, redaction,
+  process-launch guards, and unchanged-input checks across repository and artifact roots.
 - Split the oversized source-parity suite into focused modules with shared Python/Swift fixtures;
   expand coverage for documentation rules, iterator failures, source-guide reads, toolchain
-  literals, standalone-policy precedence, header preambles, Markdown anchors and npm specification
+  literals, standalone-policy precedence, header preambles, Markdown anchors, and npm specification
   shapes.
 
 ### Fixed
@@ -511,10 +511,10 @@ No changes recorded.
 - Resolve actionlint temporary views before execution so both output streams map canonicalized paths
   back to sources through symlinked temporary roots, avoiding duplicate macOS `/private` prefixes
   while preserving validator status and source files.
-- Correct Python generator documentation requirements for yields in nested defaults, decorators and
+- Correct Python generator documentation requirements for yields in nested defaults, decorators, and
   class-header expressions without attributing nested callable bodies to their enclosing scope.
 - Aggregate coverage records by distinct selected path, preserving LLVM addition, Xcode best-count
-  selection, adapter-specific zero-total handling and record-validation error precedence.
+  selection, adapter-specific zero-total handling, and record-validation error precedence.
 
 ## [0.13.0] - 2026-10-29
 
@@ -522,91 +522,91 @@ No changes recorded.
 
 - Integrate `tree-sitter>=0.26.0,<0.27` and `tree-sitter-swift>=0.7.4,<0.8`, with synchronized
   minimum constraints and a shared Swift concrete-syntax view for source and boundary checks.
-  Recognize same-line declarations/imports, mask regex literals, preserve UTF-8 character locations
+  Recognize same-line declarations/imports, mask regex literals, preserve UTF-8 character locations,
   and attach documentation to its declaration.  Retain bounded callable analysis and lexical
   recovery for grammar errors without running the Swift compiler or consumer code.
 
 ### Changed
 
-- Standardize Python/Swift declaration, signature, documentation and boundary adapters through
-  structural protocols, immutable observations and shared fact factories.  Align helper names and
+- Standardize Python/Swift declaration, signature, documentation, and boundary adapters through
+  structural protocols, immutable observations, and shared fact factories.  Align helper names and
   parameter/result/exception docstrings while retaining Python AST traversal, NumPy Returns/Yields/
   Raises, DocC Returns/Throws, Swift spacing and unsupported-signature rules, native ownership and
   import matching, and language-specific parsing/recovery behavior.
-- Share Python syntax parsing, docstring spans and redacted syntax findings through
+- Share Python syntax parsing, docstring spans, and redacted syntax findings through
   `_python_syntax.py`; name the Swift view `ParsedSwiftSource`.  Centralize parameter-layout,
-  documentation presence/contract, import-boundary and symbol evaluation while retaining receiver,
-  annotation, generator, explicit-raise, throws/rethrows and alias/token semantics.
-- Stream source discovery, Markdown references, documentation matches and native syntax scans; reuse
+  documentation presence/contract, import-boundary, and symbol evaluation while retaining receiver,
+  annotation, generator, explicit-raise, throws/rethrows, and alias/token semantics.
+- Stream source discovery, Markdown references, documentation matches, and native syntax scans; reuse
   immutable evidence and source offsets, and skip disabled-rule analysis.  Preserve diagnostic
-  order, partial traversal results, Unicode/CRLF locations, duplicate handling and read-only checks.
+  order, partial traversal results, Unicode/CRLF locations, duplicate handling, and read-only checks.
 - Prune ignored Markdown source directories before traversal instead of scanning generated/vendor
   trees and filtering afterward; retain sorted results and lexical symlink/directory selection.
 - Discover both automation YAML suffixes in one traversal, avoiding duplicate directory scans and an
   intermediate combined tuple while preserving native case and symlink matching.
-- Reuse automation YAML reads, actionlint reference resolutions and boundary ownership observations
+- Reuse automation YAML reads, actionlint reference resolutions, and boundary ownership observations
   within each validation run, with fresh reads on later runs.  Resolve scoped workflow environment
   references through read-only views while retaining precedence and validation of every scope.
 - Deduplicate pending actionlint source paths while preserving last-reference-first priority, cycle
-  handling, single reads and first-error precedence.
+  handling, single reads, and first-error precedence.
 - Index import-boundary policy names once per evaluation and match dotted ancestors without scanning
   every configured name; preserve exact Swift matching and diagnostic order.
-- Share UTF-8 input/error orchestration across source, log and test-result checks, canonical
+- Share UTF-8 input/error orchestration across source, log, and test-result checks, canonical
   calendar dates across approval loaders, and cycle-safe workflow safety traversal.  Simplify
-  slotted hosted records, JSON decoding, configuration key checks and malformed dependency-metadata
-  fallbacks; retain expiry policy, sanitized evidence, finding order and propagated read/decode
+  slotted hosted records, JSON decoding, configuration key checks, and malformed dependency-metadata
+  fallbacks; retain expiry policy, sanitized evidence, finding order, and propagated read/decode
   errors.  Yield shared inspection findings incrementally, avoiding intermediate aggregate and
   per-file log/result finding lists while retaining public list results.  Reuse source-validation
-  result lists across limit, documentation and convention stages; accept single-pass inspectors.
+  result lists across limit, documentation, and convention stages; accept single-pass inspectors.
 - Hash committed inventory blobs through read-only buffer views, preserving checksums, batch
-  validation, path ordering and memory limits; avoid whole-file copies during Swift lexical scans.
+  validation, path ordering, and memory limits; avoid whole-file copies during Swift lexical scans.
 - Alphabetize Python functions and methods while preserving fixture dependencies; complete NumPy
-  docstrings with parameter, result and propagated-exception contracts within 79 columns.  Condense
+  docstrings with parameter, result, and propagated-exception contracts within 79 columns.  Condense
   changelog history into consistently ordered conventional subsections.
 - Consolidate deterministic class-based tests with parameterized policy/language/input matrices,
-  isolated fixtures, fresh exception instances and precise platform-capability skips.  Strengthen
+  isolated fixtures, fresh exception instances, and precise platform-capability skips.  Strengthen
   exact ordered/redacted diagnostics, configuration precedence, threshold and version boundaries,
   parser non-execution, symlink containment, input snapshots, aggregate continuation, actionlint
-  cleanup and installed-artifact reporting coverage.  Move log configuration cases into their own
-  suite, reuse UTF-8 writers and cover every line-separator spelling with read-only snapshots.
+  cleanup, and installed-artifact reporting coverage.  Move log configuration cases into their own
+  suite, reuse UTF-8 writers, and cover every line-separator spelling with read-only snapshots.
   Replace redundant log-root error helpers with signature-checked mocks that verify the selected
   root and preserve fixture bytes after failures.  Verify test-result overrides fail before
   discovery or reads, cover every root-selection mode, and assert that explicit summaries are read
   once without opening sibling reports.  Use immutable changelog expectations and exact version
-  diagnostics; exercise leap-century dates, duplicate-heading precedence and version rejection
+  diagnostics; exercise leap-century dates, duplicate-heading precedence, and version rejection
   before filesystem inspection.  Share isolated GitHub process mocks, compare complete adapter
   responses and GET invocations, and extend pagination failure/redaction cases without network
   access.  Consolidate workflow/composite-action pinning regressions into named parameterized cases,
-  preserving mutable-tag diagnostics, local/container exemptions and uppercase-SHA acceptance.
+  preserving mutable-tag diagnostics, local/container exemptions, and uppercase-SHA acceptance.
   Separate accepted and rejected Python workflow-parser settings with shared policy fixtures and
-  independent loader cases, including malformed booleans, numbers, arrays and tables.  Reuse a UTF-8
-  source-selection policy writer with portable path escaping, and verify malformed include/exclude
-  arrays consistently across Python, Swift and log configuration.  Check guardrail default fields
-  together to avoid repeated consumer setup, and preserve policy file snapshots when validating
-  configuration-read reuse.  Share expected coverage metric names and replace partial/vacuous
-  aggregation assertions with complete ordered metric comparisons, retaining independent LLVM and
-  Xcode contracts.  Move shared calendar parsing out of safety-policy tests, separate
-  accepted/rejected cases and cover date bounds, Unicode digits and trailing whitespace
+  independent loader cases, including malformed booleans, numbers, arrays, and tables.  Reuse a
+  UTF-8 source-selection policy writer with portable path escaping, and verify malformed
+  include/exclude arrays consistently across Python, Swift, and log configuration.  Check guardrail
+  default fields together to avoid repeated consumer setup, and preserve policy file snapshots when
+  validating configuration-read reuse.  Share expected coverage metric names and replace
+  partial/vacuous aggregation assertions with complete ordered metric comparisons, retaining
+  independent LLVM and Xcode contracts.  Move shared calendar parsing out of safety-policy tests,
+  separate accepted/rejected cases, and cover date bounds, Unicode digits, and trailing whitespace
   independently of approval expiry.  Move Python source-setting rejections into configuration tests,
-  remove duplicated escape cases and check missing-policy diagnostics consistently across Python,
-  Swift and logs.  Verify Python documentation-span collection and native traversal preserve
+  remove duplicated escape cases, and check missing-policy diagnostics consistently across Python,
+  Swift, and logs.  Verify Python documentation-span collection and native traversal preserve
   complete AST fields and locations, alongside existing identity/order checks; clarify syntax-test
-  parameter docs.  Reuse selection-policy byte snapshots, verify exact standalone reads and provide
+  parameter docs.  Reuse selection-policy byte snapshots, verify exact standalone reads, and provide
   valid fallback metadata when testing malformed standalone precedence; preserve rejected policy
   files.  Consolidate automation array-shape rejection into named cross-setting cases, covering
   invalid scalars and array elements for both policy sources without duplicated one-off scenarios.
   Isolate synthetic inventory Git commands from inherited repository/transport overrides and
   system/global configuration while retaining ordinary process settings and bounded execution.
-  Exercise first, last and multiple failing checks in reporting matrices, preserving aggregate
-  status, ordered diagnostics, per-check summaries and caller-owned result lists.  Share file-policy
-  namespace setup across standalone and embedded configuration, including rule and exception array
-  tables; preserve all valid/rejected fixture bytes during loader checks.  Merge misspelled
-  boundary-layer rules into the shared language matrix, reuse UTF-8 writers and assert that rejected
-  result/boundary configuration leaves consumer files unchanged.  Assert complete Markdown
-  reference/image diagnostic lists and exact source lines instead of substring presence; preserve
-  fixture bytes for both passing and failing document cases.  Give Swift-policy mutations exact
-  diagnostics and isolated failure conditions; retain preferred compiler membership when testing
-  normalized duplicates and verify read-only loader failures.
+  Exercise first, last, and multiple failing checks in reporting matrices, preserving aggregate
+  status, ordered diagnostics, per-check summaries, and caller-owned result lists.  Share
+  file-policy namespace setup across standalone and embedded configuration, including rule and
+  exception array tables; preserve all valid/rejected fixture bytes during loader checks.  Merge
+  misspelled boundary-layer rules into the shared language matrix, reuse UTF-8 writers, and assert
+  that rejected result/boundary configuration leaves consumer files unchanged.  Assert complete
+  Markdown reference/image diagnostic lists and exact source lines instead of substring presence;
+  preserve fixture bytes for both passing and failing document cases.  Give Swift-policy mutations
+  exact diagnostics and isolated failure conditions; retain preferred compiler membership when
+  testing normalized duplicates and verify read-only loader failures.
 
 ### Fixed
 
@@ -625,24 +625,24 @@ No changes recorded.
 ### Added
 
 - Add opt-in `check-test-results` with an Xcode-summary adapter, configurable acceptance counts,
-  explicit artifact selection and redacted diagnostics.
-- Add `check-swift-boundaries` with consumer-named layers, import/symbol restrictions and shared
+  explicit artifact selection, and redacted diagnostics.
+- Add `check-swift-boundaries` with consumer-named layers, import/symbol restrictions, and shared
   Swift lexical masking.
-- Add `check-python-boundaries` with AST-based imports, relative import resolution and alias-aware
+- Add `check-python-boundaries` with AST-based imports, relative import resolution, and alias-aware
   explicit symbols.  All result/boundary commands support profiles and text/JSON reporting.
 
 ### Changed
 
-- Share boundary policy models, confined input reads and analyzer orchestration through a typed
+- Share boundary policy models, confined input reads, and analyzer orchestration through a typed
   protocol while preserving Python AST and Swift lexical dependency semantics.  Share source/log
   pattern validation with setting-specific diagnostics for unsafe selections.  Unify documentation
-  iteration, callable-contract dispatch and post-parse source evaluation; retain native declaration
-  types, NumPy/DocC syntax and language-specific parsing failures.  Clarify Python runtime versus
-  Swift compiler observations, simplify result-adapter dispatch, remove redundant boundary aliases
+  iteration, callable-contract dispatch, and post-parse source evaluation; retain native declaration
+  types, NumPy/DocC syntax, and language-specific parsing failures.  Clarify Python runtime versus
+  Swift compiler observations, simplify result-adapter dispatch, remove redundant boundary aliases,
   and align internal names and docstrings.
 - Modernize test suites with isolated policy fixtures, typed language cases, exact diagnostic
-  assertions and stronger read-once contracts.  Keep unit checks in class suites and shared policy
-  tests in the configuration layer; preserve comments, docstring details and complete coverage.
+  assertions, and stronger read-once contracts.  Keep unit checks in class suites and shared policy
+  tests in the configuration layer; preserve comments, docstring details, and complete coverage.
 
 ### Fixed
 
@@ -658,48 +658,48 @@ No changes recorded.
 - Add opt-in `check-swift-policy` with an independent loader, explicit stable compiler selections,
   local version and package-minimum checks, and scoped CI observations without executing Swift.  Add
   an optional shared scoped workflow parser for Python while retaining its legacy default.
-- Opt-in `check-python-source`, `check-swift-source` and `check-logs` commands with consumer-owned
+- Opt-in `check-python-source`, `check-swift-source`, and `check-logs` commands with consumer-owned
   policies, existing text/JSON reporting, confined input discovery, and redacted log findings.  See
   [source and log checks](docs/source-and-log-checks.md).  Standardize the Swift command and policy
-  as `check-swift-source` / `swift-source`.  Share source-size, documentation-width and source-guide
-  checks; add optional Python NumPy and Swift DocC callable documentation checks with explicit
-  language-specific syntax limits.  Retain shared configuration loading and read-only, redacted
-  input handling.  Separate Python and Swift declaration collection from NumPy/DocC interpretation
-  using shared immutable facts.  Standardize policy keys as `documentation-width` and
+  as `check-swift-source` / `swift-source`.  Share source-size, documentation-width, and
+  source-guide checks; add optional Python NumPy and Swift DocC callable documentation checks with
+  explicit language-specific syntax limits.  Retain shared configuration loading and read-only,
+  redacted input handling.  Separate Python and Swift declaration collection from NumPy/DocC
+  interpretation using shared immutable facts.  Standardize policy keys as `documentation-width` and
   `max-file-lines` and use consistent limit diagnostics; replace the earlier option names without
   aliases.
 
 ### Changed
 
-- Separate hosted configuration, branch-context parsing, API orchestration and reporting; index
+- Separate hosted configuration, branch-context parsing, API orchestration, and reporting; index
   approval findings and cache expected checks per repository.  Preserve required-check unions,
-  missing/inaccessible evidence, exception scope, expiry order and immutable replacement semantics.
+  missing/inaccessible evidence, exception scope, expiry order, and immutable replacement semantics.
 - Separate CLI inventory/audit adapters from dispatch, share format-option setup, and align native
-  Python/Swift command contracts without changing command syntax, streams, exits or policy defaults.
+  Python/Swift command contracts without changing command syntax, streams, exits, or policy defaults.
 - Align Python/Swift source orchestration, syntax discovery, declaration construction, signatures,
-  parameter observations, file overviews, documentation evidence and callable requirements through
+  parameter observations, file overviews, documentation evidence, and callable requirements through
   shared immutable models and matching helper names.  Retain AST versus lexical analysis, native
   NumPy/DocC markup, generator/raise versus throws/rethrows rules, receiver handling, Swift spacing
   and unsupported signatures, and existing diagnostic order.
 - Separate Swift policy parsing and local/workflow observations from loading and comparisons; share
   source-policy defaults and compute per-file documentation settings once.  Preserve
-  language-specific opt-ins, version rules, shared metadata reads and propagated exception
+  language-specific opt-ins, version rules, shared metadata reads, and propagated exception
   contracts.
-- Separate automation source collection, YAML parsing and actionlint execution; read each source
+- Separate automation source collection, YAML parsing, and actionlint execution; read each source
   once and assemble compatibility replacements from original spans, preserving anchors and
   locations.  Separate safety discovery/npm comparison and retain findings preceding malformed data.
 - Separate dependency metadata parsing, committed-tree/blob processing, Markdown target validation,
-  Git header discovery and header/exception parsing from orchestration. Reuse log patterns, relative
-  paths and ignored-directory sets while preserving partial results, ordering, checksums,
-  first-match rules, containment and read-only operation.
+  Git header discovery, and header/exception parsing from orchestration.  Reuse log patterns, relative
+  paths, and ignored-directory sets while preserving partial results, ordering, checksums,
+  first-match rules, containment, and read-only operation.
 - Rename `tests/unit/configs/` to `tests/unit/config/` to mirror the source package, updating module
-  names, contributor commands and documentation; align adapter names and source/policy docstrings.
+  names, contributor commands, and documentation; align adapter names and source/policy docstrings.
 
 ### Fixed
 
 - Read template JSON metadata explicitly as UTF-8 so Unicode names and descriptions validate
   consistently regardless of the machine's default text encoding.  Reject all whitespace in template
-  placeholder refs, including tabs, carriage returns and Unicode whitespace, while preserving valid
+  placeholder refs, including tabs, carriage returns, and Unicode whitespace, while preserving valid
   literal tokens and repeated automation discovery patterns.
 - Restrict release-version components to ASCII digits, rejecting mixed Unicode digits before
   changelog file inspection while preserving optional `v` prefixes and valid numeric cores.
@@ -709,16 +709,16 @@ No changes recorded.
 - Report malformed Markdown URLs without aborting later links, including inline destinations and
   reference definitions; keep remote checks offline.
 - Report orphan template-metadata discovery and companion-inspection errors as redacted findings
-  without aborting later files/directories; pins-only mode still skips metadata inspection. Report
+  without aborting later files/directories; pins-only mode still skips metadata inspection.  Report
   automation-pattern discovery and file-inspection failures without exposing exception text or
-  aborting independent patterns, in both full-contract and pins-only modes. Report safety workflow
+  aborting independent patterns, in both full-contract and pins-only modes.  Report safety workflow
   discovery errors without aborting independent workflow and npm checks.
 - Preserve carriage returns and line feeds in Git-discovered header filenames by capturing binary
   NUL-delimited paths, preventing files from being silently omitted during text-mode decoding.
   Redact malformed source-inventory blob headers, including invalid sizes, from failure messages.
 - Canonicalize package names in exact dependency comparisons so equivalent case and separator
-  spellings do not cause false mismatches; retain version, extras, marker and URL comparisons.
-  Treat quoted Python `None`, `NoReturn` and `Never` return annotations like their unquoted forms
+  spellings do not cause false mismatches; retain version, extras, marker, and URL comparisons.
+  Treat quoted Python `None`, `NoReturn`, and `Never` return annotations like their unquoted forms
   when checking documentation, while still requiring documentation for explicit value returns.
 
 ## [0.10.0] - 2026-10-25
@@ -726,16 +726,16 @@ No changes recorded.
 ### Added
 
 - Add explicit `source-inventory --revision` generation in plain JSON or source-only SPDX 2.3,
-  sharing committed-blob collection, revision identity and checksum logic without consumer writes.
-  Reject unsupported submodules, preserve symlink text, ignore checkout edits and require a
+  sharing committed-blob collection, revision identity, and checksum logic without consumer writes.
+  Reject unsupported submodules, preserve symlink text, ignore checkout edits, and require a
   top-level working-tree root.  Keep generation outside check profiles and release approval.
 
 ## [0.9.1] - 2026-10-24
 
 ### Added
 
-- Add independently runnable consumer examples under `examples/swift/`, `examples/python/` and
-  `examples/cdk/`, with one explicit Popo profile shared by Make, pre-commit and a complete CI
+- Add independently runnable consumer examples under `examples/swift/`, `examples/python/`, and
+  `examples/cdk/`, with one explicit Popo profile shared by Make, pre-commit, and a complete CI
   workflow.  Shorten the original Swift example path and retain conventional Markdown filenames.
 
 ### Changed
@@ -743,8 +743,8 @@ No changes recorded.
 - Keep Python minimum dependency constraints and exact Python CDK pins distinct; both examples check
   declared Python/tool policy.  Application tests and local CDK synthesis remain separate from
   credential-free, read-only guardrail execution.
-- Parameterize actual Make, installed Git-hook and workflow-command acceptance tests across all
-  three examples using wheels and sdists.  Detect policy failures, entry-point drift and unchanged
+- Parameterize actual Make, installed Git-hook, and workflow-command acceptance tests across all
+  three examples using wheels and sdists.  Detect policy failures, entry-point drift, and unchanged
   source bytes; retain deterministic CLI coverage and Python/CDK declaration-drift tests.  Share
   installed-artifact helpers and include all e2e suites in `make test-installation`; keep POSIX
   example execution separate from Windows native-CLI coverage.
@@ -765,25 +765,25 @@ No changes recorded.
 
 ### Added
 
-- Add standalone `popo.toml`, explicit offline check selection and named profiles so Swift, CDK and
-  other consumers can use shared checks without Python project metadata; retain legacy defaults.
+- Add standalone `popo.toml`, explicit offline check selection, and named profiles so Swift, CDK,
+  and other consumers can use shared checks without Python project metadata; retain legacy defaults.
 - Add `explain` for check-selection provenance and versioned JSON results for native offline checks.
   Keep individual check identities and continue after per-domain configuration failures.
 - Add opt-in `check-guardrail-parity` to inspect an explicit Make/profile, whole-repository local
-  pre-commit hook and CI-step invocation contract without executing consumer commands.
+  pre-commit hook, and CI-step invocation contract without executing consumer commands.
 
 ### Changed
 
 - Separate native check adapters from CLI parsing and share their dispatch registry; run selected
   checks directly instead of rebuilding and reparsing the CLI.  Preserve command defaults and
   diagnostic contracts, and collect pre-commit hook matches in one traversal.
-- Expand independent default/text/JSON and installed guardrail scenarios for Make, hook and workflow
+- Expand independent default/text/JSON and installed guardrail scenarios for Make, hook, and workflow
   drift; share diagnostic and byte-snapshot fixtures.  Split Markdown tests by target,
-  reference/image and syntax scope while retaining existing cases and documentation.
+  reference/image, and syntax scope while retaining existing cases and documentation.
 
 ### Fixed
 
-- Correct Markdown-check coverage, policy-source and reporting descriptions, source ownership,
+- Correct Markdown-check coverage, policy-source, and reporting descriptions, source ownership,
   hosted-audit guidance, and preparation-time release status; clarify docstrings and dot-file
   headers.
 - Keep inspecting Make recipes across non-recipe comments: accept comments before a valid recipe and
@@ -805,11 +805,11 @@ No changes recorded.
 - Stream XML preamble and line-comment header scanning while preserving accepted syntax and consumer
   directives.  Read shared Python-policy package/Ruff metadata once and report each shared input
   failure once.  Share safe YAML loading and iterative mapping traversal across automation,
-  actionlint and safety checks.  Preserve nested traversal order and avoid recursion-limit failures
+  actionlint, and safety checks.  Preserve nested traversal order and avoid recursion-limit failures
   in parsed structures.  Consolidate CLI parser setup and configuration string-array validation,
   modernize type aliases, and complete class-based unit suites while preserving consumer-specific
   policy differences.
-- Split hosted configuration, adapter and CLI tests by scope and share hosted-evidence fixtures.
+- Split hosted configuration, adapter, and CLI tests by scope and share hosted-evidence fixtures.
   Exercise both installed CLI entry points for passing and failing Markdown/file policies, verify
   consumer files remain unchanged, and match reported versions to artifact filenames.
 
@@ -823,14 +823,14 @@ No changes recorded.
   for mappings reused through aliases; continue inspecting later policy violations.
 - Report malformed dependency project tables as diagnostics instead of raising an attribute error.
 - Require safety-exception expiry strings in canonical `YYYY-MM-DD` form; compact and ISO week dates
-  are rejected.  Add regression coverage for malformed policy, hosted evidence and CLI paths.
+  are rejected.  Add regression coverage for malformed policy, hosted evidence, and CLI paths.
 
 ## [0.8.0] - 2026-10-23
 
 ### Added
 
 - Add opt-in `check-required-files` and `check-file-headers` commands with consumer-owned paths,
-  identity templates, comment formats, executable directives and reasoned preservation exceptions.
+  identity templates, comment formats, executable directives, and reasoned preservation exceptions.
   Configured file checks also participate in `check-all`; existing consumers remain unchanged.
 
 ### Changed
@@ -841,7 +841,7 @@ No changes recorded.
 
 ### Added
 
-- Extend Markdown validation to local inline images, undefined full/collapsed reference labels and
+- Extend Markdown validation to local inline images, undefined full/collapsed reference labels, and
   conflicting reference destinations; ignore inline code and HTML comments without losing source
   line numbers.  Keep external destinations offline and local targets within the repository.
 
@@ -1215,8 +1215,8 @@ No changes recorded.
   distribution tests, and branch-coverage reporting.  Standalone CycloneDX SBOM generation and
   manual runtime-dependency vulnerability auditing, with isolated tools, bounded permissions, and
   short-lived report artifacts.
-- Initial `popo` command-line interface. Checks for Markdown links, GitHub Actions pins, dependency
-  boundaries, Python-version policy, and release changelog entries. Declarative configuration
+- Initial `popo` command-line interface.  Checks for Markdown links, GitHub Actions pins, dependency
+  boundaries, Python-version policy, and release changelog entries.  Declarative configuration
   through `[tool.popo]` in `pyproject.toml`.
 
 ### Changed

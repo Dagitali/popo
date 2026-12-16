@@ -2,7 +2,7 @@
 CONTRIBUTING.md
 popo
 
-Copyright © 2026 Dagitali LLC. All rights reserved.
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
 Contributor setup, validation, packaging, and review workflow.
 
@@ -170,7 +170,7 @@ The package ships a `py.typed` marker and runs mypy in strict mode.  When contri
 - Alphabetize public and protected classes within logical groups, keeping base classes and evaluated
   annotation dependencies before their dependants;
 - Use explicit relative imports within `src/popo/`, including sibling and parent-package imports;
-- Keep standard-library, third-party and test imports absolute, with tests importing `popo` by its
+- Keep standard-library, third-party, and test imports absolute, with tests importing `popo` by its
   package name;
 - Keep imports at module scope unless a documented circular or optional dependency requires
   deferring them;
@@ -199,9 +199,9 @@ are `python-policy`, `dependency-policy`, `github-actions-pins`, and `docs-markd
 check both lint and formatting.
 
 Tool tables in `pyproject.toml` are ordered alphabetically.  Reusable pytest and Ruff defaults
-remain separate from package-specific coverage, typing and build settings.  Pytest requires 9.1 or
+remain separate from package-specific coverage, typing, and build settings.  Pytest requires 9.1 or
 later; the development extra already requires >=9.1.1.  Test paths, import paths, artifact opt-ins,
-markers, strict typing and lint exceptions remain repository policy.  A future shared configuration
+markers, strict typing, and lint exceptions remain repository policy.  A future shared configuration
 repository should provide reusable defaults or templates while preserving each consumer's package
 metadata and native policy; the entire Python-package configuration is not an application template.
 
@@ -232,7 +232,7 @@ outside an active merge.  These checks inspect selected files without rewriting 
 
 Common hook definitions can eventually live in a versioned shared repository's
 `.pre-commit-hooks.yaml`; consumer configurations would select those hooks and revisions.  Keep
-repository-specific branch restrictions, file filters, tool constraints and native/security policy
+repository-specific branch restrictions, file filters, tool constraints, and native/security policy
 in consumer configuration and Make targets.  Popo's generic Make interface retains its own policy
 selection rather than adopting another consumer's application checks.  The current hooks remain
 local; no shared repository or hook distribution is introduced by this interface change.
@@ -269,7 +269,7 @@ python -m pytest --cov=popo --cov-branch --cov-report=term-missing
 ```
 
 The [SBOM workflow] and [security workflow] define supplementary inventory generation and manual
-dependency auditing. They require network access and do not publish releases.
+dependency auditing.  They require network access and do not publish releases.
 
 For tagged artifact validation, optional GitHub publication, and manual disposable installations,
 see the [release policy].  No PyPI publishing or cloud deployment is configured.
@@ -348,7 +348,7 @@ creates a release.
    candidate's dated entry on release/hotfix branches and rechecks versioned documents for all dated
    entries.  Feature work may stay under `Unreleased`.
 4. Run `make release-changelog RELEASE_VERSION=vMAJOR.MINOR.PATCH`, `make docs-markdown`, and `make
-   check-release`. Use a fresh `PYTHON_DIST_DIR` if existing artifacts belong to another build.
+   check-release`.  Use a fresh `PYTHON_DIST_DIR` if existing artifacts belong to another build.
 5. Review the final diff and record validation against the exact candidate checkout without
    embedding its commit SHA in Markdown.  Development builds do not prove the eventual tag's version
    or artifacts; complete hosted checks separately.
@@ -426,11 +426,11 @@ Maintain release-aligned records under `docs/releases/` using the [release archi
 [release notes template].  Keep planned candidates distinct from tagged versions and publication
 results; update the archive index when adding a record.
 
-Keep reference-link definitions together at the bottom of each document. Sort them
-lexicographically by destination URL or path exactly as written (case-sensitive), then by label
-as a tie-breaker. Preserve destination casing, fragments, and encoding; do not normalize URLs
-or rewrite labels merely to sort them. This convention applies to anchors, relative paths,
-and external URLs alike.
+Keep reference-link definitions together at the bottom of each document.  Sort them
+lexicographically by destination URL or path exactly as written (case-sensitive), then by label as a
+tie-breaker.  Preserve destination casing, fragments, and encoding; do not normalize URLs or rewrite
+labels merely to sort them.  This convention applies to anchors, relative paths, and external URLs
+alike.
 
 ### Documentation Synchronization
 
@@ -440,7 +440,7 @@ Verify claims against executable sources before updating the maintained guides:
 | --- | --- | --- |
 | Package metadata, dependencies, Python support | `pyproject.toml` | [README], this guide, [test layout] |
 | Contributor commands and environment selection | `Makefile` | [README], this guide, [agent instructions], [test layout] |
-| CLI behavior, configuration, diagnostics, exit codes | `src/popo/cli.py`, `src/popo/_commands.py`, `src/popo/reporting.py`, `src/popo/config/`, check implementations and tests | [README], [changelog] |
+| CLI behavior, configuration, diagnostics, exit codes | `src/popo/cli.py`, `src/popo/_commands.py`, `src/popo/reporting.py`, `src/popo/config/`, check implementations, and tests | [README], [changelog] |
 | Test layers, fixtures, and selection | `tests/conftest.py`, `tests/support/`, pytest configuration | [test layout], this guide, [agent instructions] |
 | Workflow triggers, checks, permissions, artifacts | `.github/workflows/`, setup action | [branch-protection guide], this guide, [release policy] |
 | Versioning and release validation | `pyproject.toml`, `Makefile`, CD workflow | [release policy], [release notes template], [changelog] |
