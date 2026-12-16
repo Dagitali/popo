@@ -2,7 +2,7 @@
 README.md
 popo/docs/releases
 
-Copyright © 2026 Dagitali LLC. All rights reserved.
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
 Index and maintenance guidance for release-aligned records.
 
@@ -13,7 +13,7 @@ Maintainer Notes
 
 # Release Notes Archive
 
-This archive indexes Popo's release-aligned records, newest first. These documents preserve change
+This archive indexes Popo's release-aligned records, newest first.  These documents preserve change
 scope, compatibility, validation, rollback, and follow-up details where applicable.
 
 Use the [changelog] for concise change history, the [release playbook] for preparation, and the
@@ -52,9 +52,9 @@ Use the [changelog] for concise change history, the [release playbook] for prepa
 
 ## 0.25 Series
 
-- [v0.25.0] — 2026-12-16: Reusable repository-tool checks, opt-in Markdown style, GUI-safe hooks and
-  explicit bootstrap/export operations, with consistent Python conventions and consumer migration
-  guidance; released-form record, with tagging and publication separate.
+- [v0.25.0] — 2026-12-16: Reusable repository-tool checks, opt-in Markdown style, GUI-safe hooks,
+  and explicit bootstrap/export operations, with consistent Python conventions and consumer
+  migration guidance; released-form record, with tagging and publication separate.
 
 ## 0.24 Series
 
@@ -77,8 +77,8 @@ Use the [changelog] for concise change history, the [release playbook] for prepa
 - [v0.24.2] — 2026-12-03: Visible-label Markdown heading anchors and explicit CommonMark runtime
   dependency; retrospective record added in v0.24.3 after the original tag failed CD validation.
 - [v0.24.1] — 2026-12-01: Compatible simulator-selection fixes for hardware-qualified runtime
-  identifiers and unavailable devices referencing removed runtimes; released-form record, with tagging
-  and publication separate.
+  identifiers and unavailable devices referencing removed runtimes; released-form record, with
+  tagging and publication separate.
 - [v0.24.0] — 2026-12-01: Captured Apple artifact reports, explicit verification claims, narrow
   in-memory policy overrides, and bounded plist/JSON inputs; released-form record, with tagging and
   publication separate.
@@ -118,67 +118,65 @@ Use the [changelog] for concise change history, the [release playbook] for prepa
 
 ## 0.17 Series
 
-- [v0.17.3] — planned, prepared 2026-11-29: Shared contributor Make orchestration, preserved
-  verification boundaries, and self-contained source-distribution tooling and release records.
-
-- [v0.17.2] — 2026-11-07: Alphabetical tool configuration, aligned pytest minimum and documented
+- [v0.17.3] — 2026-11-29: Shared contributor Make orchestration, preserved verification boundaries,
+  and self-contained source-distribution tooling and release records.
+- [v0.17.2] — 2026-11-07: Alphabetical tool configuration, aligned pytest minimum, and documented
   shared-default boundaries, preserving packaging and consumer policies.
-
-- [v0.17.1] — 2026-11-06: Generic Make hook interface, reusable Python hook configuration and
+- [v0.17.1] — 2026-11-06: Generic Make hook interface, reusable Python hook configuration, and
   stronger JSON/conflict-marker hygiene, with existing consumer policies preserved.
-
 - [v0.17.0] — 2026-11-05: Apple metadata all-configuration scope, optional expectations, key
-  patterns and discovered-file coverage, with streamlined validation and consolidated suites.
+  patterns, and discovered-file coverage, with streamlined validation and consolidated suites.
 
 ## 0.16 Series
 
 - [v0.16.0] — 2026-11-05: Standalone Apple release identity reports, shared native configuration
-  resolution and stronger policy/CLI/installation suites; tagging/publication remain separate.
+  resolution, and stronger policy/CLI/installation suites; tagging/publication remain separate.
 
 ## 0.15 Series
 
 - [v0.15.0] — 2026-11-04: Opt-in Apple plist/Xcode metadata contracts, strict OpenStep parsing,
-  shared read caches and consolidated regression suites; tagging/publication remain separate.
+  shared read caches, and consolidated regression suites; tagging/publication remain separate.
 
 ## 0.14 Series
 
 - [v0.14.0] — 2026-10-31: LLVM/Xcode coverage summaries, leaner read-only validation, actionlint
-  path corrections and consolidated test suites; tagging/publication remain separate.
+  path corrections, and consolidated test suites; tagging/publication remain separate.
 
 ## 0.13 Series
 
 - [v0.13.0] — 2026-10-29: Tree-sitter-backed Swift analysis, native Python/Swift abstraction
-  alignment, validation fixes and streamlined tests/docstrings; tagging/publication remain separate.
+  alignment, validation fixes, and streamlined tests/docstrings; tagging/publication remain
+  separate.
 
 ## 0.12 Series
 
 - [v0.12.0] — 2026-10-27: Native test-summary acceptance, Python/Swift architecture boundaries,
-  shared analyzers and validation refinements; tagging/publication remain separate.
+  shared analyzers, and validation refinements; tagging/publication remain separate.
 
 ## 0.11 Series
 
 - [v0.11.0] — 2026-10-26: Python/Swift source and log checks, Swift toolchain policy, stricter
-  diagnostics and internal simplification; tagging/publication remain separate.
+  diagnostics, and internal simplification; tagging/publication remain separate.
 
 ## 0.10 Series
 
-- [v0.10.0] — 2026-10-25: Add explicit committed-source inventories in JSON and
-  source-only SPDX 2.3; released-form record, tagging and publication not performed.
+- [v0.10.0] — 2026-10-25: Add explicit committed-source inventories in JSON and source-only SPDX
+  2.3; released-form record, tagging, and publication not performed.
 
 ## 0.9 Series
 
 - [v0.9.1] — 2026-10-24: Add AWS CDK (in Python), Python, and Swift consumer examples, strengthen
-  regression tests, and correct source/test docstrings; local annotated tag present, publication
-  not established by this archive.
-- [v0.9.0] — 2026-10-24: Add standalone policy, named check profiles, JSON/explanation output and
+  regression tests, and correct source/test docstrings; local annotated tag present, publication not
+  established by this archive.
+- [v0.9.0] — 2026-10-24: Add standalone policy, named check profiles, JSON/explanation output, and
   local/CI guardrail parity; local annotated tag present, publication not established by this
   archive.
 
 ## 0.8 Series
 
 - [v0.8.2] — 2026-10-23: Repair 0.8.1 release history and index both records.
-- [v0.8.1] — 2026-10-23: Refactor policy checks and suites; retrospective record, tagged tree
-  lacks dated release records.
+- [v0.8.1] — 2026-10-23: Refactor policy checks and suites; retrospective record, tagged tree lacks
+  dated release records.
 - [v0.8.0] — 2026-10-23: Add opt-in required-file and configurable header checks; local annotated
   tag present, publication not established by this archive.
 
@@ -242,50 +240,50 @@ Use the [changelog] for concise change history, the [release playbook] for prepa
 
 ## Reading the Records
 
-The [changelog] owns concise, version-specific highlights. This index provides navigation and
+The [changelog] owns concise, version-specific highlights.  This index provides navigation and
 release status; versioned records own detailed scope, compatibility, recorded validation,
-limitations, and rollback considerations. Link to the owning document rather than copying its full
-guidance. The initial scaffold has no dated changelog section and records its highlights here.
+limitations, and rollback considerations.  Link to the owning document rather than copying its full
+guidance.  The initial scaffold has no dated changelog section and records its highlights here.
 
 ### Evidence Boundaries
 
 This index and tagged introductions use UTC dates verified from annotated Git tag metadata,
-consistent with the [published tags] page. Changelog dates may reflect original preparation dates.
-Preparation dates and results describe the checkout tested at that time. Pending historical
-checklists are not proof that the eventual tagged artifacts passed. Retrospective corrections
-describe maintained history without modifying the original tagged tree. Neither a document nor a tag
-establishes hosted cross-platform validation, artifact integrity, or publication. Each record
+consistent with the [published tags] page.  Changelog dates may reflect original preparation dates.
+Preparation dates and results describe the checkout tested at that time.  Pending historical
+checklists are not proof that the eventual tagged artifacts passed.  Retrospective corrections
+describe maintained history without modifying the original tagged tree.  Neither a document nor a
+tag establishes hosted cross-platform validation, artifact integrity, or publication.  Each record
 retains its specific completed checks, failures, skipped checks, and evidence gaps.
 
 ### Release Operations
 
 The [release policy] owns validation and publication safeguards; the [release playbook] owns
-preparation and closeout steps. The current workflows validate tags and make GitHub publication
-opt-in; they do not publish to PyPI. Documentation changes do not authorize tagging, publication, or
-hosted settings changes. Preserve existing tags and use reviewed follow-up releases for fixes.
+preparation and closeout steps.  The current workflows validate tags and make GitHub publication
+opt-in; they do not publish to PyPI.  Documentation changes do not authorize tagging, publication,
+or hosted settings changes.  Preserve existing tags and use reviewed follow-up releases for fixes.
 Versioned deployment sections describe only release-specific effects and rollback considerations.
 
 ## Maintaining the Archive
 
-1. Create `docs/releases/vMAJOR.MINOR.PATCH.md` for an agreed release candidate using the [release
-   notes template]. Mark untagged candidates as planned; do not infer a release number from a
-   development build or a fallback version.
-2. Reconcile scope with the candidate's changes and changelog. Use these main sections in order:
+1. Create `docs/releases/vMAJOR.MINOR.PATCH.md` for an agreed release candidate using the
+   [release notes template].  Mark untagged candidates as planned; do not infer a release number
+   from a development build or a fallback version.
+2. Reconcile scope with the candidate's changes and changelog.  Use these main sections in order:
    Highlights, Change Scope, Compatibility and Configuration, Support Boundary, Validation,
-   Deployment and Rollback, and Known Limitations and Follow-Up. Include Breaking Changes and
-   Deprecations subsections under Compatibility and Configuration. Retain specialized subsections
-   and include all headings in the contents list. Preserve historical evidence and distinguish an
+   Deployment and Rollback, and Known Limitations and Follow-Up.  Include Breaking Changes and
+   Deprecations subsections under Compatibility and Configuration.  Retain specialized subsections
+   and include all headings in the contents list.  Preserve historical evidence and distinguish an
    absence of recorded changes from a newly verified compatibility claim.
 3. Record the candidate tag without embedding a commit SHA, and distinguish completed checks from
-   pending checks. Never transfer current-checkout validation results to a historical tag.
+   pending checks.  Never transfer current-checkout validation results to a historical tag.
 4. Add the record to this index, newest first, using `version — YYYY-MM-DD: summary` with the date
-   from verified tag metadata in UTC for tagged releases. For untagged candidates, use `version —
+   from verified tag metadata in UTC for tagged releases.  For untagged candidates, use `version —
    planned, prepared YYYY-MM-DD: summary`; if no date is established, use `undated` rather than
-   inventing one. Keep reference definitions sorted by destination.
-5. Run `make docs-markdown`. Before release, complete the separate gates in the [release policy].
+   inventing one.  Keep reference definitions sorted by destination.
+5. Run `make docs-markdown`.  Before release, complete the separate gates in the [release policy].
 
 The current CD workflow generates GitHub Release notes; it does not automatically consume these
-Markdown records. Keep published notes consistent with the reviewed record when publication is
+Markdown records.  Keep published notes consistent with the reviewed record when publication is
 authorized.
 
 Keep changes after the latest dated changelog entry in `Unreleased` until the next candidate is
