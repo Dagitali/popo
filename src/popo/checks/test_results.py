@@ -9,9 +9,8 @@ from collections.abc import Iterator
 from glob import escape
 from pathlib import Path
 
-from popo.config.source_checks import SourceCheckConfig
-from popo.config.test_results import TestResultsConfig
-
+from ..config.source_checks import SourceCheckConfig
+from ..config.test_results import TestResultsConfig
 from ._source_inputs import discover, inspect_sources
 
 # SECTION: CONSTANTS

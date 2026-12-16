@@ -17,8 +17,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from popo.config.upstream import UpstreamConfig
-
+from ..config.upstream import UpstreamConfig
 from ._upstream_sources import verify_source
 
 # SECTION: CONSTANTS

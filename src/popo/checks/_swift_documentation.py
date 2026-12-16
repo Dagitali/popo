@@ -6,8 +6,7 @@ Interpret DocC documentation separately from Swift syntax.
 
 import re
 
-from popo.config.source_checks import SourceCheckConfig
-
+from ..config.source_checks import SourceCheckConfig
 from ._source_declarations import ResultSection, SourceFacts
 from ._source_documentation import (
     CallableDocumentation,

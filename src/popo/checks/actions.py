@@ -7,7 +7,7 @@ Validate immutable GitHub Actions references.
 import re
 from pathlib import Path
 
-from popo.support import automation_paths
+from ..support import automation_paths
 
 # SECTION: CONSTANTS
 

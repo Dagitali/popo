@@ -7,8 +7,7 @@ Inspect configured Python conventions through ASTs without importing code.
 from itertools import pairwise
 from pathlib import Path
 
-from popo.config.source_checks import SourceCheckConfig
-
+from ..config.source_checks import SourceCheckConfig
 from ._python_declarations import NOMINAL_KINDS, Declaration, parse
 from ._python_documentation import documentation_findings
 from ._python_syntax import syntax_findings

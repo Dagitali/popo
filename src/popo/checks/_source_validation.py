@@ -8,8 +8,7 @@ from collections.abc import Callable, Iterable
 from functools import partial
 from pathlib import Path
 
-from popo.config.source_checks import SourceCheckConfig
-
+from ..config.source_checks import SourceCheckConfig
 from ._source_declarations import DeclarationFacts, DeclarationRecord, SourceFacts
 from ._source_documentation import guide_findings, limits
 from ._source_inputs import discover, inspect_sources

@@ -8,8 +8,7 @@ import re
 import tomllib
 from typing import Any
 
-from popo.config.apple_ci import NAME, AppleCIConfig
-
+from ..config.apple_ci import NAME, AppleCIConfig
 from ._apple_inputs import ContractViolation, checked, read_bytes
 
 # SECTION: CONSTANTS

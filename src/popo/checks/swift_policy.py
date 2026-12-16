@@ -7,8 +7,7 @@ Validate Swift toolchain policy without installing or invoking compilers.
 import re
 from pathlib import Path
 
-from popo.config.swift_policy import SwiftPolicyConfig, parse_version
-
+from ..config.swift_policy import SwiftPolicyConfig, parse_version
 from ._toolchain_policy import (
     ObservationKind,
     VersionObservation,

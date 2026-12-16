@@ -9,8 +9,7 @@ from itertools import chain
 from pathlib import Path
 from typing import NamedTuple, Protocol
 
-from popo.config.source_boundaries import BoundaryConfig, BoundaryLayer
-
+from ..config.source_boundaries import BoundaryConfig, BoundaryLayer
 from ._source_inputs import discover, read_source
 
 # SECTION: NAMED TUPLES
