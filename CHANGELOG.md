@@ -21,6 +21,7 @@ guide].
 The format is based on [Keep a Changelog], and this project follows [Semantic Versioning].
 
 - [Unreleased](#unreleased)
+- [\[0.25.0\] - 2026-12-16](#0250---2026-12-16)
 - [\[0.24.8\] - 2026-12-12](#0248---2026-12-12)
 - [\[0.24.7\] - 2026-12-12](#0247---2026-12-12)
 - [\[0.24.6\] - 2026-12-09](#0246---2026-12-09)
@@ -181,11 +182,24 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
-- Add opt-in Markdown heading/reference style, generic file-manifest and uv source checks, and
-  configurable installed dbt package verification through the public CLI.
-- Add explicit GUI-safe hook installation, registry inventory export and disposable
-  default/alternate bootstrap verification; preserve read-only checks and consumer-owned identities.
+No changes recorded.
 
+## [0.25.0] - 2026-12-16
+
+- Add opt-in CommonMark Title Case, brand exceptions, reference ordering and footer policy to
+  `check-docs`, preserving existing default behavior and its success-message contract.
+- Add explicit `check-file-manifest`, `check-uv-sources` and `check-dbt-package` commands for
+  reviewed byte contracts, approved locked sources and installed shared SQL integrity.
+- Add explicit GUI-safe hook installation, registry inventory export and disposable
+  default/alternate bootstrap verification through `python -m popo.repository_tools`.
+- Keep ordinary checks read-only and retain consumer-owned identities, paths and immutable pins.
+  Reject malformed native-check inputs through structured configuration diagnostics.
+- Preserve reference footers in bootstrap commit probes and verify immutable inputs after hook
+  commits as well as after installation and validation.
+- Standardize internal relative imports, multiline signatures, logical ordering, module overviews
+  and typed NumPy docstrings; align test-module summaries with the suite conventions.
+- Document consumer migration and pre-install source-validation boundaries without inventing release
+  pins or changing dependency declarations, Python support or publication controls.
 
 ## [0.24.8] - 2026-12-12
 

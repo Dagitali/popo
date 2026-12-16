@@ -19,6 +19,7 @@ scope, compatibility, validation, rollback, and follow-up details where applicab
 Use the [changelog] for concise change history, the [release playbook] for preparation, and the
 [release policy] for validation and publication safeguards.
 
+- [0.25 Series](#025-series)
 - [0.24 Series](#024-series)
 - [0.23 Series](#023-series)
 - [0.22 Series](#022-series)
@@ -48,6 +49,12 @@ Use the [changelog] for concise change history, the [release playbook] for prepa
   - [Evidence Boundaries](#evidence-boundaries)
   - [Release Operations](#release-operations)
 - [Maintaining the Archive](#maintaining-the-archive)
+
+## 0.25 Series
+
+- [v0.25.0] — 2026-12-16: Reusable repository-tool checks, opt-in Markdown style, GUI-safe hooks and
+  explicit bootstrap/export operations, with consistent Python conventions and consumer migration
+  guidance; released-form record, with tagging and publication separate.
 
 ## 0.24 Series
 
@@ -327,6 +334,7 @@ prepared.
 [v0.24.6]: v0.24.6.md
 [v0.24.7]: v0.24.7.md
 [v0.24.8]: v0.24.8.md
+[v0.25.0]: v0.25.0.md
 [v0.3.0]: v0.3.0.md
 [v0.3.1]: v0.3.1.md
 [v0.3.2]: v0.3.2.md
