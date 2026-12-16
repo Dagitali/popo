@@ -8,8 +8,7 @@ import ast
 from collections.abc import Collection, Iterator
 from pathlib import Path
 
-from popo.config.source_boundaries import BoundaryConfig, BoundaryLayer
-
+from ..config.source_boundaries import BoundaryConfig, BoundaryLayer
 from ._python_syntax import nodes, syntax_findings
 from ._python_syntax import parse as parse_syntax
 from ._source_boundaries import (

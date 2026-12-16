@@ -11,7 +11,7 @@ Maintainer Notes
 - Keep local links and documented behavior consistent with repository sources.
 -->
 
-# AGENTS
+# Agent Instructions
 
 These instructions apply to automated coding agents working in this repository. User and
 system-level instructions take precedence.

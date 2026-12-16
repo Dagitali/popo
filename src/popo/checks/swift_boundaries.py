@@ -8,8 +8,7 @@ import re
 from collections.abc import Collection, Iterator
 from pathlib import Path
 
-from popo.config.source_boundaries import BoundaryConfig, BoundaryLayer
-
+from ..config.source_boundaries import BoundaryConfig, BoundaryLayer
 from ._source_boundaries import (
     ImportReference,
     SymbolReference,

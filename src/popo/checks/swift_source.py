@@ -6,8 +6,7 @@ Inspect Swift source conventions through concrete syntax and bounded rules.
 
 from pathlib import Path
 
-from popo.config.source_checks import SourceCheckConfig
-
+from ..config.source_checks import SourceCheckConfig
 from ._source_declarations import SourceFacts
 from ._source_validation import (
     parsed_source_findings,

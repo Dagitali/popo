@@ -6,8 +6,7 @@ Interpret NumPy documentation separately from Python syntax.
 
 import re
 
-from popo.config.source_checks import SourceCheckConfig
-
+from ..config.source_checks import SourceCheckConfig
 from ._python_declarations import CALLABLE_KINDS, Declaration
 from ._source_declarations import ResultSection, SourceFacts
 from ._source_documentation import (

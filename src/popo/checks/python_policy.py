@@ -13,9 +13,8 @@ from typing import Literal, cast
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.version import InvalidVersion, Version
 
-from popo.config import PythonPolicyConfig
-from popo.support import automation_paths
-
+from ..config import PythonPolicyConfig
+from ..support import automation_paths
 from ._toolchain_policy import VersionObservation, workflow_observations
 
 # SECTION: CONSTANTS

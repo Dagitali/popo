@@ -11,7 +11,7 @@ from pathlib import Path
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.utils import canonicalize_name
 
-from popo.config import DependencyConfig
+from ..config import DependencyConfig
 
 # SECTION: PROTECTED FUNCTIONS
 

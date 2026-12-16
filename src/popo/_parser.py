@@ -182,6 +182,17 @@ class _ParserBuilder:
                 subparser.set_defaults(handler=handler)
             parsers[name] = subparser
 
+        parsers['check-file-manifest'].add_argument(
+            '--reference',
+            type=Path,
+            action='append',
+            default=[],
+        )
+        parsers['check-dbt-package'].add_argument(
+            '--metadata-only',
+            action='store_true',
+        )
+
         for command, option in (
             ('check-release-evidence', '--record'),
             ('check-apple-artifact', '--report'),

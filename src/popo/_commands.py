@@ -18,6 +18,7 @@ from .checks import (
     changelog,
     dependencies,
     docs,
+    docs_style,
     files,
     guardrails,
     logs,
@@ -48,6 +49,7 @@ from .config.swift_boundaries import load_swift_boundaries_config
 from .config.swift_policy import load_swift_policy_config
 from .config.test_results import load_test_results_config
 from .config.upstream import load_upstream_config
+from .repository_tools import check_dbt, check_manifest, check_sources
 
 # SECTION: TYPE ALIASES
 
@@ -373,7 +375,11 @@ def _docs(
         The supplied repository root cannot resolve as a filesystem path.
         Invalid URL/local destinations instead become validation findings.
     """
-    return docs.validate(args.root.resolve()), 'local Markdown links are valid'
+    root = args.root.resolve()
+    return (
+        docs.validate(root) + docs_style.validate(root),
+        'local Markdown links are valid',
+    )
 
 
 def _file_headers(
@@ -826,6 +832,9 @@ def _upstream(
 
 # Registry of native command handlers.
 NATIVE_HANDLERS: dict[str, Command] = {
+    'check-file-manifest': check_manifest,
+    'check-uv-sources': check_sources,
+    'check-dbt-package': check_dbt,
     'check-apple-ci-policy': _apple_ci,
     'check-release-evidence': _release_evidence,
     'check-apple-artifact': _apple_artifact,
