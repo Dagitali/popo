@@ -48,6 +48,10 @@ case-insensitive duplicate labels are checked for single-line reference definiti
 CommonMark.  Multiline definitions and cross-repository label naming require separate review.  The
 existing link checker retains its documented syntax limitations.
 
+The independently copyable [dbt example] exercises metadata-only and full installed-package
+validation with synthetic fixtures.  The [Markdown example] demonstrates tracked style policy,
+deliberate failures, and the same Make/hook/CI invocation contract.
+
 ## Consumer Configuration
 
 ```toml
@@ -124,3 +128,6 @@ Keep application/framework tests, source selection, and expected data outputs wi
 Move generic parser, integrity, and hook regressions upstream and retain integration controls
 proving the installed public commands are wired into local setup and CI.  Advisory checks, hosted
 results, and current source availability provide separate evidence from deterministic local checks.
+
+[dbt example]: ../examples/dbt/README.md
+[Markdown example]: ../examples/markdown/README.md

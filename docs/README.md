@@ -47,7 +47,7 @@ branch-protection and release policies.
 | Install and run the CLI | [Project overview] |
 | Try a check and diagnose a failure | [First repository tutorial] |
 | Configure a consumer repository | [Configuration reference] |
-| Run Swift, Python, or CDK guardrails through local and CI callers | [consumer examples] |
+| Run Swift, Python, CDK, dbt, or Markdown guardrails through local and CI callers | [consumer examples] |
 | Adopt checks or replace local scripts | [Adoption playbook] |
 | Change a public interface | [Interface evolution] |
 | Scope implementation and review work | [Change-impact map] |
