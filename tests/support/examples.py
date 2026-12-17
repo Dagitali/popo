@@ -13,6 +13,8 @@ from pathlib import Path
 
 import pytest
 
+from .git import GitRunner
+
 # SECTION: FIXTURES
 
 
@@ -21,12 +23,12 @@ def example_checks_fixture(
     example_name: str,
 ) -> tuple[str, ...]:
     """
-    Describe the shared checks and intentional Python-specific additions.
+    Describe shared checks and consumer-specific policy additions.
 
     Parameters
     ----------
     example_name : str
-        Python, Swift or CDK example selected by the fixture.
+        Maintained consumer identifier selected by the fixture.
 
     Returns
     -------
@@ -35,7 +37,7 @@ def example_checks_fixture(
     """
     python_checks = (
         ('check-dependency-boundaries', 'check-python-policy')
-        if example_name != 'swift'
+        if example_name in ('python', 'cdk')
         else ()
     )
     return (
@@ -43,6 +45,7 @@ def example_checks_fixture(
         'check-required-files',
         'check-github-actions-pins',
         *python_checks,
+        *(('check-dbt-package',) if example_name == 'dbt' else ()),
         'check-guardrail-parity',
     )
 
@@ -73,11 +76,13 @@ def example_consumer_fixture(
     Raises
     ------
     OSError
-        If copying the example fails.
+        If copying the example or starting Git fails.
+    subprocess.CalledProcessError, subprocess.TimeoutExpired
+        If disposable Git setup fails or exceeds thirty seconds.
     """
     source = repository_root / 'examples' / example_name
     # Exclude local Git, Python and application state when copying the example.
-    return Path(
+    consumer = Path(
         shutil.copytree(
             source,
             tmp_path / 'consumer',
@@ -94,6 +99,12 @@ def example_consumer_fixture(
             ),
         ),
     )
+    if example_name == 'markdown':
+        git = GitRunner()
+        git(consumer, '-c', 'init.templateDir=', 'init', '--quiet')
+        git(consumer, 'config', 'core.autocrlf', 'false')
+        git(consumer, 'add', '--all')
+    return consumer
 
 
 @pytest.fixture(
@@ -169,13 +180,13 @@ def example_drift_fixture(
 @pytest.fixture(
     name='example_name',
     scope='module',
-    params=('swift', 'python', 'cdk'),
+    params=('swift', 'python', 'cdk', 'dbt', 'markdown'),
 )
 def example_name_fixture(
     request: pytest.FixtureRequest,
 ) -> str:
     """
-    Select a self-contained Swift, Python, or Python CDK consumer.
+    Select a self-contained maintained consumer example.
 
     Parameters
     ----------
@@ -188,6 +199,113 @@ def example_name_fixture(
         Example identifier selected by the fixture parameter.
     """
     return str(request.param)
+
+
+@pytest.fixture(
+    name='example_policy_drift',
+    params=(
+        'metadata-or-heading',
+        'lock-or-order',
+        'source-or-footer',
+        'extra-or-label',
+    ),
+)
+def example_policy_drift_fixture(
+    request: pytest.FixtureRequest,
+    example_consumer: Path,
+    example_name: str,
+) -> str:
+    """
+    Damage one maintained dbt or Markdown policy input independently.
+
+    Parameters
+    ----------
+    request : pytest.FixtureRequest
+        Scenario selecting one domain-specific mutation.
+    example_consumer : pathlib.Path
+        Disposable example whose tracked inputs may be modified.
+    example_name : str
+        dbt or Markdown consumer selected by the caller.
+
+    Returns
+    -------
+    str
+        Owned diagnostic expected from the public check.
+
+    Raises
+    ------
+    AssertionError
+        The caller selects another example or a mutation target drifts.
+    OSError, UnicodeError
+        Reading or writing a disposable fixture fails.
+    """
+    assert example_name in ('dbt', 'markdown')
+    scenario = request.param
+    if example_name == 'dbt':
+        mutations = {
+            'metadata-or-heading': (
+                'dbt/packages.yml',
+                'a' * 40,
+                'b' * 40,
+                'check_dbt: invalid or unavailable contract inputs (ValueError)',
+            ),
+            'lock-or-order': (
+                'dbt/package-lock.yml',
+                '',
+                '# changed lock bytes\n',
+                'check_dbt: invalid or unavailable contract inputs (ValueError)',
+            ),
+            'source-or-footer': (
+                'dbt/dbt_packages/sample_travel/models/airport_weather.sql',
+                '',
+                '-- changed installed SQL\n',
+                'check_dbt: invalid or unavailable contract inputs (ValueError)',
+            ),
+            'extra-or-label': (
+                'dbt/dbt_packages/sample_travel/macros/unreviewed.sql',
+                '',
+                '-- unexpected resource\n',
+                'check_dbt: invalid or unavailable contract inputs (ValueError)',
+            ),
+        }
+    else:
+        mutations = {
+            'metadata-or-heading': (
+                'README.md',
+                '\n# Markdown Guardrail Example\n',
+                '\n# markdown guardrail example\n',
+                'heading must use Title Case',
+            ),
+            'lock-or-order': (
+                'README.md',
+                '[CI workflow]: .github/workflows/ci.yml\n[guide]: docs/guide.md',
+                '[guide]: docs/guide.md\n[CI workflow]: .github/workflows/ci.yml',
+                'references must be sorted by destination/label',
+            ),
+            'source-or-footer': (
+                'README.md',
+                '',
+                '\nProse after the reference footer.\n',
+                'reference definitions must form a footer',
+            ),
+            'extra-or-label': (
+                'README.md',
+                '',
+                '\n[guide]: docs/guide.md\n',
+                'duplicate reference labels',
+            ),
+        }
+    filename, original, replacement, diagnostic = mutations[scenario]
+    path = example_consumer / filename
+    source = path.read_text(encoding='utf-8') if path.exists() else ''
+    if original:
+        assert source.count(original) == 1
+        changed = source.replace(original, replacement)
+    else:
+        changed = source + replacement
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(changed, encoding='utf-8')
+    return diagnostic
 
 
 # !SECTION
