@@ -1,0 +1,12 @@
+# dbt_project.yml
+# popo/examples/dbt/dbt
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# Synthetic consumer metadata for the package-integrity example.
+
+---
+name: fixture_consumer
+version: "1.0.0"
+config-version: 2
+model-paths: [models]
