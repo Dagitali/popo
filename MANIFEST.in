@@ -31,3 +31,5 @@ prune examples/*/build
 prune examples/*/dist
 prune examples/*/cdk.out
 global-exclude __pycache__ *.py[cod]
+include requirements/installers.txt
+include docs/PYPI.md
