@@ -1,0 +1,9 @@
+---
+version: 2
+models:
+  - name: airport_weather
+    columns:
+      - name: airport_code
+        data_tests: [not_null, unique]
+      - name: observation_count
+        data_tests: [not_null]
