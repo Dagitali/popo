@@ -8,7 +8,7 @@ from collections.abc import Callable, Iterable, Iterator
 from fnmatch import fnmatchcase
 from pathlib import Path
 
-from popo.config.source_checks import SourceCheckConfig
+from ..config.source_checks import SourceCheckConfig
 
 # SECTION: FUNCTIONS
 

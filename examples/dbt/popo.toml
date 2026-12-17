@@ -1,0 +1,37 @@
+# popo.toml
+# popo/examples/dbt
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# One consumer-owned profile for local and CI guardrails.
+
+[profiles.guardrails]
+checks = [
+  "check-docs",
+  "check-required-files",
+  "check-github-actions-pins",
+  "check-dbt-package",
+  "check-guardrail-parity",
+]
+
+[files]
+required = [
+  "README.md",
+  "Makefile",
+  ".pre-commit-config.yaml",
+  ".github/workflows/ci.yml",
+  "requirements-guardrails.txt",
+  "config/dbt-pin.json",
+  "dbt/dbt_project.yml",
+  "dbt/packages.yml",
+  "dbt/package-lock.yml",
+]
+
+[repository-tools.dbt]
+repository = "https://example.invalid/travel-analytics.git"
+package-name = "sample_travel"
+manifest = "config/dbt-pin.json"
+project-directory = "dbt"
+
+[guardrails]
+# Defaults inspect the guardrails Make target/profile/job and popo hook/step.

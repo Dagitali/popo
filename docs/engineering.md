@@ -2,7 +2,7 @@
 engineering.md
 popo/docs
 
-Copyright © 2026 Dagitali LLC. All rights reserved.
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
 Shared-document replacements and Popo-owned documentation boundaries.
 
@@ -13,9 +13,9 @@ Maintainer Notes
 
 # Shared Engineering Guidance
 
-Reusable engineering procedures and blank templates live in Dagitali Engineering. Popo removes local
-equivalents and links directly to the shared files. Sources were reviewed in the sibling
-`../engineering/` checkout. GitHub links follow Engineering's `main` branch so contributors use the
+Reusable engineering procedures and blank templates live in Dagitali Engineering.  Popo removes
+local equivalents and links directly to the shared files.  Sources were reviewed in the sibling
+`../engineering/` checkout.  GitHub links follow Engineering's `main` branch so contributors use the
 current shared guidance without requiring a sibling clone.
 
 - [Replaced Documents](#replaced-documents)
@@ -44,64 +44,65 @@ current shared guidance without requiring a sibling clone.
 | `.github/BRANCH-PROTECTION.md` | [governance/branch-protection.md](https://github.com/Dagitali/engineering/blob/main/governance/branch-protection.md) |
 | `RELEASE-POLICY.md` | [releases/python-packages.md](https://github.com/Dagitali/engineering/blob/main/releases/python-packages.md) |
 
-Navigation links target shared equivalents. References to Popo-specific branch and release contracts
-target the retained contributor guide, which links to the shared procedures. Historical release
-descriptions retain their original change claims; their template links resolve to the shared source
-instead of a deleted local file. No local redirect or adapter documents remain for the replaced
-files.
+Navigation links target shared equivalents.  References to Popo-specific branch and release
+contracts target the retained contributor guide, which links to the shared procedures.  Historical
+release descriptions retain their original change claims; their template links resolve to the shared
+source instead of a deleted local file.  No local redirect or adapter documents remain for the
+replaced files.
 
 ## Retained Local Authority
 
 README entry points, community-health files (`README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`,
-`SECURITY.md`, and `SUPPORT.md`), `AGENTS.md`, and installed Copilot instructions remain committed locally. Licensing
-files and notices retain their existing authority.
+`SECURITY.md`, and `SUPPORT.md`), `AGENTS.md`, and installed Copilot instructions remain committed
+locally.  Licensing files and notices retain their existing authority.
 
 Popo-specific architecture, design, source-impact map, configuration, checker guides, consumer
 adoption tutorial/playbook, contributor setup, test layout and commands, workflow map, release
-archive, and contributor policy/recovery notes stay beside their implementation. Engineering's own root policies are policies for that documentation repository, not
-replacements for Popo's contracts. Shared examples do not impose tool versions, GitFlow routes,
-support promises, publication behavior, or authority to mutate consumer repositories.
+archive, and contributor policy/recovery notes stay beside their implementation.  Engineering's own
+root policies are policies for that documentation repository, not replacements for Popo's contracts.
+Shared examples do not impose tool versions, GitFlow routes, support promises, publication behavior,
+or authority to mutate consumer repositories.
 
 When using the shared interface checklist or task briefs, apply Popo's read-only checker boundary,
-consumer-independent policy, CLI diagnostics/exit contracts, and Make validation targets from [agent
-instructions] and [contributing]. Use the shared release template to create
+consumer-independent policy, CLI diagnostics/exit contracts, and Make validation targets from
+[agent instructions] and [contributing].  Use the shared release template to create
 `docs/releases/vMAJOR.MINOR.PATCH.md`; retain Popo's existing record headings, dated changelog
 links, and release-specific evidence as required by the [release policy].
 
 ## Updates and Recovery
 
-The maintainer owns replacement review. Links follow Engineering's `main` branch; review shared
+The maintainer owns replacement review.  Links follow Engineering's `main` branch; review shared
 changes against local requirements and inspect its license/notices when adopting new material.
 Completed Popo records remain in this repository; private operator evidence stays access-controlled.
 Shared files are referenced rather than copied, and their [license and notices] remain at the
 source.
 
 Run `make docs-markdown` and `make check`; separately verify shared paths/anchors, reference labels,
-and factual claims. Restore a removed document through a reviewed revert only if a shared equivalent
-cannot preserve a required local contract. Do not restore duplicate guidance merely to retain a
-path.
+and factual claims.  Restore a removed document through a reviewed revert only if a shared
+equivalent cannot preserve a required local contract.  Do not restore duplicate guidance merely to
+retain a path.
 
 ## Validation
 
-The branch/release-policy consolidation passed `make docs-markdown`, `make check` (426 tests
-and all static/repository checks), and `git diff --check` on 2026-10-08. Shared replacement paths
-were verified in the sibling checkout. Artifact checks were skipped for documentation-only work.
+The branch/release-policy consolidation passed `make docs-markdown`, `make check` (426 tests and all
+static/repository checks), and `git diff --check` on 2026-10-08.  Shared replacement paths were
+verified in the sibling checkout.  Artifact checks were skipped for documentation-only work.
 
 The testing/onboarding replacement passed `make docs-markdown`, `make check` (426 tests and all
-static/repository checks), shared-path verification, and `git diff --check` on 2026-10-08. Artifact
+static/repository checks), shared-path verification, and `git diff --check` on 2026-10-08.  Artifact
 checks were skipped because package behavior and metadata are unchanged.
 
-The additional four-file replacement passed `make docs-markdown`, `make check` (426 tests and
-all static/repository checks), shared-path verification, and `git diff --check` on 2026-10-08.
-Artifact checks were skipped because this change affects documentation only.
+The additional four-file replacement passed `make docs-markdown`, `make check` (426 tests and all
+static/repository checks), shared-path verification, and `git diff --check` on 2026-10-08.  Artifact
+checks were skipped because this change affects documentation only.
 
 On 2026-10-08, this migration passed `make docs-markdown`, `make check` (426 unit/integration tests,
-lint, formatting, strict typing, and repository checks), and `git diff --check`. Shared paths and
+lint, formatting, strict typing, and repository checks), and `git diff --check`.  Shared paths and
 anchors were verified against the inspected Git revision in the sibling repository; those checks do
-not establish the contents of the live `main` branch. Artifact checks were skipped because package
-behavior and metadata are unchanged. Local Markdown checks do not verify external availability. The
-previous GitHub page fetch failed, so remote availability remains unverified. No implementation,
-workflow, hosted-setting, package metadata, or publication changes are included.
+not establish the contents of the live `main` branch.  Artifact checks were skipped because package
+behavior and metadata are unchanged.  Local Markdown checks do not verify external availability.
+The previous GitHub page fetch failed, so remote availability remains unverified.  No
+implementation, workflow, hosted-setting, package metadata, or publication changes are included.
 
 [agent instructions]: ../AGENTS.md
 [contributing]: ../CONTRIBUTING.md

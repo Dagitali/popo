@@ -7,9 +7,8 @@ Reject configured literal diagnostics without disclosing matched log lines.
 from collections.abc import Iterator
 from pathlib import Path
 
-from popo.config._common import require_table
-from popo.config.source_checks import SourceCheckConfig
-
+from ..config._common import require_table
+from ..config.source_checks import SourceCheckConfig
 from ._source_inputs import discover, inspect_sources
 
 # SECTION: FUNCTIONS

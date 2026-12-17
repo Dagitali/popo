@@ -1,0 +1,7 @@
+# Hand-authored lock fixture, not output from a real dbt dependency download.
+---
+packages:
+  - git: https://example.invalid/travel-analytics.git
+    revision: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    name: sample_travel
+sha1_hash: synthetic-fixture-only

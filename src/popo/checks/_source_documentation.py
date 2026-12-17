@@ -9,8 +9,7 @@ from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from popo.config.source_checks import SourceCheckConfig
-
+from ..config.source_checks import SourceCheckConfig
 from ._source_declarations import (
     DeclarationFacts,
     DeclarationRecord,

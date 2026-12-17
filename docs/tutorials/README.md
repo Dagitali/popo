@@ -2,7 +2,7 @@
 README.md
 popo/docs/tutorials
 
-Copyright © 2026 Dagitali LLC. All rights reserved.
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
 End-to-end learning paths for consumer repositories.
 
@@ -21,7 +21,7 @@ Tutorials introduce Popo through small, read-only checks against consumer-owned 
 
 Future tutorials should identify their prerequisites and expected results, distinguish file edits
 made by the reader from Popo's read-only validation, and avoid assuming a programming language or
-cloud platform unless the selected check requires one. Installing Popo may need network access;
+cloud platform unless the selected check requires one.  Installing Popo may need network access;
 running the checks does not authorize publication, deployment, or hosted-setting changes.
 
 [Repository quickstart]: ../../README.md#quickstart

@@ -1,0 +1,33 @@
+# popo.toml
+# popo/examples/markdown
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# One consumer-owned profile for local and CI guardrails.
+
+[profiles.guardrails]
+checks = [
+  "check-docs",
+  "check-required-files",
+  "check-github-actions-pins",
+  "check-guardrail-parity",
+]
+
+[files]
+required = [
+  "README.md",
+  "Makefile",
+  ".pre-commit-config.yaml",
+  ".github/workflows/ci.yml",
+  "requirements-guardrails.txt",
+  "docs/guide.md",
+]
+
+[docs-style]
+title-case = true
+brands = ["dbt", "DuckDB"]
+reference-order = true
+reference-footer = true
+
+[guardrails]
+# Defaults inspect the guardrails Make target/profile/job and popo hook/step.

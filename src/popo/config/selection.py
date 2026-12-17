@@ -45,7 +45,13 @@ OPTIONAL = {
     'headers': 'check-file-headers',
     'guardrails': 'check-guardrail-parity',
 }
-CHECKS = (*BASELINE, *OPTIONAL.values())
+CHECKS = (
+    *BASELINE,
+    *OPTIONAL.values(),
+    'check-file-manifest',
+    'check-uv-sources',
+    'check-dbt-package',
+)
 
 
 # !SECTION

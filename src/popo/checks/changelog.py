@@ -8,7 +8,7 @@ import re
 from datetime import date
 from pathlib import Path
 
-from popo.support import normalize_release
+from ..support import normalize_release
 
 # SECTION: FUNCTIONS
 

@@ -2,7 +2,7 @@
 AGENTS.md
 popo
 
-Copyright © 2026 Dagitali LLC. All rights reserved.
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
 Repository boundaries, development conventions, and agent validation duties.
 
@@ -11,9 +11,9 @@ Maintainer Notes
 - Keep local links and documented behavior consistent with repository sources.
 -->
 
-# AGENTS
+# Agent Instructions
 
-These instructions apply to automated coding agents working in this repository. User and
+These instructions apply to automated coding agents working in this repository.  User and
 system-level instructions take precedence.
 
 - [Repository Boundaries](#repository-boundaries)
@@ -32,13 +32,13 @@ system-level instructions take precedence.
 - Treat `pyproject.toml` as the canonical package and tool configuration.
 - Derive distribution versions from Git tags through `setuptools-scm`; do not introduce a second
   release-version source or treat source-import fallback values as release evidence.
-- Preserve the `src/` layout and intentional package-root `__all__` exports. Internal checker
+- Preserve the `src/` layout and intentional package-root `__all__` exports.  Internal checker
   modules are not a promised consumer API; prefer the public CLI in adoption examples.
 - Keep checks read-only: commands may inspect repositories but must not modify them.
 - Keep captured artifact reports distinct from independently verified signatures; require an
   explicit caller verification claim and never infer success from detail logs.
 - Keep generic checking logic separate from any one consumer repository's policy.
-- Keep documentation consumer-neutral. Use fictional examples instead of naming actual adopters;
+- Keep documentation consumer-neutral.  Use fictional examples instead of naming actual adopters;
   document package contracts rather than individual consumers' pins, status, or migration plans.
 
 ## Agent Operating Model
@@ -46,7 +46,7 @@ system-level instructions take precedence.
 - Read the applicable instructions and inspect `git status --short` before editing.
 - Preserve unrelated changes, staged work, and user-owned files; do not stage or commit implicitly.
 - Trace commands to the Makefile, package configuration to `pyproject.toml`, and automation claims
-  to the relevant workflow. State assumptions rather than inventing repository behavior.
+  to the relevant workflow.  State assumptions rather than inventing repository behavior.
 - Keep generated builds, caches, virtual environments, and package metadata out of source edits.
 - Keep changes focused and explain any necessary expansion of scope.
 
@@ -66,13 +66,13 @@ system-level instructions take precedence.
 - Root Markdown provides project-wide entry points; `docs/` contains detailed guides and records.
 - `.github/actions/` and `.github/workflows/` define setup, validation, and delivery automation.
 
-Use the [architecture] and [workflow map] to orient a change, then verify the relevant source. Use
+Use the [architecture] and [workflow map] to orient a change, then verify the relevant source.  Use
 the [agent workflow] and [task templates] to turn discussion into a bounded implementation task.
 Keep that workflow independent of a particular assistant or editor.
 
 ## Development Policy
 
-Upstream governance uses the bundled Engineering v2 schema and read-only commands. Keep
+Upstream governance uses the bundled Engineering v2 schema and read-only commands.  Keep
 synchronization separate, preserve reviewed adaptations, and never invent immutable release pins.
 Validate schema-copy provenance and installed wheel/sdist behavior when changing this boundary.
 
@@ -98,12 +98,12 @@ Validate schema-copy provenance and installed wheel/sdist behavior when changing
 - Keep file header comments accurate and use bottom-of-document reference links sorted by
   destination, as specified in the contributing guide.
 - Documentation work does not authorize changing implementation, workflow permissions, hosted
-  settings, or release behavior. Report discrepancies that require a separate implementation task.
+  settings, or release behavior.  Report discrepancies that require a separate implementation task.
 
 ## Validation Commands
 
-Use Make targets as the stable contributor interface. Select focused checks by the changed boundary,
-then run the default quality gate when practical:
+Use Make targets as the stable contributor interface.  Select focused checks by the changed
+boundary, then run the default quality gate when practical:
 
 | Change | Minimum focused validation |
 | --- | --- |
@@ -121,19 +121,19 @@ fixtures must also exercise their build-on-demand path without supplying `--arti
 focused distribution and installation targets do this by default.  A passing prebuilt-artifact test
 does not validate artifact creation.
 
-Artifact checks may download dependencies and use temporary environments; they do not publish. For
+Artifact checks may download dependencies and use temporary environments; they do not publish.  For
 release validation, use a fresh `PYTHON_DIST_DIR` rather than deleting unrelated artifacts, and
-follow the [release playbook]. Local results do not establish hosted cross-platform success. See the
-[testing guide] for test selection and the [test layout] for fixture conventions.
+follow the [release playbook].  Local results do not establish hosted cross-platform success.  See
+the [testing guide] for test selection and the [test layout] for fixture conventions.
 
 ## Git and Automation
 
 - Follow the configured routing described in the [branch-protection guide]; do not infer fixed
   integration branches or branch prefixes from another project's GitFlow conventions.
-- Use reviewed pull requests for integration. Local branch-finishing commands do not replace hosted
+- Use reviewed pull requests for integration.  Local branch-finishing commands do not replace hosted
   review or required checks.
 - Use Conventional Commits and preserve immutable action pins and job-scoped permissions.
-- Keep routine checks independent of deployment credentials. Network-dependent artifact and
+- Keep routine checks independent of deployment credentials.  Network-dependent artifact and
   advisory workflows retain their documented boundaries in the [workflow map].
 - Do not dispatch hosted workflows or change repository rules, secrets, or publication settings
   without explicit authorization.
@@ -142,10 +142,10 @@ follow the [release playbook]. Local results do not establish hosted cross-platf
 
 Use the [release policy] and [release playbook] for packaging, compatibility, or delivery work.
 Validate the full candidate scope, its dated changelog entry, both distribution formats, and clean
-installations. A passing development build does not prove the eventual tag's version or hosted
+installations.  A passing development build does not prove the eventual tag's version or hosted
 release results.
 
-Keep tags immutable and publication opt-in. Describe unresolved support, deprecation, or delivery
+Keep tags immutable and publication opt-in.  Describe unresolved support, deprecation, or delivery
 decisions as unresolved; do not turn another project's commitments into Popo policy.
 
 ## Validation and Completion
@@ -157,14 +157,14 @@ decisions as unresolved; do not turn another project's commitments into Popo pol
 - Do not publish packages, create release tags, or mutate external repositories without explicit
   authorization.
 
-Use focused tests while iterating, then the applicable quality gate. Implementation, tests, and
-documentation must agree before completion. Preserve configured branch routing and publication
+Use focused tests while iterating, then the applicable quality gate.  Implementation, tests, and
+documentation must agree before completion.  Preserve configured branch routing and publication
 safeguards; do not infer hosted enforcement from workflow files.
 
 ## Completion Report
 
 Report files changed, intentional differences preserved, checks run, failures, and checks skipped
-with their reasons. Never claim success from edits alone or weaken a check to hide a failure.
+with their reasons.  Never claim success from edits alone or weaken a check to hide a failure.
 
 Distinguish current-checkout results from historical tags, hosted validation, and publication.
 Record reusable findings in [learnings] or the relevant runbook without exposing private evidence.

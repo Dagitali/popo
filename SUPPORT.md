@@ -2,7 +2,7 @@
 SUPPORT.md
 popo
 
-Copyright © 2026 Dagitali LLC. All rights reserved.
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
 Help channels, supported interfaces, and maintenance expectations.
 
@@ -24,17 +24,17 @@ Maintainer Notes
 
 ### Supported Surface
 
-Popo's consumer interface is the documented CLI and configuration. The package root intentionally
-exports only `__version__`; internal checker modules are not a stable consumer API. Consult the
+Popo's consumer interface is the documented CLI and configuration.  The package root intentionally
+exports only `__version__`; internal checker modules are not a stable consumer API.  Consult the
 [configuration reference] for supported input formats and limitations.
 
 ### Supported Versions
 
 `pyproject.toml` declares supported Python versions and dependency ranges; CI supplies validation
-evidence. A passing local check does not establish compatibility with every platform or consumer
-policy. Review the [release archive] for version-specific changes. Runtime compatibility is separate
-from a promise to maintain an older release; see [maintenance
-expectations](#maintenance-expectations).
+evidence.  A passing local check does not establish compatibility with every platform or consumer
+policy.  Review the [release archive] for version-specific changes.  Runtime compatibility is
+separate from a promise to maintain an older release; see
+[maintenance expectations](#maintenance-expectations).
 
 ## Where to Get Help
 
@@ -44,23 +44,23 @@ expectations](#maintenance-expectations).
 - Follow the [Code of Conduct] for participation and conduct concerns.
 
 Public reports must omit credentials, private repository content, personal information, and
-confidential incident evidence. Request a private channel for sensitive material.
+confidential incident evidence.  Request a private channel for sensitive material.
 
 ## What to Include
 
 Provide the Popo version or revision, interpreter and operating system, exact command, expected and
-observed results, and a minimal sanitized example. Identify whether the failure occurs in a source
-checkout or an installed wheel/source distribution. Include relevant configuration and diagnostics,
+observed results, and a minimal sanitized example.  Identify whether the failure occurs in a source
+checkout or an installed wheel/source distribution.  Include relevant configuration and diagnostics,
 but inspect them for sensitive paths and values first.
 
 ## Maintenance Expectations
 
-The package is alpha/pre-1.0. Review compatibility changes before updating a consumer's pinned
-revision. Documentation does not promise a response deadline, backport window, or stable-release
+The package is alpha/pre-1.0.  Review compatibility changes before updating a consumer's pinned
+revision.  Documentation does not promise a response deadline, backport window, or stable-release
 support period; those commitments require an explicit maintainer decision.
 
 The [release policy] owns release classification and deprecation guidance and distinguishes
-candidate validation, tagging, and optional publication. Consumer CI, deployment, remediation, and
+candidate validation, tagging, and optional publication.  Consumer CI, deployment, remediation, and
 hosted settings remain consumer responsibilities.
 
 [Code of Conduct]: CODE_OF_CONDUCT.md
