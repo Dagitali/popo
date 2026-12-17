@@ -182,7 +182,9 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
-No changes recorded.
+- Add explicit, environment-gated TestPyPI/PyPI Trusted Publishing of validated distributions,
+  installer smoke checks for pip, pipx, and uv, and package-index setup and recovery guidance.  Keep
+  tag pushes validation-only, Git-derived versions, and immutable published files.
 
 ## [0.25.0] - 2026-12-16
 

@@ -130,10 +130,12 @@ rules change before relying on enforcement.
 
 `Validate release records` runs for PRs and merge groups.  Every dated changelog release requires
 `docs/releases/vMAJOR.MINOR.PATCH.md` headed `# Popo vMAJOR.MINOR.PATCH`; duplicate sections and
-invalid calendar dates fail.  Source names `release/prepare-MAJOR.MINOR.PATCH`, legacy
-`release/MAJOR.MINOR.PATCH`, and `hotfix/MAJOR.MINOR.PATCH` (optionally with `v` before the version)
-also require the candidate's dated entry.  Other work may remain under `Unreleased`; these names do
-not impose routing restrictions.
+invalid calendar dates fail.  Use `release/MAJOR.MINOR.PATCH` with GitFlow so its version-tag prefix
+produces the intended tag.  Release and hotfix branch names require the candidate's dated entry,
+optionally accepting `v` before the version.  The validator also accepts
+`release/prepare-MAJOR.MINOR.PATCH` for compatibility; that form is incompatible with GitFlow's
+release-finishing tag construction.  Other work may remain under `Unreleased`; these names do not
+impose routing restrictions.
 
 The prepared [release-record ruleset] targets `main` and `develop` without bypass actors.  Inspect
 its actual enforcement state.  For an authorized activation, cover `refs/heads/main` and
@@ -272,7 +274,8 @@ The [SBOM workflow] and [security workflow] define supplementary inventory gener
 dependency auditing.  They require network access and do not publish releases.
 
 For tagged artifact validation, optional GitHub publication, and manual disposable installations,
-see the [release policy].  No PyPI publishing or cloud deployment is configured.
+see the [release policy].  Package-index uploads are separately opt-in; see the
+[PyPI publication guide].  No cloud deployment is configured.
 
 ## Testing
 
@@ -387,7 +390,10 @@ publishing.
 The publication job receives only validated artifacts, does not execute tagged project code,
 verifies the remote tag object and checksums, and creates a GitHub Release with job-scoped
 permissions.  Existing releases are not overwritten; historical releases are not automatically
-marked latest.  No workflow publishes to PyPI, creates release tags, or deploys cloud resources.
+marked latest.  PyPI/TestPyPI uploads require the separate `publish_pypi` opt-in, enabling variable,
+and matching environment.  Production also requires successful GitHub Release creation in the same
+run.  See the [PyPI publication guide] for account setup, rehearsal, and recovery.  No workflow
+creates release tags or deploys cloud resources.
 
 The manual installation workflow builds the selected checkout's wheel and sdist and tests help,
 version, passing checks, and failing checks in disposable environments outside the source tree on
@@ -481,6 +487,7 @@ repository data, or vulnerability details in public issues.
 [README]: README.md
 [security policy]: SECURITY.md
 [support guide]: SUPPORT.md
+[PyPI publication guide]: docs/PYPI.md
 [release archive]: docs/releases/README.md
 [historical changelog failure]: docs/releases/v0.1.3.md
 [pull request template]: https://github.com/Dagitali/.github/blob/main/.github/PULL_REQUEST_TEMPLATE.md
