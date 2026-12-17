@@ -90,6 +90,7 @@ documentation format; do not copy generated output from another project.
 - [Shared guardrails]: One explicit check profile delegated through Make, pre-commit, and CI.
 - [Swift toolchain policy]: Explicit compiler selections, package minimums, and scoped CI versions.
 - [Source inventories]: Explicit Git revisions, JSON/SPDX output, and source-only evidence limits.
+- [PyPI publication guide]: Account setup, TestPyPI rehearsal, explicit uploads, and recovery.
 - [Hosted settings audit]: Explicit GitHub expectations and the limits of GET-only evidence.
 - [Adoption playbook]: Consumer setup, behavioral comparison, CI integration, and migration
   safeguards.
@@ -133,6 +134,7 @@ Use reference links sorted by destination and keep file headers and tables of co
 [consumer examples]: ../examples/README.md
 [Tests overview]: ../tests/README.md
 [Configuration reference]: CONFIGURATION.md
+[PyPI publication guide]: PYPI.md
 [API notes]: api/README.md
 [Architecture notes]: architecture/README.md
 [Change-impact map]: architecture/change-impact-map.md
