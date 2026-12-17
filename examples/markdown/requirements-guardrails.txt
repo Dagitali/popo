@@ -1,0 +1,11 @@
+# requirements-guardrails.txt
+# popo/examples/markdown
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# Shared local/CI tools; review immutable pins before adoption.
+
+# Public development commit containing the repository-tool and Markdown checks.
+# This identifies source, not a claim that v0.25.0 has been tagged or published.
+popo @ git+https://github.com/Dagitali/popo.git@611584fdc209dac0b88cdb0e32669fe666791cb3
+pre-commit==4.6.2
