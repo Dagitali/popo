@@ -53,8 +53,9 @@ Use the [changelog] for concise change history, the [release playbook] for prepa
 ## 0.25 Series
 
 - [v0.25.0] — 2026-12-16: Reusable repository-tool checks, opt-in Markdown style, GUI-safe hooks,
-  and explicit bootstrap/export operations, with consistent Python conventions and consumer
-  migration guidance; released-form record, with tagging and publication separate.
+  explicit bootstrap/export operations, and runnable dbt/Markdown consumers, with consistent
+  Python/Markdown conventions and verified example packaging; released-form record, with tagging and
+  publication separate.
 
 ## 0.24 Series
 
