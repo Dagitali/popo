@@ -168,6 +168,22 @@ class TestPackageArtifacts:
                 assert not any(
                     name.startswith(f'{root}/tests/unit/popo/') for name in names
                 )
+                assert not any(
+                    set(name.split('/'))
+                    & {'.git', '.venv', '.build', '.swiftpm', '__pycache__'}
+                    for name in names
+                ), 'generated environments and caches must stay out of the sdist'
+                for example in ('dbt', 'markdown'):
+                    for path in (repository_root / 'examples' / example).rglob('*'):
+                        if path.is_file():
+                            member_name = (
+                                f'{root}/{path.relative_to(repository_root).as_posix()}'
+                            )
+                            assert member_name in names
+                            stream = archive.extractfile(member_name)
+                            assert stream is not None
+                            with stream:
+                                assert stream.read() == path.read_bytes()
                 member = f'{root}/PKG-INFO'
                 stream = archive.extractfile(member)
                 assert stream is not None

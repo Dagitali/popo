@@ -2,7 +2,7 @@
 README.md
 popo/docs
 
-Copyright © 2026 Dagitali LLC. All rights reserved.
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
 Navigation for maintained consumer, contributor, and release documentation.
 
@@ -13,7 +13,7 @@ Maintainer Notes
 
 # Documentation
 
-Use this directory for maintained guides and reference material. Repository governance stays at the
+Use this directory for maintained guides and reference material.  Repository governance stays at the
 root or under `.github/` so contributors and GitHub can discover its conventional locations.
 
 - [Document Scope](#document-scope)
@@ -25,17 +25,17 @@ root or under `.github/` so contributors and GitHub can discover its conventiona
 
 ## Document Scope
 
-Reusable procedures and blank templates are linked directly from Dagitali Engineering. See
+Reusable procedures and blank templates are linked directly from Dagitali Engineering.  See
 [engineering guidance] for the replacement map; this checkout retains Popo-specific documentation.
 
-Guides describe Popo's actual CLI and repository policy. Consumer configuration is independent of
-Popo's development conventions. Historical release records preserve their preparation context;
+Guides describe Popo's actual CLI and repository policy.  Consumer configuration is independent of
+Popo's development conventions.  Historical release records preserve their preparation context;
 current source, tests, workflows, and maintained guides establish present behavior.
 
 The scope intentionally differs from infrastructure projects: consumer cloud operations, deployment
-cost estimates, and construct-specific architecture records do not belong here. API notes describe
-Popo's supported interfaces without duplicating generated reference material. Release records cover
-Popo's own history, not another package's versions. Documentation synchronization remains in
+cost estimates, and construct-specific architecture records do not belong here.  API notes describe
+Popo's supported interfaces without duplicating generated reference material.  Release records cover
+Popo's own history, not another package's versions.  Documentation synchronization remains in
 [Contributing] rather than a competing policy file; operational guidance links to the existing
 branch-protection and release policies.
 
@@ -47,7 +47,7 @@ branch-protection and release policies.
 | Install and run the CLI | [Project overview] |
 | Try a check and diagnose a failure | [First repository tutorial] |
 | Configure a consumer repository | [Configuration reference] |
-| Run Swift, Python or CDK guardrails through local and CI callers | [consumer examples] |
+| Run Swift, Python, CDK, dbt, or Markdown guardrails through local and CI callers | [consumer examples] |
 | Adopt checks or replace local scripts | [Adoption playbook] |
 | Change a public interface | [Interface evolution] |
 | Scope implementation and review work | [Change-impact map] |
@@ -71,15 +71,16 @@ make docs-markdown
 ```
 
 This checks local inline-link, inline-image, and single-line reference-definition destinations,
-heading anchors, and explicit HTML anchors. Undefined full/collapsed reference labels and
-conflicting reference destinations also fail. Shortcut references and nested or escaped link syntax
-are not fully parsed. External URL availability and factual accuracy require separate review. Popo
-does not currently configure a Sphinx site or HTML/EPUB build targets. Markdown is the maintained
+heading anchors, and explicit HTML anchors.  Undefined full/collapsed reference labels and
+conflicting reference destinations also fail.  Shortcut references and nested or escaped link syntax
+are not fully parsed.  External URL availability and factual accuracy require separate review.  Popo
+does not currently configure a Sphinx site or HTML/EPUB build targets.  Markdown is the maintained
 documentation format; do not copy generated output from another project.
 
 ## Guides
 
-- [Apple release identity](apple-release-identity.md): Native release fields and tag checks (v0.16.0).
+- [Apple release identity](apple-release-identity.md): Native release fields and tag checks
+  (v0.16.0).
 - [Apple metadata](apple-metadata.md): Typed plist and explicit Xcode settings checks (v0.15.0).
 - [Repository safety]: Opt-in offline workflow trust boundaries and npm root consistency.
 - [First repository tutorial]: A consumer's first successful check, deliberate failure, and repair.
@@ -87,12 +88,14 @@ documentation format; do not copy generated output from another project.
   settings, and CLI scope.
 - [File policies]: Opt-in required paths and configurable source-header contracts.
 - [Shared guardrails]: One explicit check profile delegated through Make, pre-commit, and CI.
-- [Swift toolchain policy]: Explicit compiler selections, package minimums and scoped CI versions.
-- [Source inventories]: Explicit Git revisions, JSON/SPDX output and source-only evidence limits.
+- [Swift toolchain policy]: Explicit compiler selections, package minimums, and scoped CI versions.
+- [Source inventories]: Explicit Git revisions, JSON/SPDX output, and source-only evidence limits.
 - [Hosted settings audit]: Explicit GitHub expectations and the limits of GET-only evidence.
-- [Adoption playbook]: Consumer setup, behavioral comparison, CI integration, and migration safeguards.
+- [Adoption playbook]: Consumer setup, behavioral comparison, CI integration, and migration
+  safeguards.
 - [Change-impact map]: Source ownership, verification, and documentation affected by a change.
-- [Change management]: Classify work and connect implementation, documentation, and release evidence.
+- [Change management]: Classify work and connect implementation, documentation, and release
+  evidence.
 - [Evidence inventory template]: Optional record of sources, limitations, and disclosure decisions.
 - [Testing guide]: Selecting deterministic checks and opt-in artifact validation.
 - [Developer onboarding]: First local session, source orientation, and safe consumer checks.

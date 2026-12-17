@@ -1,0 +1,13 @@
+{
+  "repository": "https://example.invalid/travel-analytics.git",
+  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "version": "1.0.0",
+  "lock_sha256": "19ac08b0c7c436f8836683efe1acb4e6ffb1b82ff76b574bb45ef6bedd4be2fa",
+  "files": {
+    "LICENSE": "8e947e8be646e9f11adaea71ad88d42d98c47903c4f95e5598869366a3775b57",
+    "dbt_project.yml": "a9e612feff6bbb635238916cf52a6c2b8e94aff825d8f0862fb57236f6bbfc1d",
+    "models/airport_weather.sql": "e18ea257840e515de0dd728c1d1c14679a0ba313a4839c1fcbf9f9cec9b24583",
+    "models/schema.yml": "24c98122aa79e2192754ffe3ce03b4fb3fc53db73dc1c1060f3ecc7562daf44d",
+    "tests/nonnegative_observations.sql": "a0d94b47a7dc31fb592b647edab92aacd2ccd7747d9dfd3cf6db9bd020390c9a"
+  }
+}

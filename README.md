@@ -2,7 +2,7 @@
 README.md
 popo
 
-Copyright © 2026 Dagitali LLC. All rights reserved.
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
 Project overview, supported checks, setup, and documentation entry points.
 
@@ -20,7 +20,7 @@ Maintainer Notes
 [![CI][CI badge]][CI workflow]
 [![PR Gates][PR gates badge]][PR gates workflow]
 
-Your project’s rules. Enforced.
+Your project’s rules.  Enforced.
 
 `popo` is an extensible, read-only repository policy checker for software projects.  It gives local
 development, pre-commit hooks, and continuous integration (CI) the same commands and exit codes.
@@ -62,7 +62,7 @@ To get started:
 - Run the same checks locally, in pre-commit hooks, and in CI.
 - Inspect the current repository or select another with `--root`.
 - Configure consumer policy independently of Popo's own development settings.
-- Compare dependency names consistently across case, dots, underscores and hyphens.
+- Compare dependency names consistently across case, dots, underscores, and hyphens.
 - Receive diagnostics for malformed dependency project tables; safety approvals require quoted
   `YYYY-MM-DD` expiry dates.
 - Validate optional ports in hosted approval URLs without fetching evidence.
@@ -70,10 +70,12 @@ To get started:
 
 ## Release Status
 
-[Popo v0.24.8](docs/releases/v0.24.8.md) restores repository-local CODEOWNERS with one default owner
-for all paths and documents the distinction between review routing and required approval.  Runtime
-behavior, consumer configuration, and dependencies are unchanged.  Release documentation is written
-in released form; tagging, hosted validation, and publication remain separate evidence.
+[Popo v0.25.0][release record] adds reusable file-manifest, locked-source, and installed dbt package
+checks, opt-in Markdown style, and explicit hook/bootstrap operations.  Runnable dbt and Markdown
+[consumer examples] demonstrate the new policies through Make, hooks, and CI.  Ordinary checks
+remain read-only; setup and network operations require explicit commands.  See the
+[repository tools guide] for configuration and adoption boundaries.  Release documentation is
+written in released form; tagging, hosted validation, and publication remain separate evidence.
 
 Popo is a pre-1.0 package with alpha development status.  Review the [changelog] and
 [release archive] for compatibility changes and release status.  The release badge reports Git tags;
@@ -100,21 +102,21 @@ publishing is not configured; see the [release policy].
   copied-file integrity, intentional customization reviews, and optional local immutable-source
   verification.
 - [Apple release identity](docs/apple-release-identity.md) reporting (added in v0.16.0) with exact
-  target/configuration selection, numeric normalization and optional explicit tag comparison;
+  target/configuration selection, numeric normalization, and optional explicit tag comparison;
 - Opt-in [Apple metadata checks](docs/apple-metadata.md) (added in v0.15.0) for typed plist
   expectations and explicit Xcode target/configuration settings, rejecting malformed project syntax
   without native tools or value disclosure; shared input reads, including failures, are cached
   within each check.  Extensions added in v0.17.0 cover all declared configurations, typed optional
-  expectations, forbidden key patterns and explicit discovered-file rule coverage;
+  expectations, forbidden key patterns, and explicit discovered-file rule coverage;
 - Read-only LLVM/Xcode [coverage summaries], with explicit source selections, memory-efficient
-  duplicate aggregation and aggregate Markdown/JSON output; generation does not run tests or impose
+  duplicate aggregation, and aggregate Markdown/JSON output; generation does not run tests or impose
   percentage gates (added in v0.14.0);
 - Native test-summary acceptance in v0.12.0 and configurable Python/Swift layer boundaries; Python
   module ownership supports flat and `src/` layouts, including modules named `src.py`.  Overlapping
   layers share input reads within a check.  Import policies are indexed per evaluation, retaining
   Python dotted-descendant matching and Swift exact matching.  See
   [result and boundary checks](docs/result-and-boundary-checks.md);
-- Opt-in Python and Swift source conventions, documentation contracts and redacted log checks; the
+- Opt-in Python and Swift source conventions, documentation contracts, and redacted log checks; the
   v0.13.0 Swift backend distinguishes declarations from imports through Tree-sitter concrete syntax
   without a Swift installation; quoted Python return annotations follow unquoted rules, log-root
   errors stay redacted, and log patterns must be nonblank single-line literals.  Source/log include
@@ -124,7 +126,7 @@ publishing is not configured; see the [release policy].
   are evaluated independently when enabled.  Source guides retain exact selected-path matching.
   Python generator contracts include yields in enclosing-scope definition expressions.  See
   [source and log checks](docs/source-and-log-checks.md) for v0.11.0 scope and configuration;
-- Opt-in Swift compiler, package tools-version and scoped CI declaration checks; see
+- Opt-in Swift compiler, package tools-version, and scoped CI declaration checks; see
   [Swift toolchain policy](docs/swift-policy.md);
 - Committed Git source inventories in JSON or source-only SPDX 2.3; see [source inventories];
 - Local Markdown inline links/images, reference definitions, and heading or explicit HTML anchors,
@@ -136,7 +138,7 @@ publishing is not configured; see the [release policy].
   and vendored sources such as `node_modules` are pruned during discovery;
 - Opt-in required-file and configurable header checks in the v0.8.0 release scope; see
   [file policies];
-- Language-neutral standalone policy, explicit check profiles, JSON results and local/CI guardrail
+- Language-neutral standalone policy, explicit check profiles, JSON results, and local/CI guardrail
   parity.  Guardrail entry points and profile selection use one configuration snapshot; see the
   [guardrail guide];
 - Named remote GitHub Actions references pinned to full commit SHAs, with both YAML suffixes
@@ -150,10 +152,11 @@ publishing is not configured; see the [release policy].
 - Dated changelog entries with ASCII `MAJOR.MINOR.PATCH` release versions.
 
 Guardrail parity keeps reading Make recipes across non-recipe comments, accepting comment-only
-separators without allowing them to hide extra commands. The runnable [consumer examples] cover AWS
-CDK (Python only), Python, and Swiftrepositories, each with its own explicit policy, Make target,
-local Git hook and CI workflow. Shared installed-artifact tests exercise the actual callers and
-intentional drift while retaining language-specific dependency and Python-policy checks.
+separators without allowing them to hide extra commands.  The runnable [consumer examples] cover AWS
+CDK (Python only), dbt package integrity, tracked Markdown style, Python, and Swift, each with its
+own explicit policy, Make target, local Git hook, and CI workflow.  Shared installed-artifact tests
+exercise the actual callers and intentional drift while retaining language-specific dependency and
+Python-policy checks.
 
 Python-policy checks report unresolved environment or matrix version references even alongside valid
 declarations; package and embedded Ruff settings are validated from the same metadata read.
@@ -245,7 +248,7 @@ read-only buffer views; the complete Git batch remains in memory.
 
 `check-all` defaults to the documentation, action-pin, dependency, and Python-policy checks.
 Explicit `checks` or `--profile NAME` replace that selection; see the [guardrail guide] for Swift,
-CDK and other consumers.  Native offline commands accept `--format json`; `popo explain` describes
+CDK, and other consumers.  Native offline commands accept `--format json`; `popo explain` describes
 the selection without running checks.  Release changelog validation is separate and requires the
 release version to check.  Automation contracts are included when the consumer explicitly configures
 `[tool.popo.automation]`.  Required-file and header checks are enabled only by their consumer
@@ -253,8 +256,8 @@ tables.  Repository safety checks are similarly opt-in through `[tool.popo.safet
 [safety settings reference].  Available since v0.6.0.
 
 File checks retain dangling symlinks for containment checks and report required-file path errors
-without skipping later entries.  Header discovery preserves carriage returns, line feeds and Unicode
-in Git filenames.  See the [file policies] guide for discovery and preservation rules.
+without skipping later entries.  Header discovery preserves carriage returns, line feeds, and
+Unicode in Git filenames.  See the [file policies] guide for discovery and preservation rules.
 
 ## Configuration
 
@@ -331,14 +334,14 @@ of `run` or `uses`; `run` steps require shells.  Templates require matching UTF-
 files with names/descriptions and valid optional categories/filePatterns; orphan metadata is
 reported.
 
-Placeholder refs are exact tokens without whitespace, `@` or `/`.  Placeholder exemptions apply only
-to configured template files referencing existing targets through a configured local alias.  They
-never exempt ordinary workflows or third-party actions.  Like the existing pin checker, local and
-`docker://` references are exempt from SHA pinning.  No commands are executed, sources rewritten, or
-network requests made.  Commit existence, container immutability, expression evaluation, secrets,
-outputs, and the complete GitHub schema are outside this check; retain actionlint and hosted tests.
-YAML mapping keys must be strings; `on` remains a string, while only `true` and `false` are
-interpreted as booleans.
+Placeholder refs are exact tokens without whitespace, `@`, or `/`.  Placeholder exemptions apply
+only to configured template files referencing existing targets through a configured local alias.
+They never exempt ordinary workflows or third-party actions.  Like the existing pin checker, local
+and `docker://` references are exempt from SHA pinning.  No commands are executed, sources
+rewritten, or network requests made.  Commit existence, container immutability, expression
+evaluation, secrets, outputs, and the complete GitHub schema are outside this check; retain
+actionlint and hosted tests.  YAML mapping keys must be strings; `on` remains a string, while only
+`true` and `false` are interpreted as booleans.
 
 Same-repository references must be nonempty, revision-free paths without traversal.  Native contract
 validation checks containment, target existence, and supplied inputs directly without rewriting or
@@ -353,7 +356,7 @@ root-relative/absolute in-root paths.  For example:
 popo check-actionlint --root . --actionlint 'actionlint -color' .github/workflows/ci.yml
 ```
 
-The view contains only selected automation, referenced local targets and existing implicit linter
+The view contains only selected automation, referenced local targets, and existing implicit linter
 configuration.  Each automation file is read once, and validation and normalization use the same
 text snapshot.  Repeated references share one pending entry while retaining last-reference-first
 priority.  Real self-reference YAML values become local paths for older actionlint versions; script
@@ -382,7 +385,7 @@ not enable that enforcement.
 All checks are read-only.  `popo` does not deploy infrastructure, modify repositories, or contact
 GitHub.  The Markdown checker validates repository-local links only.
 
-Consumer projects own their policy choices, branching model, and deployment lifecycle. Python- and
+Consumer projects own their policy choices, branching model, and deployment lifecycle.  Python- and
 GitHub-specific checks are available, but the tool does not require a particular cloud platform.
 Passing repository checks does not establish that hosted branch protections are enabled or that a
 release has been published.
@@ -436,7 +439,7 @@ make check
 ```
 
 Since v0.17.2, tool tables in `pyproject.toml` are alphabetized and pytest requires 9.1 or later.
-Reusable pytest/Ruff defaults remain separate from repository-specific metadata, discovery and
+Reusable pytest/Ruff defaults remain separate from repository-specific metadata, discovery, and
 policy.
 
 Run `make check` for lint, types, regression tests, and repository-policy checks.  Use `make hooks`
@@ -554,7 +557,7 @@ space becomes one hyphen, including repeated spaces left by removed punctuation.
 such as `#build--matrix` therefore remain valid; an incorrectly collapsed fragment is rejected
 unless it names a heading.
 
-Consumer repository checks, explicit GUI-safe hook installation and disposable bootstrap
+Consumer repository checks, explicit GUI-safe hook installation, and disposable bootstrap
 verification are described in the [repository tools guide].
 
 [Python support]: #requirements
@@ -585,6 +588,7 @@ verification are described in the [repository tools guide].
 [hosted audit guide]: docs/hosted-audit.md
 [Adoption playbook]: docs/playbooks/adopt-popo.md
 [release archive]: docs/releases/README.md
+[release record]: docs/releases/v0.25.0.md
 [safety settings reference]: docs/repository-safety.md
 [source inventories]: docs/source-inventory.md
 [consumer examples]: examples/README.md

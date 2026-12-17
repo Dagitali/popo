@@ -2,7 +2,7 @@
 README.md
 popo/docs/runbooks
 
-Copyright © 2026 Dagitali LLC. All rights reserved.
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
 Navigation for bounded operational diagnosis and recovery.
 
@@ -23,9 +23,9 @@ Current procedures and supporting guidance:
   authorized hosted-rule changes.
 - [Release playbook]: Candidate preparation and authorized release operations.
 
-Popo's checks and installation workflows do not deploy cloud resources. Do not import a cloud
-cleanup procedure into this project or infer authorization to modify a consumer repository. Preserve
-exact tags and artifact identity when investigating failures.
+Popo's checks and installation workflows do not deploy cloud resources.  Do not import a cloud
+cleanup procedure into this project or infer authorization to modify a consumer repository.
+Preserve exact tags and artifact identity when investigating failures.
 
 [Branch protection]: ../../CONTRIBUTING.md#protected-branches-and-pr-routing
 [Release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md

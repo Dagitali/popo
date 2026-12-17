@@ -21,3 +21,13 @@ include docs/apple-simulators.md
 include docs/release-contracts.md
 include docs/upstream-manifests.md
 recursive-include tests *.py
+recursive-include examples/dbt *
+recursive-include examples/markdown *
+prune examples/*/.git
+prune examples/*/.venv
+prune examples/*/.build
+prune examples/*/.swiftpm
+prune examples/*/build
+prune examples/*/dist
+prune examples/*/cdk.out
+global-exclude __pycache__ *.py[cod]

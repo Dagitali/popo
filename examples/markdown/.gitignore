@@ -1,0 +1,12 @@
+# .gitignore
+# popo/examples/markdown
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# Ignore local environments and generated artifacts.
+
+.venv/
+__pycache__/
+*.egg-info/
+build/
+dist/

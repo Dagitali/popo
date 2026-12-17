@@ -2,7 +2,7 @@
 copilot-instructions.md
 popo/.github
 
-Copyright © 2026 Dagitali LLC. All rights reserved.
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
 Repository guidance for GitHub Copilot.
 

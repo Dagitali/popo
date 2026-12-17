@@ -6,7 +6,7 @@ applyTo: "**/*.mmd,**/*.mermaid,**/*.md"
 mermaid.instructions.md
 popo/.github/instructions
 
-Copyright © 2026 Dagitali LLC. All rights reserved.
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
 Portable guidance for Mermaid diagrams and optional editor integrations.
 
@@ -24,9 +24,9 @@ Maintainer Notes
 
 # Mermaid Diagrams
 
-Use diagrams when they clarify a relationship better than prose. Match the diagram
-to repository evidence and keep labels language- and platform-neutral where possible.
-Follow the repository's agent instructions; this file does not authorize external operations.
+Use diagrams when they clarify a relationship better than prose.  Match the diagram to repository
+evidence and keep labels language- and platform-neutral where possible.  Follow the repository's
+agent instructions; this file does not authorize external operations.
 
 ## Workflow
 
@@ -35,21 +35,21 @@ Follow the repository's agent instructions; this file does not authorize externa
    Preserve the existing location and format when updating a diagram.
 3. Validate syntax: correct first-line keyword, arrow types, labels, and balanced brackets.
    Consult current syntax documentation for unfamiliar diagram types.
-4. Preview with available local Mermaid tooling and inspect layout, readability, and
-   agreement with the source. If validation or rendering is unavailable, state exactly
-   what was not verified; never claim a successful check that was not performed.
+4. Preview with available local Mermaid tooling and inspect layout, readability, and agreement with
+   the source.  If validation or rendering is unavailable, state exactly what was not verified;
+   never claim a successful check that was not performed.
 5. Keep source-controlled diagrams usable without a cloud account or paid extension.
 
 ## Tool Selection
 
-Use an available local validator or renderer first. The integrations below retain the
-source repository's optional capabilities; equivalent tools are acceptable. Named tools
-must actually be exposed in the active environment before an agent can call them.
+Use an available local validator or renderer first.  The integrations below retain the source
+repository's optional capabilities; equivalent tools are acceptable.  Named tools must actually be
+exposed in the active environment before an agent can call them.
 
-Do not upload repository content, authenticate or connect cloud services, enable
-synchronization, install extensions, or use paid AI features without authorization.
-Mermaid Chart features may require an account even for preview; use an account-free
-local alternative when that integration is unavailable or unwanted.
+Do not upload repository content, authenticate or connect cloud services, enable synchronization,
+install extensions, or use paid AI features without authorization.  Mermaid Chart features may
+require an account even for preview; use an account-free local alternative when that integration is
+unavailable or unwanted.
 
 ## Optional Mermaid Chart Tools
 
@@ -59,10 +59,10 @@ local alternative when that integration is unavailable or unwanted.
 
 ## Optional VS Code Commands
 
-Use these only when the extension is installed, authorized, and the commands are available.
-Invoke through the Command Palette or an exposed VS Code command API; do not invent command IDs.
-Prefer editing `.mmd` files when a command is not needed. Account and feature availability vary
-by extension version; check current documentation before relying on them.
+Use these only when the extension is installed, authorized, and the commands are available.  Invoke
+through the Command Palette or an exposed VS Code command API; do not invent command IDs.  Prefer
+editing `.mmd` files when a command is not needed.  Account and feature availability vary by
+extension version; check current documentation before relying on them.
 
 ### Diagram Editing and Preview
 
@@ -97,7 +97,7 @@ by extension version; check current documentation before relying on them.
 - **Regenerate with Mermaid AI** (`mermaidChart.regenerateDiagramWithMermaidAI`) — regenerate from
   source references.
 
-Do not manually rewrite diagrams managed by the Mermaid Chart GitHub Sync workflow. Accept, reject,
+Do not manually rewrite diagrams managed by the Mermaid Chart GitHub Sync workflow.  Accept, reject,
 and diff actions remain in the extension UI.
 
 ### Install or Update This Pack
@@ -122,20 +122,20 @@ and diff actions remain in the extension UI.
 
 1. Validate syntax and preview when suitable tools are available; report any skipped check.
 2. Use current Mermaid syntax documentation before generating unfamiliar diagram types.
-3. Choose diagram types for the question: flow, sequence, ER, C4, ownership, dependency,
-   cloud, and container diagrams are options, not requirements or platform assumptions.
+3. Choose diagram types for the question: flow, sequence, ER, C4, ownership, dependency, cloud, and
+   container diagrams are options, not requirements or platform assumptions.
 4. Keep diagram sources editable and preserve existing Markdown references.
-5. Obtain authorization before Repair, generation, or other operations that send content
-   externally or consume paid credits. Explain the relevant data and cost implications.
-6. Do not manually overwrite diagrams owned by an external synchronization workflow.
-   Use its established review mechanism; if ownership or workflow is unclear, ask first.
-7. Use cloud sync only for already connected diagrams with the expected connection metadata.
-   Do not reconnect, upload, or regenerate a managed diagram merely to update documentation.
+5. Obtain authorization before Repair, generation, or other operations that send content externally
+   or consume paid credits.  Explain the relevant data and cost implications.
+6. Do not manually overwrite diagrams owned by an external synchronization workflow.  Use its
+   established review mechanism; if ownership or workflow is unclear, ask first.
+7. Use cloud sync only for already connected diagrams with the expected connection metadata.  Do not
+   reconnect, upload, or regenerate a managed diagram merely to update documentation.
 
 ## Documentation
 
-See the [Mermaid syntax reference] and [Mermaid Chart extension documentation].
-The extension reference is optional; it does not establish a repository dependency.
+See the [Mermaid syntax reference] and [Mermaid Chart extension documentation].  The extension
+reference is optional; it does not establish a repository dependency.
 
 [Mermaid Chart extension documentation]: https://marketplace.visualstudio.com/items?itemName=MermaidChart.vscode-mermaid-chart
 [Mermaid syntax reference]: https://mermaid.js.org/intro/syntax-reference.html

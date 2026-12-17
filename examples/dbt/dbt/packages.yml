@@ -1,0 +1,5 @@
+# Fictional acquisition metadata; do not run dbt deps against this URL.
+---
+packages:
+  - git: https://example.invalid/travel-analytics.git
+    revision: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

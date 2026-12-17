@@ -272,7 +272,7 @@ class TestExampleAdoption:
         example_drift : str
             Example entry-point mutation introducing policy drift.
         """
-        original = snapshot_files(example_consumer)
+        original = _consumer_sources(example_consumer)
         result = _run_consumer(guardrail_tools, example_consumer, entry_point)
         assert result.returncode != 0, result.stdout + result.stderr
         assert example_drift in result.stdout + result.stderr
@@ -296,7 +296,7 @@ class TestExampleAdoption:
         entry_point : str
             Make, pre-commit or CI invocation selected for the example.
         """
-        original = snapshot_files(example_consumer)
+        original = _consumer_sources(example_consumer)
         result = _run_consumer(guardrail_tools, example_consumer, entry_point)
         assert result.returncode == 0, result.stdout + result.stderr
         output = result.stdout + result.stderr
@@ -326,10 +326,42 @@ class TestExampleAdoption:
             readme.read_text(encoding='utf-8') + '\n[Missing](absent.md)\n',
             encoding='utf-8',
         )
-        original = snapshot_files(example_consumer)
+        original = _consumer_sources(example_consumer)
         result = _run_consumer(guardrail_tools, example_consumer, entry_point)
         assert result.returncode != 0, result.stdout + result.stderr
         assert 'local target does not exist: absent.md' in result.stdout + result.stderr
+        assert _consumer_sources(example_consumer) == original
+
+
+@pytest.mark.parametrize('example_name', ('dbt', 'markdown'), indirect=True)
+class TestRepositoryToolExamples:
+    """Keep installed consumer-specific checks active across every caller."""
+
+    def test_domain_policy_failure(
+        self,
+        guardrail_tools: Installation,
+        example_consumer: Path,
+        entry_point: str,
+        example_policy_drift: str,
+    ) -> None:
+        """
+        Reject domain drift through Make, installed hooks, and CI commands.
+
+        Parameters
+        ----------
+        guardrail_tools : Installation
+            Installed artifact with the consumer's pinned hook runner.
+        example_consumer : pathlib.Path
+            Disposable consumer containing one deliberate policy failure.
+        entry_point : str
+            Make, pre-commit, or local workflow command.
+        example_policy_drift : str
+            Expected dbt or Markdown diagnostic from the independent mutation.
+        """
+        original = _consumer_sources(example_consumer)
+        result = _run_consumer(guardrail_tools, example_consumer, entry_point)
+        assert result.returncode != 0, result.stdout + result.stderr
+        assert example_policy_drift in result.stdout + result.stderr
         assert _consumer_sources(example_consumer) == original
 
 
