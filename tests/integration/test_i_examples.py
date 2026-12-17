@@ -190,4 +190,79 @@ class TestPythonConsumerPolicies:
         assert snapshot_files(example_consumer) == original
 
 
+class TestRepositoryToolExamples:
+    """
+    Exercise maintained dbt and tracked Markdown fixtures via the CLI."""
+
+    @pytest.mark.parametrize('example_name', ('dbt', 'markdown'), indirect=True)
+    def test_domain_policy_failure(
+        self,
+        example_consumer: Path,
+        example_arguments: list[str],
+        example_policy_drift: str,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """
+        Preserve source bytes while rejecting each documented policy failure.
+
+        Parameters
+        ----------
+        example_consumer : pathlib.Path
+            Independent copy with one deliberate domain mutation.
+        example_arguments : list[str]
+            Explicit guardrails profile and JSON output selection.
+        example_policy_drift : str
+            Expected diagnostic from the independent fixture mutation.
+        capsys : pytest.CaptureFixture[str]
+            Captured public CLI output and error streams.
+        """
+        original = snapshot_files(example_consumer)
+        status = main(example_arguments)
+        output = capsys.readouterr()
+        assert status == 1, output.out + output.err
+        assert output.err == ''
+        report = json.loads(output.out)
+        assert report['passed'] is False
+        messages = [
+            item['message']
+            for check in report['checks']
+            for item in check['diagnostics']
+        ]
+        assert any(example_policy_drift in message for message in messages)
+        assert report['checks'][-1]['passed'] is True
+        assert snapshot_files(example_consumer) == original
+
+    @pytest.mark.parametrize('example_name', ('dbt',), indirect=True)
+    def test_metadata_before_installation(
+        self,
+        example_consumer: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """
+        Metadata validation works before installed package bytes are present.
+
+        Parameters
+        ----------
+        example_consumer : pathlib.Path
+            Disposable dbt consumer with reviewed acquisition metadata.
+        capsys : pytest.CaptureFixture[str]
+            Captured CLI streams for both validation modes.
+        """
+        package = example_consumer / 'dbt/dbt_packages/sample_travel'
+        package.rename(example_consumer / 'held-package')
+        original = snapshot_files(example_consumer)
+        arguments = ['check-dbt-package', '--root', str(example_consumer)]
+        assert main([*arguments, '--metadata-only']) == 0
+        metadata = capsys.readouterr()
+        assert metadata.err == ''
+        assert main(arguments) == 1
+        installed = capsys.readouterr()
+        assert (
+            'check_dbt: invalid or unavailable contract inputs (ValueError)'
+            in installed.out
+        )
+        assert installed.err == ''
+        assert snapshot_files(example_consumer) == original
+
+
 # !SECTION
