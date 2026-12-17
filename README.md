@@ -71,8 +71,9 @@ To get started:
 ## Release Status
 
 [Popo v0.25.0][release record] adds reusable file-manifest, locked-source, and installed dbt package
-checks, opt-in Markdown style, and explicit hook/bootstrap operations.  Ordinary checks remain
-read-only; setup and network operations require explicit commands.  See the
+checks, opt-in Markdown style, and explicit hook/bootstrap operations.  Runnable dbt and Markdown
+[consumer examples] demonstrate the new policies through Make, hooks, and CI.  Ordinary checks
+remain read-only; setup and network operations require explicit commands.  See the
 [repository tools guide] for configuration and adoption boundaries.  Release documentation is
 written in released form; tagging, hosted validation, and publication remain separate evidence.
 

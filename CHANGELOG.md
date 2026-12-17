@@ -182,12 +182,19 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
-- Add independently copyable dbt and Markdown consumers with explicit profiles, pinned tool inputs,
-  shared Make/hook/CI entry points, synthetic dbt fixtures, and installed-artifact drift checks.
-  Preserve Git-tracked Markdown coverage and package the examples in source distributions.
+No changes recorded.
 
 ## [0.25.0] - 2026-12-16
 
+- Add independently copyable dbt and Markdown consumers with explicit profiles, pinned tool inputs,
+  shared Make/hook/CI entry points, synthetic dbt fixtures, and installed-artifact drift checks.
+  Preserve Git-tracked Markdown coverage and package the examples in source distributions.
+- Standardize Markdown prose with Oxford commas and two spaces between adjacent sentences while
+  preserving code, links, and reference definitions.
+- Align reviewed dbt fixture hashes with canonical YAML document markers, preserving the acquisition
+  metadata and installed package semantics.
+- Exclude local environments and native build caches from source distributions, and verify the
+  packaged example inputs, hidden wiring, and generated-file exclusions in artifact contracts.
 - Add opt-in CommonMark Title Case, brand exceptions, reference ordering, and footer policy to
   `check-docs`, preserving existing default behavior and its success-message contract.
 - Add explicit `check-file-manifest`, `check-uv-sources`, and `check-dbt-package` commands for
