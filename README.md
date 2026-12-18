@@ -83,6 +83,10 @@ it does not establish successful artifact publication.  The [release archive] re
 validation gaps and follow-up corrections.  GitHub Release and package-index publication are
 explicit, approval-gated operations; see the [release policy] and [PyPI publication guide].
 
+CI/CD uses a fast GitFlow push/PR baseline and broader package validation on integration PRs, with
+shared Python bootstrap and lifecycle actions.  See the [Workflow map] for triggers and the
+[release policy] for the separately gated delivery process.
+
 ## Features
 
 - [Offline simulator inventory selection](docs/apple-simulators.md) (added in v0.22.0): configurable
