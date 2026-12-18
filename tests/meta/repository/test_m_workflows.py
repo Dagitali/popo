@@ -43,6 +43,44 @@ class TestWorkflows:
         ]
         assert job['steps'][-1]['run'] == 'python -m pytest tests/meta tests/e2e'
 
+    def test_gitflow_pushes_receive_source_validation(
+        self,
+        workflow: WorkflowLoader,
+    ) -> None:
+        """
+        Keep push feedback separate from PR artifact and publication jobs.
+
+        Parameters
+        ----------
+        workflow : WorkflowLoader
+            Loader preserving checkout workflow scalars as strings.
+        """
+        gates = workflow('pr.yml')
+        branches = gates['on']['push']['branches']
+        assert {'main', 'develop'} <= set(branches)
+        for prefix in ('feature', 'bugfix', 'release', 'hotfix', 'chore', 'ci', 'docs'):
+            assert f'**/{prefix}/**' in branches
+        assert gates['on']['pull_request']['branches'] == ['main', 'develop']
+        assert gates['on']['merge_group']['branches'] == ['main', 'develop']
+        assert "github.event_name == 'pull_request'" in gates['jobs']['guard']['if']
+        source = gates['jobs']['check']
+        assert source['permissions'] == {'contents': 'read'}
+        assert source['strategy']['matrix']['python-version'] == ['3.13', '3.14']
+        commands = '\n'.join(step.get('run', '') for step in source['steps'])
+        assert 'make check PYTHON=python' in commands
+        assert '--cov' in commands
+        assert '--artifact-dir' not in commands
+        ci = workflow('ci.yml')
+        assert 'push' not in ci['on']
+        assert ci['on']['pull_request']['branches'] == ['main', 'develop']
+        assert ci['on']['merge_group']['branches'] == ['main', 'develop']
+        assert 'test-dependency-boundaries' in ci['jobs']
+        assert 'smoke-cross-platform' in ci['jobs']
+        assert any(
+            '--artifact-dir dist' in step.get('run', '')
+            for step in ci['jobs']['build']['steps']
+        )
+
     def test_issue_forms_do_not_override_organization_defaults(
         self,
         repository_root: Path,
@@ -164,13 +202,48 @@ class TestWorkflows:
             Loader preserving checkout workflow scalars as strings.
         """
         document = workflow('pr.yml')
-        assert set(document['on']) == {'pull_request', 'merge_group'}
+        assert set(document['on']) == {'push', 'pull_request', 'merge_group'}
         assert document['permissions'] == {}
         job = document['jobs']['release-records']
         assert job['permissions'] == {'contents': 'read'}
         assert job['name'] == 'Validate release records'
         assert 'if' not in job
         assert job['steps'][0]['with']['persist-credentials'] == 'false'
+
+    def test_shared_actions_preserve_packaging_and_inventory_validation(
+        self,
+        workflow: WorkflowLoader,
+    ) -> None:
+        """
+        Require released shared actions and keep runtime inventory isolated.
+
+        Parameters
+        ----------
+        workflow : WorkflowLoader
+            Loader preserving checkout workflow scalars as strings.
+        """
+        for filename in ('ci.yml', 'cd.yml'):
+            build = workflow(filename)['jobs']['build']
+            lifecycle = next(
+                step
+                for step in build['steps']
+                if 'python-project-lifecycle@' in step.get('uses', '')
+            )
+            assert lifecycle['with']['phase'] == 'build'
+            assert lifecycle['with'].get('twine-check', 'true') == 'true'
+        sbom = workflow('sbom.yml')
+        assert sbom['on']['push']['branches'] == ['main', 'develop']
+        assert sbom['on']['pull_request']['branches'] == ['main', 'develop']
+        steps = sbom['jobs']['generate']['steps']
+        inventory = next(
+            step
+            for step in steps
+            if 'python-project-lifecycle@' in step.get('uses', '')
+        )
+        command = inventory['with']['sbom-command']
+        assert 'sbom-runtime' in command and 'sbom-tools' in command
+        assert '--validate' in command and '--pyproject pyproject.toml' in command
+        assert '.[dev]' not in command
 
 
 # !SECTION
