@@ -351,7 +351,7 @@ class TestWorkflowGuards:
     )
     @pytest.mark.parametrize(
         'case',
-        ('valid', 'lightweight', 'missing', 'invalid', 'off-branch'),
+        ('valid', 'lightweight', 'missing', 'invalid', 'off-branch', 'moved'),
     )
     def test_release_tag_gate(
         self,
@@ -425,6 +425,11 @@ class TestWorkflowGuards:
             | {
                 'RELEASE_TAG': 'bad/tag' if case == 'invalid' else 'v1.2.3',
                 'DEFAULT_BRANCH': 'main',
+                'EXPECTED_TAG_OBJECT': (
+                    '0' * 40
+                    if case in {'missing', 'moved'}
+                    else git(tmp_path, 'rev-parse', 'refs/tags/v1.2.3')
+                ),
                 'GITHUB_OUTPUT': str(tmp_path / 'output'),
             },
         )
