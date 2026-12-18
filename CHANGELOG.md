@@ -182,6 +182,10 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+- Verify uploaded development wheels from TestPyPI in a separate read-only installation job,
+  checking exact versions, artifact hashes, dependencies, and CLI entry points.  Clarify the first
+  development trial without creating release tags or triggering production delivery.
+
 - Publish annotated releases integrated into `main` to GitHub and then PyPI, coordinating separate
   GitFlow branch/tag pushes, pinning selected tag objects, and avoiding duplicate automatic
   releases.  Retain manual validation and TestPyPI rehearsals without repository-variable gates.

@@ -18,6 +18,34 @@ from tests.support.workflows import WorkflowLoader
 class TestWorkflows:
     """Inspect checkout workflow contracts without executing hosted jobs."""
 
+    def test_development_index_verification_has_no_publishing_authority(
+        self,
+        workflow: WorkflowLoader,
+    ) -> None:
+        """
+        Verify the published wheel in a separate read-only post-upload job.
+
+        Parameters
+        ----------
+        workflow : WorkflowLoader
+            Loader preserving checkout workflow scalars as strings.
+        """
+        job = workflow('cd.yml')['jobs']['develop-verify']
+        assert job['needs'] == ['develop-build', 'develop-publish']
+        assert job['if'] == (
+            "github.event_name == 'push' && github.ref == 'refs/heads/develop'"
+        )
+        assert job['permissions'] == {'contents': 'read'}
+        assert 'environment' not in job
+        assert not any('checkout@' in step.get('uses', '') for step in job['steps'])
+        command = job['steps'][-1]
+        assert command['env']['EXPECTED_VERSION'] == (
+            '${{ needs.develop-build.outputs.version }}'
+        )
+        assert '--no-deps' in command['run'] and '--no-index' in command['run']
+        assert 'https://test.pypi.org/simple/' in command['run']
+        assert '--extra-index-url' not in command['run']
+
     def test_development_publication_is_separate_from_production(
         self,
         workflow: WorkflowLoader,

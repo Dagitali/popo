@@ -16,6 +16,7 @@ import sys
 import tarfile
 from io import BytesIO
 from pathlib import Path
+from unittest.mock import patch
 from zipfile import ZipFile
 
 import pytest
@@ -287,6 +288,135 @@ class TestDevelopmentPublication:
             assert len(manifest.read_text(encoding='utf-8').splitlines()) == 2
         else:
             assert not manifest.exists() and not output.exists()
+
+    @pytest.mark.parametrize(
+        'case',
+        (
+            'valid',
+            'retry',
+            'unavailable',
+            'tampered-wheel',
+            'wrong-version',
+            'invalid-version',
+            'manifest',
+        ),
+    )
+    def test_published_version_verification(
+        self,
+        workflow: WorkflowLoader,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        case: str,
+    ) -> None:
+        """
+        Verify exact remote wheels and isolate index installation checks.
+
+        Parameters
+        ----------
+        workflow : WorkflowLoader
+            Loader supplying the post-publication verification script.
+        tmp_path : pathlib.Path
+            Disposable expected artifacts and verification environments.
+        monkeypatch : pytest.MonkeyPatch
+            Fixture restoring the subprocess working directory after execution.
+        case : str
+            Success, propagation retry, missing package, or integrity failure.
+        """
+        step = workflow('cd.yml')['jobs']['develop-verify']['steps'][-1]
+        version = '1.2.4.dev123'
+        directory = tmp_path / 'dist'
+        directory.mkdir()
+        wheel_name = f'popo-{version}-py3-none-any.whl'
+        wheel = directory / wheel_name
+        wheel.write_bytes(b'validated wheel')
+        digest = hashlib.sha256(wheel.read_bytes()).hexdigest()
+        manifest = directory / 'SHA256SUMS'
+        manifest.write_text(f'{digest}  {wheel_name}\n', encoding='utf-8')
+        expected_hash = hashlib.sha256(manifest.read_bytes()).hexdigest()
+        if case == 'manifest':
+            manifest.write_text('', encoding='utf-8')
+        calls: list[list[str]] = []
+        downloads = 0
+
+        def fake_run(
+            arguments: list[str],
+            **options: object,
+        ) -> subprocess.CompletedProcess[str]:
+            """
+            Simulate installers and CLI commands without external execution.
+
+            Parameters
+            ----------
+            arguments : list[str]
+                Actual command selected by the workflow script.
+            **options : object
+                Subprocess keyword arguments inspected for isolation.
+
+            Returns
+            -------
+            subprocess.CompletedProcess[str]
+                Successful command output for the selected scenario.
+
+            Raises
+            ------
+            subprocess.CalledProcessError
+                The simulated index has not made the wheel available.
+            """
+            nonlocal downloads
+            calls.append(arguments)
+            environment = options['env']
+            assert isinstance(environment, dict)
+            assert not {'PYTHONPATH', 'PYTHONHOME', 'VIRTUAL_ENV'} & environment.keys()
+            assert options['cwd'] != tmp_path
+            if 'download' in arguments:
+                downloads += 1
+                assert arguments[arguments.index('--index-url') + 1] == (
+                    'https://test.pypi.org/simple/'
+                )
+                assert arguments[-1] == f'popo=={version}'
+                assert '--no-deps' in arguments and '--no-cache-dir' in arguments
+                if case == 'unavailable' or (case == 'retry' and downloads == 1):
+                    raise subprocess.CalledProcessError(1, arguments)
+                destination = Path(arguments[arguments.index('--dest') + 1])
+                (destination / wheel_name).write_bytes(
+                    b'changed wheel'
+                    if case == 'tampered-wheel'
+                    else wheel.read_bytes(),
+                )
+            stdout = ''
+            if 'from importlib.metadata' in arguments[-1]:
+                stdout = '0.0.0' if case == 'wrong-version' else version
+            return subprocess.CompletedProcess(arguments, 0, stdout=stdout, stderr='')
+
+        monkeypatch.chdir(tmp_path)
+        environment = {
+            'EXPECTED_VERSION': '1.2.4' if case == 'invalid-version' else version,
+            'EXPECTED_CHECKSUMS_HASH': expected_hash,
+            'RUNNER_TEMP': str(tmp_path),
+            'PYTHONPATH': '/untrusted-source',
+            'PYTHONHOME': '/untrusted-python',
+            'VIRTUAL_ENV': '/untrusted-environment',
+        }
+        with (
+            patch.dict(os.environ, environment),
+            patch('subprocess.run', side_effect=fake_run),
+            patch('time.sleep') as pause,
+        ):
+            if case in {'valid', 'retry'}:
+                exec(compile(step['run'], '<TestPyPI verification>', 'exec'), {})
+                assert sum(command[-1] == '--help' for command in calls) == 2
+                assert sum(command[-1] == '--version' for command in calls) == 2
+                assert any('--no-index' in command for command in calls)
+                assert pause.call_count == (1 if case == 'retry' else 0)
+            else:
+                with pytest.raises((SystemExit, subprocess.CalledProcessError)):
+                    exec(compile(step['run'], '<TestPyPI verification>', 'exec'), {})
+                assert not any(command[-1] == '--help' for command in calls)
+            if case == 'unavailable':
+                assert downloads == 5 and pause.call_count == 4
+            if case in {'tampered-wheel', 'unavailable'}:
+                assert not any('--no-index' in command for command in calls)
+        assert not any('--extra-index-url' in command for command in calls)
 
 
 # !SECTION

@@ -468,7 +468,8 @@ repository data.
 
 ## PyPI Publication
 
-The delivery workflow publishes validated `develop` pushes to TestPyPI through Trusted Publishing.
+The delivery workflow publishes validated `develop` pushes to TestPyPI through Trusted Publishing,
+then independently downloads and verifies the published development version.
 Annotated releases integrated into `main` publish to GitHub and then production PyPI.  Manual
 validation and tagged TestPyPI rehearsals remain available.  Each index requires its own matching
 publisher definition; publication uses environment controls rather than enabling variables.  Until

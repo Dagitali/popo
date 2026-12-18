@@ -107,11 +107,13 @@ project `popo` through account Publishing.  Both changes require explicit confir
 submission.  All publisher entries were left unchanged during inspection.  OIDC does not require an
 API-token secret.
 
-All three Popo environments (`testpypi`, `pypi`, and `release`) currently have no required reviewers
-and no deployment branch policy.  The unrestricted `testpypi` environment permits development
-uploads.  Production approval controls remain a separate setup decision.  Publication variables
-remain unset and are no longer consumed by either delivery path.  Production environment policies
-must permit both `main` and version-tag refs; development TestPyPI permits `develop`.
+The `testpypi` environment now permits only branch deployments from `develop` and `main`,
+verified through the GitHub API.  It has no required reviewers.  The `pypi` and `release`
+environments remain without required reviewers or deployment branch policies; production approval
+controls remain a separate setup decision.  Publication variables remain unset and are no longer
+consumed by either delivery path.  Production environment policies must permit both `main` and
+version-tag refs.  The development path verifies the exact uploaded wheel from TestPyPI in a
+clean environment after publication, without publishing permissions.
 
 ## Pending Decisions
 

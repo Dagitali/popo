@@ -121,34 +121,39 @@ Inspect partial uploads before retrying: existing files are not silently skipped
 Concurrency serializes delivery for this branch; GitHub may replace an older pending run when
 several pushes arrive while another run is active.
 
-Verify an uploaded development version from a clean environment using the dependency/index
-separation described under [TestPyPI rehearsal](#rehearse-on-testpypi).  Do not treat a passing
+The separate `develop-verify` job checks the uploaded version from a clean environment using the
+dependency/index separation described under [TestPyPI rehearsal](#rehearse-on-testpypi).  Do not treat a passing
 local build as evidence that an index upload succeeded.
 
 ## Rehearse on TestPyPI
 
-Prepare the reviewed changes on a feature branch from `develop`, then use a GitFlow release branch
-such as `release/0.25.1`.  Use only the version after `release/`; a name such as
-`release/prepare-0.25.1` causes GitFlow to generate the wrong release tag.  Keep v0.25.0 immutable.
-Versions remain derived from real annotated Git tags through setuptools-scm.
+For the first development trial, review the current feature branch and complete its local and hosted
+CI checks.  Merge it into `develop` through the approved GitFlow process, then push `develop`.
+No release branch, version bump, or new tag is needed.  Do not push a release tag for this trial:
+integrated release tags initiate production delivery.
 
-After review and integration, create and push the annotated release tag using the normal release
-process.  Pushing an integrated release tag now initiates production delivery, so a manual rehearsal
-using an existing tag is not a development-only tag-push procedure.  Once this workflow is on
-`main`, manually run **Continuous Delivery (CD)** from `main` with:
+In **Continuous Delivery (CD)**, confirm that `develop-build`, `develop-publish`, and
+`develop-verify` succeed; production selection/build/publication jobs should be skipped.  Record the
+development version and workflow URL.  The final job downloads that exact version from TestPyPI,
+compares its wheel checksum with the validated artifact, installs it into a temporary environment,
+and checks dependencies and both CLI entry points.  Dependencies resolve separately from production
+PyPI; only the exact Popo wheel is downloaded from TestPyPI.  A bounded retry handles index
+propagation.  This verification job has neither OIDC publishing permission nor a source checkout.
+
+For an optional tagged rehearsal later, use an existing annotated tag already reachable from
+`main`.  Do not create or push a new tag merely to start a TestPyPI rehearsal.  Once the workflow
+is on `main`, manually run **Continuous Delivery (CD)** from `main` with:
 
 | Input | Value |
 | --- | --- |
-| `release_tag` | The existing annotated tag, for example `v0.25.1` |
+| `release_tag` | An existing annotated release tag |
 | `publish` | `false` |
 | `publish_pypi` | `true` |
 | `pypi_repository` | `testpypi` |
 
-Approve the `testpypi` environment request.  The run builds and tests the tagged distributions
-before uploading.  A real TestPyPI upload is an explicit publication action, not a local test.  For
-an installation rehearsal, obtain dependencies from production PyPI, then install the exact TestPyPI
-package with `--no-deps --index-url https://test.pypi.org/simple/`.  Avoid combining indexes through
-`--extra-index-url` merely to resolve the rehearsal's dependencies.
+Approve an environment request if reviewers are configured.  For a manual installation check,
+resolve dependencies from production PyPI, then install the exact TestPyPI version with `--no-deps`
+and `--index-url https://test.pypi.org/simple/`.  Avoid combining indexes through `--extra-index-url`.
 
 ## Publish to PyPI
 
