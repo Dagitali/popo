@@ -18,6 +18,77 @@ from tests.support.workflows import WorkflowLoader
 class TestWorkflows:
     """Inspect checkout workflow contracts without executing hosted jobs."""
 
+    def test_development_index_verification_has_no_publishing_authority(
+        self,
+        workflow: WorkflowLoader,
+    ) -> None:
+        """
+        Verify the published wheel in a separate read-only post-upload job.
+
+        Parameters
+        ----------
+        workflow : WorkflowLoader
+            Loader preserving checkout workflow scalars as strings.
+        """
+        job = workflow('cd.yml')['jobs']['develop-verify']
+        assert job['needs'] == ['develop-build', 'develop-publish']
+        assert job['if'] == (
+            "github.event_name == 'push' && github.ref == 'refs/heads/develop'"
+        )
+        assert job['permissions'] == {'contents': 'read'}
+        assert 'environment' not in job
+        assert not any('checkout@' in step.get('uses', '') for step in job['steps'])
+        command = next(step for step in job['steps'] if step.get('id') == 'verify')
+        assert command['env']['EXPECTED_VERSION'] == (
+            '${{ needs.develop-build.outputs.version }}'
+        )
+        assert '--no-deps' in command['run'] and '--no-index' in command['run']
+        assert 'https://test.pypi.org/simple/' in command['run']
+        assert '--extra-index-url' not in command['run']
+        summary = job['steps'][-1]
+        assert summary['if'] == 'always()'
+        assert summary['env']['VERIFICATION_OUTCOME'] == '${{ steps.verify.outcome }}'
+
+    def test_development_publication_is_separate_from_production(
+        self,
+        workflow: WorkflowLoader,
+    ) -> None:
+        """
+        Limit automatic branch delivery to verified TestPyPI artifacts.
+
+        Parameters
+        ----------
+        workflow : WorkflowLoader
+            Loader preserving checkout workflow scalars as strings.
+        """
+        document = workflow('cd.yml')
+        assert document['on']['push']['branches'] == ['develop', 'main']
+        assert document['on']['push']['tags'] == ['v*.*.*']
+        build = document['jobs']['develop-build']
+        upload = document['jobs']['develop-publish']
+        for job in (build, upload):
+            assert job['if'] == (
+                "github.event_name == 'push' && github.ref == 'refs/heads/develop'"
+            )
+        assert build['permissions'] == {'contents': 'read'}
+        assert upload['permissions'] == {'contents': 'read', 'id-token': 'write'}
+        assert upload['needs'] == 'develop-build'
+        assert upload['environment']['name'] == 'testpypi'
+        assert not any('checkout@' in step.get('uses', '') for step in upload['steps'])
+        download = upload['steps'][0]
+        assert download['with']['name'] == (
+            '${{ needs.develop-build.outputs.artifact_name }}'
+        )
+        publish = upload['steps'][-1]
+        assert publish['with']['repository-url'] == 'https://test.pypi.org/legacy/'
+        assert publish['with']['packages-dir'] == 'packages/'
+        assert 'skip-existing' not in publish['with']
+        assert 'password' not in publish['with']
+        assert document['jobs']['build']['needs'] == 'select-release'
+        assert document['jobs']['build']['if'] == (
+            "needs.select-release.outputs.ready == 'true'"
+        )
+
     def test_disposable_installation_is_manual_and_read_only(
         self,
         workflow: WorkflowLoader,
@@ -101,12 +172,12 @@ class TestWorkflows:
         directory = repository_root / '.github' / 'ISSUE_TEMPLATE'
         assert not any(path.is_file() for path in directory.rglob('*'))
 
-    def test_publication_requires_explicit_opt_in(
+    def test_publication_consumes_selected_release(
         self,
         workflow: WorkflowLoader,
     ) -> None:
         """
-        Verify publication gates and consumption of validated artifacts.
+        Verify selected publication gates and verified artifact consumption.
 
         Parameters
         ----------
@@ -119,14 +190,7 @@ class TestWorkflows:
             == 'false'
         )
         release = document['jobs']['release']
-        for gate in (
-            'workflow_dispatch',
-            'inputs.publish',
-            'ENABLE_RELEASE_PUBLISHING',
-            'refs/heads/',
-            'default_branch',
-        ):
-            assert gate in release['if']
+        assert release['if'] == "needs.build.outputs.publish_release == 'true'"
         assert release['needs'] == 'build'
         assert release['environment'] == 'release'
         assert release['permissions'] == {'contents': 'write'}
@@ -137,12 +201,12 @@ class TestWorkflows:
         assert 'EXPECTED_TAG_OBJECT' in command and 'sha256sum --check' in command
         assert 'upload --clobber' not in command
 
-    def test_pypi_publication_requires_explicit_opt_in(
+    def test_pypi_publication_waits_for_github_release(
         self,
         workflow: WorkflowLoader,
     ) -> None:
         """
-        Keep index uploads gated, artifact-only, and separate from tag pushes.
+        Keep production uploads artifact-only and behind GitHub Release success.
 
         Parameters
         ----------
@@ -159,16 +223,12 @@ class TestWorkflows:
         for gate in (
             '!cancelled()',
             'needs.build.result',
-            'workflow_dispatch',
-            'inputs.publish_pypi',
-            'ENABLE_PYPI_PUBLISHING',
-            'refs/heads/',
-            'default_branch',
-            "inputs.pypi_repository == 'pypi'",
+            'needs.build.outputs.publish_index',
+            "needs.build.outputs.index == 'pypi'",
             "needs.release.result == 'success'",
         ):
             assert gate in job['if']
-        assert job['environment']['name'] == '${{ inputs.pypi_repository }}'
+        assert job['environment']['name'] == '${{ needs.build.outputs.index }}'
         assert job['permissions'] == {'contents': 'read', 'id-token': 'write'}
         assert not any('checkout@' in step.get('uses', '') for step in job['steps'])
         prepare = next(step['run'] for step in job['steps'] if 'run' in step)
@@ -182,7 +242,7 @@ class TestWorkflows:
             assert step['with']['packages-dir'] == 'packages/'
             assert 'password' not in step['with']
             assert 'skip-existing' not in step['with']
-            assert 'inputs.pypi_repository' in step['if']
+            assert 'needs.build.outputs.index' in step['if']
         test_index = next(
             step for step in publishers if step['name'] == 'Publish to TestPyPI'
         )

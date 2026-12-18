@@ -37,7 +37,7 @@ branch rules, environment reviewers, or publication settings are enabled.
 | [Security] | Manual dispatch | Audit resolved runtime dependencies |
 | [SBOM] | Pushes and PRs targeting `main`/`develop`, manual dispatch | Generate a validated dependency inventory |
 | [Installation] | Manual dispatch | Exercise disposable installations across platforms |
-| [CD] | `v*.*.*` tag pushes, manual dispatch selecting an existing tag | Validate tagged artifacts; publish only with explicit opt-in |
+| [CD] | `develop`/`main` pushes, `v*.*.*` tag pushes, manual dispatch | Publish development builds to TestPyPI and annotated main releases to GitHub, then PyPI |
 
 Python jobs reuse the released [Python bootstrap action] and [Python lifecycle action].  The local
 [Python setup action] remains a compatibility wrapper; current workflows use the shared actions
@@ -101,16 +101,34 @@ deployment and does not test an already-published package.
 
 ## Release Validation and Publication
 
-CD verifies an existing annotated release tag, its reachability from the default branch, a matching
+For release artifacts, CD verifies an existing annotated release tag, its reachability from the default branch, a matching
 dated changelog entry, and the built wheel version.  It validates source, builds both distributions,
 tests those artifacts, and produces checksums and an SBOM.
 
-A tag push validates artifacts but does not publish a GitHub Release.  Publication requires manual
-dispatch from the default branch, an explicit `publish` selection, the enabling repository variable,
-and the release environment.  See the [release policy] for the complete safeguards.  The separate
-package-index opt-in defaults to TestPyPI and requires the matching environment and
-`ENABLE_PYPI_PUBLISHING=true`.  Production also waits for successful GitHub Release publication in
-that run.  See the [PyPI publication guide].  No workflow creates release tags.
+A separate `develop-build` job handles pushes to `develop`: validate the pushed SHA and annotated
+Git history, derive a unique public `.dev` version using Git/SCM and run identity, run the source
+gate, and test the built distributions.  Only a successful build unlocks `develop-publish`, which
+verifies the artifact manifest and uploads to TestPyPI using environment `testpypi`.  This path
+needs neither production-enabling variable and has no production upload or GitHub Release step.  Its
+build job is read-only; OIDC permission belongs only to its artifact-only upload job.  After upload,
+`develop-verify` downloads the exact TestPyPI wheel and checks its checksum, installed version,
+dependencies, and CLI.  Its workflow summary records the source commit, development version, package
+link, and verification result even when verification fails.  The [PyPI publication guide] covers
+version derivation, environment policy, and retry behavior.
+
+For production, `select-release` finds an annotated release tag at the pushed main commit or
+validates the pushed version tag's integration into `main`.  Untagged main pushes and tags arriving
+before their main commit defer publication.  The complementary GitFlow event completes selection;
+the selector never substitutes an older tag.  Production events serialize, and a duplicate event
+skips an already-created GitHub Release.  A failed GitHub lookup stops selection.
+
+The selected tag object is pinned and rechecked during the build and before publication.  GitHub
+Release creation through environment `release` must succeed before production upload through
+environment `pypi`.  No enabling repository variables are needed.  Manual dispatch retains explicit
+GitHub/index publication inputs and TestPyPI rehearsal; manual publication must run from the default
+branch.  Recover failed uploads through the original run's artifacts.  See the
+[PyPI publication guide] for the exact sequence and environment/tag policies.  No workflow creates
+release tags.
 
 ## How the Workflows Interact
 
@@ -120,8 +138,8 @@ auditing and disposable installation are explicitly selected workflows rather th
 every PR.
 
 Release validation reads the selected tag instead of treating current-branch CI as evidence about
-that tag.  The optional publication job consumes the artifacts from its successful validation job.
-Creating a workflow file does not enable hosted protection or authorize publication.
+that tag.  Publication jobs consume the artifacts from their successful validation job.  Creating a
+workflow file does not enable hosted protection or authorize publication.
 
 ## Required Checks and Local Validation
 

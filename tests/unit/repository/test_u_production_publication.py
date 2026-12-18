@@ -1,7 +1,7 @@
 """
-:mod:`tests.unit.repository.test_u_pypi_publication` module.
+:mod:`tests.unit.repository.test_u_production_publication` module.
 
-Unit tests for package-index selection and upload preparation guards.
+Unit tests for tagged-package upload preparation guards.
 
 Notes
 -----
@@ -33,72 +33,8 @@ pytestmark = pytest.mark.skipif(
 # SECTION: TESTS
 
 
-class TestPyPIPublication:
-    """Verify fail-closed selection and copying of validated package files."""
-
-    @pytest.mark.parametrize(
-        'overrides,success',
-        (
-            ({'PUBLISH_PYPI': 'false', 'GITHUB_EVENT_NAME': 'push'}, True),
-            ({}, True),
-            ({'ENABLE_PYPI': 'false'}, False),
-            ({'GITHUB_REF': 'refs/heads/develop'}, False),
-            ({'PACKAGE_INDEX': 'pypi', 'PUBLISH_RELEASE': 'false'}, False),
-            ({'PACKAGE_INDEX': 'pypi', 'ENABLE_RELEASE': 'false'}, False),
-            ({'PACKAGE_INDEX': 'pypi'}, True),
-        ),
-    )
-    def test_index_selection(
-        self,
-        workflow: WorkflowLoader,
-        tmp_path: Path,
-        overrides: dict[str, str],
-        success: bool,
-    ) -> None:
-        """
-        Reject unsupported publication selections before any remote changes.
-
-        Parameters
-        ----------
-        workflow : WorkflowLoader
-            Loader supplying the actual checked-in publication guard.
-        tmp_path : pathlib.Path
-            Disposable subprocess working directory.
-        overrides : dict[str, str]
-            One independent change to the otherwise valid manual selection.
-        success : bool
-            Expected exit outcome of the selection guard.
-        """
-        step = next(
-            s
-            for s in workflow('cd.yml')['jobs']['build']['steps']
-            if s['name'] == 'Validate publication selection'
-        )
-        environment = (
-            os.environ
-            | {
-                'PUBLISH_PYPI': 'true',
-                'PUBLISH_RELEASE': 'true',
-                'PACKAGE_INDEX': 'testpypi',
-                'ENABLE_PYPI': 'true',
-                'ENABLE_RELEASE': 'true',
-                'GITHUB_EVENT_NAME': 'workflow_dispatch',
-                'GITHUB_REF': 'refs/heads/main',
-                'DEFAULT_BRANCH': 'main',
-            }
-            | overrides
-        )
-        result = subprocess.run(
-            ['bash', '-c', step['run']],
-            cwd=tmp_path,
-            env=environment,
-            capture_output=True,
-            text=True,
-            timeout=10,
-            check=False,
-        )
-        assert (result.returncode == 0) is success, result.stdout + result.stderr
-        assert not list(tmp_path.iterdir())
+class TestProductionPublication:
+    """Verify tag integrity and copying of validated package files."""
 
     @pytest.mark.parametrize('case', ('valid', 'moved-tag', 'tamper', 'extra-wheel'))
     def test_upload_preparation(
