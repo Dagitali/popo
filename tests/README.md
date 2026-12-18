@@ -535,6 +535,11 @@ must be unique; wheel metadata and console-entry records must each be unique and
 distribution directory.  Inspection never extracts archives into the checkout.  Installation tests
 remove source-path overrides and exercise the installed CLI outside the checkout.
 
+The installer suite in `e2e/test_e_installers.py` exercises local wheel and sdist files through pip,
+pipx, and uv.  Pinned installer tools live in a separate temporary environment; each case owns its
+application environment and tool homes.  Console/module versions, help, and failing checks are
+verified outside the checkout.  These tests do not upload to a package index or configure accounts.
+
 Use the session-scoped `repository_root` fixture for project-level fixture needs.  Keep fixtures at
 the narrowest useful scope and put cross-layer helpers in `support/`.  Do not add empty layers for
 infrastructure or examples that this project does not have.

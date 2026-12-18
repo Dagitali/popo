@@ -101,8 +101,10 @@ tests those artifacts, and produces checksums and an SBOM.
 
 A tag push validates artifacts but does not publish a GitHub Release.  Publication requires manual
 dispatch from the default branch, an explicit `publish` selection, the enabling repository variable,
-and the release environment.  See the [release policy] for the complete safeguards.  No workflow
-publishes to PyPI or creates release tags.
+and the release environment.  See the [release policy] for the complete safeguards.  The separate
+package-index opt-in defaults to TestPyPI and requires the matching environment and
+`ENABLE_PYPI_PUBLISHING=true`.  Production also waits for successful GitHub Release publication in
+that run.  See the [PyPI publication guide].  No workflow creates release tags.
 
 ## How the Workflows Interact
 
@@ -134,6 +136,7 @@ local results.
 [Security]: .github/workflows/security.yml
 [branch-protection guide]: CONTRIBUTING.md#protected-branches-and-pr-routing
 [release policy]: CONTRIBUTING.md#release-policy
+[PyPI publication guide]: docs/PYPI.md
 [consumer examples]: examples/README.md
 [required-check runbook]: https://github.com/Dagitali/engineering/blob/main/runbooks/update-required-checks.md
 [testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md

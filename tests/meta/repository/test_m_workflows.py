@@ -99,6 +99,57 @@ class TestWorkflows:
         assert 'EXPECTED_TAG_OBJECT' in command and 'sha256sum --check' in command
         assert 'upload --clobber' not in command
 
+    def test_pypi_publication_requires_explicit_opt_in(
+        self,
+        workflow: WorkflowLoader,
+    ) -> None:
+        """
+        Keep index uploads gated, artifact-only, and separate from tag pushes.
+
+        Parameters
+        ----------
+        workflow : WorkflowLoader
+            Read-only workflow loader preserving scalar values as strings.
+        """
+        document = workflow('cd.yml')
+        inputs = document['on']['workflow_dispatch']['inputs']
+        assert inputs['publish_pypi']['default'] == 'false'
+        assert inputs['pypi_repository']['default'] == 'testpypi'
+        assert inputs['pypi_repository']['options'] == ['testpypi', 'pypi']
+        job = document['jobs']['pypi']
+        assert job['needs'] == ['build', 'release']
+        for gate in (
+            '!cancelled()',
+            'needs.build.result',
+            'workflow_dispatch',
+            'inputs.publish_pypi',
+            'ENABLE_PYPI_PUBLISHING',
+            'refs/heads/',
+            'default_branch',
+            "inputs.pypi_repository == 'pypi'",
+            "needs.release.result == 'success'",
+        ):
+            assert gate in job['if']
+        assert job['environment']['name'] == '${{ inputs.pypi_repository }}'
+        assert job['permissions'] == {'contents': 'read', 'id-token': 'write'}
+        assert not any('checkout@' in step.get('uses', '') for step in job['steps'])
+        prepare = next(step['run'] for step in job['steps'] if 'run' in step)
+        assert 'EXPECTED_TAG_OBJECT' in prepare and 'sha256sum --check' in prepare
+        assert 'wheels=(dist/*.whl)' in prepare and 'sources=(dist/*.tar.gz)' in prepare
+        publishers = [
+            step for step in job['steps'] if 'pypi-publish@' in step.get('uses', '')
+        ]
+        assert len(publishers) == 2
+        for step in publishers:
+            assert step['with']['packages-dir'] == 'packages/'
+            assert 'password' not in step['with']
+            assert 'skip-existing' not in step['with']
+            assert 'inputs.pypi_repository' in step['if']
+        test_index = next(
+            step for step in publishers if step['name'] == 'Publish to TestPyPI'
+        )
+        assert test_index['with']['repository-url'] == 'https://test.pypi.org/legacy/'
+
     def test_release_records_job_is_read_only(
         self,
         workflow: WorkflowLoader,

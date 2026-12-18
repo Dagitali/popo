@@ -260,9 +260,11 @@ retains its specific completed checks, failures, skipped checks, and evidence ga
 
 The [release policy] owns validation and publication safeguards; the [release playbook] owns
 preparation and closeout steps.  The current workflows validate tags and make GitHub publication
-opt-in; they do not publish to PyPI.  Documentation changes do not authorize tagging, publication,
-or hosted settings changes.  Preserve existing tags and use reviewed follow-up releases for fixes.
-Versioned deployment sections describe only release-specific effects and rollback considerations.
+opt-in.  Package-index publication has a separate manual opt-in, enabling variable, and matching
+environment; see the [PyPI publication guide].  Documentation changes do not authorize tagging,
+publication, or hosted settings changes.  Preserve existing tags and use reviewed follow-up releases
+for fixes.  Versioned deployment sections describe only release-specific effects and rollback
+considerations.
 
 ## Maintaining the Archive
 
@@ -292,6 +294,7 @@ prepared.
 
 [changelog]: ../../CHANGELOG.md
 [release policy]: ../../CONTRIBUTING.md#release-policy
+[PyPI publication guide]: ../PYPI.md
 [release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md
 [release notes template]: https://github.com/Dagitali/engineering/blob/main/templates/releases/python-package.md
 [published tags]: https://github.com/Dagitali/popo/tags

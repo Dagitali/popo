@@ -80,8 +80,8 @@ written in released form; tagging, hosted validation, and publication remain sep
 Popo is a pre-1.0 package with alpha development status.  Review the [changelog] and
 [release archive] for compatibility changes and release status.  The release badge reports Git tags;
 it does not establish successful artifact publication.  The [release archive] records historical
-validation gaps and follow-up corrections.  GitHub Release publication is opt-in, and PyPI
-publishing is not configured; see the [release policy].
+validation gaps and follow-up corrections.  GitHub Release and package-index publication are
+explicit, approval-gated operations; see the [release policy] and [PyPI publication guide].
 
 ## Features
 
@@ -462,14 +462,18 @@ repository data.
 
 ## PyPI Publication
 
-No workflow currently publishes Popo to PyPI.  Until publication is configured and a release is
-available there, use the Git-tag or local-checkout installation paths above.  After the first PyPI
-release, the intended installation command is:
+The release workflow supports explicitly approved TestPyPI and PyPI uploads through Trusted
+Publishing.  Account setup, project-name confirmation, and enabling variables are prerequisites.
+Until the first approved release is available there, use the Git-tag or local-checkout installation
+paths above.  After the first PyPI release, the intended installation command is:
 
 ```console
 python -m pip install popo
 ```
 
+For isolated CLI use after publication, use `pipx install --python python3.13 popo` or
+`uv tool install --python 3.13 popo`.  Both require a supported Python runtime.  See the
+[PyPI publication guide] for account setup, first publication, and installer verification.
 Publication requires a separately authorized release process; see the [release policy].
 
 ## License
@@ -578,6 +582,7 @@ verification are described in the [repository tools guide].
 [support guide]: SUPPORT.md
 [Configuration reference]: docs/CONFIGURATION.md
 [automation settings reference]: docs/CONFIGURATION.md#automation-settings
+[PyPI publication guide]: docs/PYPI.md
 [Documentation index]: docs/README.md
 [repository tools guide]: docs/REPOSITORY_TOOLS.md
 [API guidance]: docs/api/README.md
