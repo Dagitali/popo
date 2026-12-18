@@ -19,6 +19,7 @@ name is `popo`; its availability or ownership must be confirmed before the first
 
 - [Prepare the Accounts](#prepare-the-accounts)
 - [Configure GitHub](#configure-github)
+- [Delivery Alignment](#delivery-alignment)
 - [Rehearse on TestPyPI](#rehearse-on-testpypi)
 - [Publish to PyPI](#publish-to-pypi)
 - [Verify Installation](#verify-installation)
@@ -65,6 +66,20 @@ The publication job has `id-token: write` and `contents: read`, downloads the va
 bundle, rechecks the annotated tag object, and verifies SHA-256 values.  Only its wheel and sdist
 are copied into the upload directory.  SBOM and checksum files remain GitHub release assets.  The
 job does not check out or execute tagged project code.
+
+## Delivery Alignment
+
+The [delivery alignment record] distinguishes local workflow changes from live repository and
+publisher configuration.  Source checks run on GitFlow pushes, broader package checks run before
+integration, and shared Python actions handle bootstrap and build phases.  These changes preserve
+the manual upload controls below.
+
+Tag-triggered GitHub Release and production PyPI publication is a proposed follow-up requiring
+explicit approval.  Do not assume a tag push publishes, or enable the two publication variables
+before the production publisher and environment controls have been verified.  With manual
+publication, environment restrictions must allow the dispatch branch (`main`).  A future tag-based
+policy must instead allow release tags; a branch-only `main` rule would reject tag deployments even
+when the tagged commit belongs to `main`.
 
 ## Rehearse on TestPyPI
 
@@ -133,6 +148,7 @@ release tag or replace a published artifact.  Correct package content through a 
 version.  Artifact retention is finite; recover expired runs through an explicitly reviewed
 procedure rather than silently rebuilding and replacing published files.
 
+[delivery alignment record]: ../.github/CI-CD-ALIGNMENT.md
 [release policy]: ../CONTRIBUTING.md#release-policy
 [name guidance]: https://docs.pypi.org/project-management/choosing-a-name/
 [pending publisher guide]: https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/

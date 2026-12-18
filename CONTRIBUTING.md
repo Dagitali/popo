@@ -147,12 +147,13 @@ combined history.  Local tests do not establish hosted enforcement.
 
 ### Required Checks
 
-Current CI candidates are the Python 3.13/3.14 `check` jobs, four interpreter/dependency-boundary
-combinations, and macOS/Windows clean-install jobs.  Choose exact emitted names from successful
-hosted runs; preserve current required contexts during edits.  Both CI and PR gates handle
-`merge_group`.  Verify all selected contexts report before enabling a queue.  Manual security,
-installation, publication, and post-push SBOM jobs are not universal PR or queue gates.  Use the
-[workflow map] for current triggers, matrices, and artifacts.
+The fast PR-gates baseline emits `check (3.13)` and `check (3.14)` for source validation.  Broader
+CI candidates are distribution builds, four interpreter/dependency-boundary combinations, and
+macOS/Windows clean-install jobs.  Choose exact emitted names from successful hosted runs; preserve
+current required contexts during edits.  Both CI and PR gates handle `merge_group`.  Verify all
+selected contexts report before enabling a queue.  Manual security, installation, publication, and
+post-push SBOM jobs are not universal PR or queue gates.  Use the [workflow map] for current
+triggers, matrices, and artifacts.
 
 ## Public API and Type Checking
 
@@ -256,12 +257,14 @@ consistency check to accept an update.
 
 The [workflow map] describes automation roles and triggers.  The [CI workflow] defines routine
 validation; the [release policy] describes artifact validation and optional publication.  CI uses
-the [Python setup action] and validates dependency integrity before checks.  Workflow changes should
-pass `actionlint` as well as `make check`.
+released shared Python bootstrap/lifecycle actions and validates dependency integrity before checks.
+The [Python setup action] remains available for compatibility.  Workflow changes should pass
+`actionlint` as well as `make check`.
 
-CI additionally tests lowest/newest runtime dependency boundaries on Python 3.13 and 3.14, reports
-branch coverage, and tests both distributions on macOS and Windows.  To exercise dependency
-boundaries locally, use separate disposable virtual environments: install `-e '.[dev]'` with
+PR gates report source coverage on GitFlow pushes and integration PRs.  CI additionally tests
+lowest/newest runtime dependency boundaries on Python 3.13 and 3.14, reports branch coverage, and
+tests both distributions on macOS and Windows.  To exercise dependency boundaries locally, use
+separate disposable virtual environments: install `-e '.[dev]'` with
 `--constraint requirements/lowest.txt` for lowest, or `--upgrade --upgrade-strategy eager` for
 newest, then run `python -m pip check` and `python -m pytest`.  Report package line and branch
 coverage with:

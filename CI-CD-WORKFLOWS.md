@@ -32,25 +32,30 @@ branch rules, environment reviewers, or publication settings are enabled.
 
 | Workflow | Trigger | Responsibility |
 | --- | --- | --- |
-| [PR gates] | Pull requests and merge groups | Validate optional branch routing and release records |
-| [CI] | Pull requests, pushes to `main`, merge groups, manual dispatch | Source, dependency-boundary, distribution, and installation validation |
+| [PR gates] | GitFlow branch pushes, PRs and merge groups targeting `main`/`develop` | Source quality, coverage, optional branch routing, and release records |
+| [CI] | PRs and merge groups targeting `main`/`develop`, manual dispatch | Dependency-boundary, distribution, and installation validation |
 | [Security] | Manual dispatch | Audit resolved runtime dependencies |
-| [SBOM] | Relevant pushes to `main`, manual dispatch | Generate a validated dependency inventory |
+| [SBOM] | Pushes and PRs targeting `main`/`develop`, manual dispatch | Generate a validated dependency inventory |
 | [Installation] | Manual dispatch | Exercise disposable installations across platforms |
 | [CD] | `v*.*.*` tag pushes, manual dispatch selecting an existing tag | Validate tagged artifacts; publish only with explicit opt-in |
 
-CI, CD, security, SBOM, and installation jobs reuse the [Python setup action].  PR routing checks
-use event metadata without a checkout or token permissions.  Remote actions are pinned to full
-commit SHAs, and jobs declare their required token permissions.
+Python jobs reuse the released [Python bootstrap action] and [Python lifecycle action].  The local
+[Python setup action] remains a compatibility wrapper; current workflows use the shared actions
+directly.  Existing newer checkout/upload/download pins are retained.  PR routing checks use event
+metadata without a checkout or token permissions.  Remote actions are pinned to full commit SHAs,
+and jobs declare their required token permissions.
 
 ## PR Gates and CI
 
 ### PR Gates
 
-PR gates validate `PR_TARGET_RULES`; an unset value imposes no routing restrictions.  Popo does not
-require GitFlow branch names.  Merge groups validate configuration and rely on queued PRs for
-routing checks.  A separate `Validate release records` job checks that every dated changelog section
-has an existing versioned document with the matching heading.  Release/hotfix branches using
+PR gates run `make check` and coverage on Python 3.13/3.14 for pushes to `main`, `develop`, and
+feature, bugfix, release, hotfix, chore, ci, and docs branch families.  PRs and merge groups
+targeting `main`/`develop` run the same baseline.  Routing is skipped for push events.  PR gates
+validate `PR_TARGET_RULES`; an unset value imposes no routing restrictions.  Popo does not require
+GitFlow branch names.  Merge groups validate configuration and rely on queued PRs for routing
+checks.  A separate `Validate release records` job checks that every dated changelog section has an
+existing versioned document with the matching heading.  Release/hotfix branches using
 `release/MAJOR.MINOR.PATCH` or `hotfix/MAJOR.MINOR.PATCH` (optionally with `v`) must also have their
 candidate's dated entry.  Other source names retain the configured routing policy and may accumulate
 changes under `Unreleased`.  Merge groups recheck the combined tree's release history and inherit
@@ -60,10 +65,11 @@ candidate-version checks from queued PRs.  Release-record checks use a checkout 
 
 ### CI
 
-The default gate includes deterministic repository meta-tests; artifact builds and clean
-installations remain separate explicit steps.  CI runs the default quality gate and artifact checks
-on Python 3.13 and 3.14, exercises both lowest/newest dependency boundaries, reports coverage, and
-tests installations on macOS and Windows.  Artifact tests on Linux/macOS also exercise the
+The source gate in PR gates includes deterministic repository meta-tests.  Broader CI builds and
+validates both distribution formats on Python 3.13 and 3.14, exercises both lowest/newest dependency
+boundaries, and tests installations on macOS and Windows.  The shared lifecycle build phase runs
+`python -m build` and `python -m twine check`; Popo then exercises its own artifact and installation
+contracts against those exact files.  Artifact tests on Linux/macOS also exercise the
 [consumer examples] for Swift, Python, and Python CDK through Make, an installed Git hook, and each
 workflow's command using wheel and sdist installations.  Windows keeps native installed-CLI coverage
 and skips these POSIX examples.  Executing the workflow command locally does not establish that the
@@ -109,8 +115,9 @@ that run.  See the [PyPI publication guide].  No workflow creates release tags.
 ## How the Workflows Interact
 
 PR routing and CI report independently; success in one does not replace the other.  SBOM generation
-is supplementary and follows relevant pushes or manual dispatches.  Dependency auditing and
-disposable installation are explicitly selected workflows rather than prerequisites for every PR.
+is supplementary and follows integration-branch pushes, PRs, or manual dispatches.  Dependency
+auditing and disposable installation are explicitly selected workflows rather than prerequisites for
+every PR.
 
 Release validation reads the selected tag instead of treating current-branch CI as evidence about
 that tag.  The optional publication job consumes the artifacts from its successful validation job.
@@ -118,7 +125,9 @@ Creating a workflow file does not enable hosted protection or authorize publicat
 
 ## Required Checks and Local Validation
 
-Select required check names from observed hosted results according to the
+The source contexts remain `check (3.13)` and `check (3.14)` when moving from CI to PR gates.
+Retain `Validate release records` and `Guard pull request target` as policy contexts.  Select any
+additional required check names from observed hosted results according to the
 [branch-protection guide].  Manual security/installation jobs and post-push or release jobs are not
 universal PR gates.  Use the [required-check runbook] when coordinating renamed results and hosted
 rules.
@@ -139,4 +148,6 @@ local results.
 [PyPI publication guide]: docs/PYPI.md
 [consumer examples]: examples/README.md
 [required-check runbook]: https://github.com/Dagitali/engineering/blob/main/runbooks/update-required-checks.md
+[Python bootstrap action]: https://github.com/Dagitali/python-bootstrap
+[Python lifecycle action]: https://github.com/Dagitali/python-project-lifecycle
 [testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md
