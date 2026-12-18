@@ -33,12 +33,13 @@ Popo's local implementation.  Local edits do not change workflows already runnin
 | Bootstrap | Same immutable `python-bootstrap` v0.1.3 commit | Compatibility wrapper retained; newer existing checkout/artifact pins retained |
 | Build and Inventory | Same immutable `python-project-lifecycle` v0.1.2 commit | Popo's artifact tests, runtime-only SBOM, schema validation, and checksums remain |
 | SBOM Triggers | Pushes and PRs targeting `main`/`develop`, plus manual dispatch | Short retention and isolated generator remain |
-| Delivery | GitHub Release must succeed before production PyPI | Manual gates remain pending approval of tag-triggered publication |
+| Delivery | Validated `develop` pushes publish to TestPyPI; annotated main releases publish to GitHub, then PyPI | Explicit manual validation/rehearsal and immutable artifacts remain |
 | Documentation | Markdown validation stays in the source gate | No Sphinx/Read the Docs configuration or unrelated documentation site added |
 
-No Codecov token, conda release, or cloud deployment was introduced.  CLI/package metadata and
-Git-derived versions are unchanged.  The release job and OIDC upload job still consume validated
-artifacts without checking out or executing tagged project code.
+No Codecov token, conda release, or cloud deployment was introduced.  CLI behavior and tagged
+Git-derived versions are unchanged; development tools now include `setuptools-scm` for
+development-version derivation and offline tests.  The release job and OIDC upload job still consume
+validated artifacts without checking out or executing tagged project code.
 
 ## Repository Settings
 
@@ -89,9 +90,9 @@ review-count or bypass changes are proposed.
 
 Both indexes must trust owner `Dagitali`, repository `popo`, and workflow filename `cd.yml` for
 project `popo`.  TestPyPI uses environment `testpypi`; production uses `pypi`.  TestPyPI was
-verified earlier in this setup; a later refresh required password confirmation again.  Production
-has no pending publisher for project `popo`.  See the [PyPI guide].  Neither project was uploaded
-during this task.
+reverified for project `popo`, repository `Dagitali/popo`, workflow `cd.yml`, and environment
+`testpypi` during development-delivery preparation.  Production has no pending publisher for project
+`popo`.  See the [PyPI guide].  Neither project was uploaded during this task.
 
 The production `etlplus` project currently has three publisher entries:
 
@@ -107,29 +108,23 @@ submission.  All publisher entries were left unchanged during inspection.  OIDC 
 API-token secret.
 
 All three Popo environments (`testpypi`, `pypi`, and `release`) currently have no required reviewers
-and no deployment branch policy.  This matches the reference's unrestricted index environments, but
-does not fulfill Popo's documented manual-publication setup.  Publication variables remain unset.
-Environment policy must be chosen together with the final delivery model.
+and no deployment branch policy.  The unrestricted `testpypi` environment permits development
+uploads.  Production approval controls remain a separate setup decision.  Publication variables
+remain unset and are no longer consumed by either delivery path.  Production environment policies
+must permit both `main` and version-tag refs; development TestPyPI permits `develop`.
 
 ## Pending Decisions
 
-Automatic approval review blocked switching release-tag pushes from validation-only to automatic
-GitHub Release and production PyPI publication.  That change would make a future valid release-tag
-push initiate public uploads after validation.  It has not been applied.
+Automatic production delivery was subsequently explicitly authorized and implemented on the feature
+branch.  Main pushes select only an annotated stable release tag at that exact commit; untagged
+pushes defer to the complementary tag event.  Tag pushes require integration into `main` and defer
+when the main push has not arrived.  Serialized automatic runs skip existing GitHub Releases, while
+failed uploads are resumed in their original run.  The two enabling-variable gates have been
+removed, matching the reference's environment-based delivery controls.
 
-The proposed final model is:
-
-1. A pushed annotated `vMAJOR.MINOR.PATCH` tag must belong to `main` history and match the dated
-   changelog and built metadata.
-2. Build and test one artifact pair, generate the SBOM and checksums, then publish a GitHub Release.
-3. Publish those same verified wheel/sdist files to production PyPI using environment `pypi` and its
-   saved trusted publisher.
-4. Retain manual validation and a separately selected TestPyPI rehearsal.  Prevent replacement of
-   existing releases or package files, and keep tags immutable.
-
-This model would remove the two `ENABLE_*_PUBLISHING` variable gates, which are absent from the
-reference delivery flow.  Review the proposed change together with environment/tag restrictions
-before activation.  It must not run against historical tags as part of this alignment task.
+Publisher cleanup and environment approval/tag policies remain hosted setup work.  No historical tag
+was pushed or published during this implementation.  Protected-branch required checks and PR-routing
+changes described above remain separate pending decisions.
 
 ## Validation and Integration
 
@@ -138,9 +133,10 @@ Focused regressions check GitFlow push coverage, PR/merge-queue scope, the share
 isolated SBOM generation, manual publication guards, tag integrity, and upload checksums.  Hosted
 Linux/Windows/Python 3.13 results remain distinct from local Python 3.14/macOS results.
 
-Review changes on `feature/align-etlplus-ci-cd` and integrate through the approved GitFlow process.
-No PR, commit, push, merge, release tag, GitHub Release, or package upload is created implicitly.
-Recheck publisher identities and environment policies immediately before the first upload.
+The CI-stage alignment was integrated into `develop`.  Review development-delivery changes on
+`feature/publish-develop-to-testpypi` through the approved GitFlow process.  No PR, commit, push,
+merge, release tag, GitHub Release, or package upload is created implicitly.  Recheck publisher
+identities and environment policies immediately before the first upload.
 
 [workflow map]: ../CI-CD-WORKFLOWS.md
 [PyPI guide]: ../docs/PYPI.md
