@@ -70,12 +70,12 @@ To get started:
 
 ## Release Status
 
-[Popo v0.25.0][release record] adds reusable file-manifest, locked-source, and installed dbt package
-checks, opt-in Markdown style, and explicit hook/bootstrap operations.  Runnable dbt and Markdown
-[consumer examples] demonstrate the new policies through Make, hooks, and CI.  Ordinary checks
-remain read-only; setup and network operations require explicit commands.  See the
-[repository tools guide] for configuration and adoption boundaries.  Release documentation is
-written in released form; tagging, hosted validation, and publication remain separate evidence.
+[Popo v0.25.1][release record] strengthens package delivery with automatic TestPyPI development
+builds, coordinated GitFlow production delivery, verified artifact installation, and shared CI
+stages.  Development uploads include exact-version and checksum verification plus a workflow summary
+linking the source commit and package.  Public checker contracts and runtime requirements remain
+unchanged.  Release documentation is written in released form; tagging, hosted validation, and
+publication remain separate evidence.
 
 Popo is a pre-1.0 package with alpha development status.  Review the [changelog] and
 [release archive] for compatibility changes and release status.  The release badge reports Git tags;
@@ -603,7 +603,7 @@ verification are described in the [repository tools guide].
 [hosted audit guide]: docs/hosted-audit.md
 [Adoption playbook]: docs/playbooks/adopt-popo.md
 [release archive]: docs/releases/README.md
-[release record]: docs/releases/v0.25.0.md
+[release record]: docs/releases/v0.25.1.md
 [safety settings reference]: docs/repository-safety.md
 [source inventories]: docs/source-inventory.md
 [consumer examples]: examples/README.md
