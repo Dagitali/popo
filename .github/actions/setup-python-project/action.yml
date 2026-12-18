@@ -8,7 +8,7 @@
 # Composite GitHub Action for consistent Python project setup.
 #
 # Responsibilities
-# - Install and cache the requested supported Python version.
+# - Install the requested Python through the shared bootstrap action.
 # - Optionally install this project with selected dependency extras.
 # - Support editable and non-editable project installations.
 # - Verify installed dependency compatibility and report tool versions.
@@ -49,7 +49,7 @@ inputs:
     required: false
     default: 'true'
   cache-dependency-path:
-    description: Dependency metadata used for the pip cache key
+    description: Compatibility input; shared bootstrap does not use pip caching
     required: false
     default: |
       pyproject.toml
@@ -76,11 +76,10 @@ runs:
         fi
 
     - name: Set up Python
-      uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # Pinned v7.0.0
+      uses: Dagitali/python-bootstrap@eebcaa17afad3256b944399e1e34ba355b30e895  # Pinned v0.1.3
       with:
         python-version: ${{ inputs.python-version }}
-        cache: pip
-        cache-dependency-path: ${{ inputs.cache-dependency-path }}
+        upgrade-pip: 'false'
 
     - name: Install project
       if: inputs.install == 'true'
