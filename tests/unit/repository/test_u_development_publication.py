@@ -322,7 +322,11 @@ class TestDevelopmentPublication:
         case : str
             Success, propagation retry, missing package, or integrity failure.
         """
-        step = workflow('cd.yml')['jobs']['develop-verify']['steps'][-1]
+        step = next(
+            step
+            for step in workflow('cd.yml')['jobs']['develop-verify']['steps']
+            if step.get('id') == 'verify'
+        )
         version = '1.2.4.dev123'
         directory = tmp_path / 'dist'
         directory.mkdir()
@@ -417,6 +421,57 @@ class TestDevelopmentPublication:
             if case in {'tampered-wheel', 'unavailable'}:
                 assert not any('--no-index' in command for command in calls)
         assert not any('--extra-index-url' in command for command in calls)
+
+    @pytest.mark.parametrize(
+        ('outcome', 'result'),
+        (
+            ('success', 'Passed'),
+            ('failure', 'Failed'),
+            ('cancelled', 'Cancelled'),
+            ('skipped', 'Skipped'),
+        ),
+    )
+    def test_verification_summary(
+        self,
+        workflow: WorkflowLoader,
+        tmp_path: Path,
+        outcome: str,
+        result: str,
+    ) -> None:
+        """
+        Report the source, package, and actual verification step outcome.
+
+        Parameters
+        ----------
+        workflow : WorkflowLoader
+            Loader supplying the final development summary step.
+        tmp_path : pathlib.Path
+            Disposable summary file outside the repository.
+        outcome : str
+            Verification step outcome supplied by GitHub Actions.
+        result : str
+            Expected human-readable verification result.
+        """
+        step = workflow('cd.yml')['jobs']['develop-verify']['steps'][-1]
+        summary = tmp_path / 'summary.md'
+        summary.write_text('Existing summary\n', encoding='utf-8')
+        commit = 'a' * 40
+        environment = {
+            'DEVELOPMENT_VERSION': '1.2.4.dev123',
+            'VERIFICATION_OUTCOME': outcome,
+            'GITHUB_SHA': commit,
+            'GITHUB_REPOSITORY': 'example/project',
+            'GITHUB_STEP_SUMMARY': str(summary),
+        }
+        with patch.dict(os.environ, environment):
+            exec(compile(step['run'], '<development summary>', 'exec'), {})
+        text = summary.read_text(encoding='utf-8')
+        assert text.startswith('Existing summary\n')
+        assert f'https://github.com/example/project/commit/{commit}' in text
+        assert '`1.2.4.dev123`' in text
+        assert 'https://test.pypi.org/project/popo/1.2.4.dev123/' in text
+        assert f'| Verification Result | **{result}** |' in text
+        assert ('**Passed**' in text) is (outcome == 'success')
 
 
 # !SECTION

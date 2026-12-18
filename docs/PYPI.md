@@ -138,7 +138,9 @@ development version and workflow URL.  The final job downloads that exact versio
 compares its wheel checksum with the validated artifact, installs it into a temporary environment,
 and checks dependencies and both CLI entry points.  Dependencies resolve separately from production
 PyPI; only the exact Popo wheel is downloaded from TestPyPI.  A bounded retry handles index
-propagation.  This verification job has neither OIDC publishing permission nor a source checkout.
+propagation.  The verification job appends a workflow summary with the source commit, exact
+development version, TestPyPI package link, and verification result, including failed or skipped
+verification steps.  It has neither OIDC publishing permission nor a source checkout.
 
 For an optional tagged rehearsal later, use an existing annotated tag already reachable from
 `main`.  Do not create or push a new tag merely to start a TestPyPI rehearsal.  Once the workflow

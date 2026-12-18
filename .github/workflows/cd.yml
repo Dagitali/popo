@@ -593,6 +593,7 @@ jobs:
           python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
 
       - name: Install and verify the published development version
+        id: verify
         shell: python
         env:
           EXPECTED_VERSION: ${{ needs.develop-build.outputs.version }}
@@ -669,3 +670,34 @@ jobs:
                   run(command + ['--version'], timeout=30)
                   run(command + ['--help'], timeout=30)
               print(f'PASS: TestPyPI popo=={version}, wheel checksum, dependencies, and CLI smoke checks')
+
+      - name: Summarize TestPyPI development verification
+        if: always()
+        shell: python
+        env:
+          DEVELOPMENT_VERSION: ${{ needs.develop-build.outputs.version }}
+          VERIFICATION_OUTCOME: ${{ steps.verify.outcome }}
+        run: |
+          import os
+          from pathlib import Path
+          from urllib.parse import quote
+
+          version = os.environ['DEVELOPMENT_VERSION']
+          commit = os.environ['GITHUB_SHA']
+          repository = os.environ['GITHUB_REPOSITORY']
+          outcome = os.environ['VERIFICATION_OUTCOME']
+          result = {
+              'success': 'Passed', 'failure': 'Failed',
+              'cancelled': 'Cancelled', 'skipped': 'Skipped',
+          }[outcome]
+          package = f'https://test.pypi.org/project/popo/{quote(version, safe="")}/'
+          source = f'https://github.com/{repository}/commit/{commit}'
+          with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a', encoding='utf-8') as summary:
+              summary.write(
+                  '## TestPyPI Development Verification\n\n'
+                  '| Field | Value |\n| --- | --- |\n'
+                  f'| Source Commit | [`{commit}`]({source}) |\n'
+                  f'| Development Version | `{version}` |\n'
+                  f'| TestPyPI Package | [popo {version}]({package}) |\n'
+                  f'| Verification Result | **{result}** |\n'
+              )

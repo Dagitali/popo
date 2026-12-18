@@ -182,6 +182,9 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+- Report development publication provenance and verification outcomes in the workflow summary,
+  linking the source commit and exact TestPyPI package version.
+
 - Verify uploaded development wheels from TestPyPI in a separate read-only installation job,
   checking exact versions, artifact hashes, dependencies, and CLI entry points.  Clarify the first
   development trial without creating release tags or triggering production delivery.

@@ -110,8 +110,11 @@ Git history, derive a unique public `.dev` version using Git/SCM and run identit
 gate, and test the built distributions.  Only a successful build unlocks `develop-publish`, which
 verifies the artifact manifest and uploads to TestPyPI using environment `testpypi`.  This path
 needs neither production-enabling variable and has no production upload or GitHub Release step.  Its
-build job is read-only; OIDC permission belongs only to its artifact-only upload job.  The
-[PyPI publication guide] covers version derivation, environment policy, and retry behavior.
+build job is read-only; OIDC permission belongs only to its artifact-only upload job.  After upload,
+`develop-verify` downloads the exact TestPyPI wheel and checks its checksum, installed version,
+dependencies, and CLI.  Its workflow summary records the source commit, development version, package
+link, and verification result even when verification fails.  The [PyPI publication guide] covers
+version derivation, environment policy, and retry behavior.
 
 For production, `select-release` finds an annotated release tag at the pushed main commit or
 validates the pushed version tag's integration into `main`.  Untagged main pushes and tags arriving

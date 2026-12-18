@@ -469,12 +469,13 @@ repository data.
 ## PyPI Publication
 
 The delivery workflow publishes validated `develop` pushes to TestPyPI through Trusted Publishing,
-then independently downloads and verifies the published development version.
-Annotated releases integrated into `main` publish to GitHub and then production PyPI.  Manual
-validation and tagged TestPyPI rehearsals remain available.  Each index requires its own matching
-publisher definition; publication uses environment controls rather than enabling variables.  Until
-the first approved release is available there, use the Git-tag or local-checkout installation paths
-above.  After the first PyPI release, the intended installation command is:
+then independently downloads and verifies the published development version.  Its workflow summary
+links the source commit and TestPyPI version and records the verification result.  Annotated
+releases integrated into `main` publish to GitHub and then production PyPI.  Manual validation and
+tagged TestPyPI rehearsals remain available.  Each index requires its own matching publisher
+definition; publication uses environment controls rather than enabling variables.  Until the first
+approved release is available there, use the Git-tag or local-checkout installation paths above.
+After the first PyPI release, the intended installation command is:
 
 ```console
 python -m pip install popo

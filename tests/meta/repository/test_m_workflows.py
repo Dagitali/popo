@@ -38,13 +38,16 @@ class TestWorkflows:
         assert job['permissions'] == {'contents': 'read'}
         assert 'environment' not in job
         assert not any('checkout@' in step.get('uses', '') for step in job['steps'])
-        command = job['steps'][-1]
+        command = next(step for step in job['steps'] if step.get('id') == 'verify')
         assert command['env']['EXPECTED_VERSION'] == (
             '${{ needs.develop-build.outputs.version }}'
         )
         assert '--no-deps' in command['run'] and '--no-index' in command['run']
         assert 'https://test.pypi.org/simple/' in command['run']
         assert '--extra-index-url' not in command['run']
+        summary = job['steps'][-1]
+        assert summary['if'] == 'always()'
+        assert summary['env']['VERIFICATION_OUTCOME'] == '${{ steps.verify.outcome }}'
 
     def test_development_publication_is_separate_from_production(
         self,
