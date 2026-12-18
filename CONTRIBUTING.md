@@ -383,19 +383,26 @@ mark untagged candidates planned and record results against the actual candidate
 includes commands, flags, configuration, output, and exit codes.  CD generates GitHub Release notes
 rather than reading committed records automatically; reconcile published notes with the record.
 
-GitHub publication is disabled by default and needs separate authorization.  Configure the `release`
-environment's reviewers and branch restrictions, set `ENABLE_RELEASE_PUBLISHING` exactly to `true`,
-then manually dispatch CD from the default branch with an existing tag and explicit `publish`.
-Obtain environment approval.  Workflow declarations do not configure these protections; verify plan
-capabilities and hosted settings before enabling publication.  A tag push validates without
-publishing.
+Pushes to `develop` publish validated development builds to TestPyPI through a separate
+branch-scoped build/upload pair.  The `testpypi` environment must allow `develop`; required
+environment reviews still apply.  See the [PyPI publication guide] for Git-derived development
+versions and retry rules.
 
-The publication job receives only validated artifacts, does not execute tagged project code,
-verifies the remote tag object and checksums, and creates a GitHub Release with job-scoped
-permissions.  Existing releases are not overwritten; historical releases are not automatically
-marked latest.  PyPI/TestPyPI uploads require the separate `publish_pypi` opt-in, enabling variable,
-and matching environment.  Production also requires successful GitHub Release creation in the same
-run.  See the [PyPI publication guide] for account setup, rehearsal, and recovery.  No workflow
+Production delivery follows GitFlow: a main push selects an annotated stable release tag at that
+exact commit, or defers to its later tag push.  A tag arriving before its main commit likewise
+defers.  Selection requires integration into `main`, never substitutes an older tag, and skips an
+already-created GitHub Release on duplicate automatic events.  Failed uploads must be resumed in
+their original run rather than redispatching release creation.
+
+GitHub Release creation through environment `release` precedes upload through `pypi`.  Configure
+their reviewers and allow both `main` and release-tag refs.  No enabling repository variables are
+required.  Manual dispatch retains explicit publication inputs and TestPyPI rehearsal; validation
+without publication remains available.  Workflow declarations do not configure hosted protections.
+
+Publication jobs receive only validated artifacts, do not execute tagged project code, and verify
+the selected remote tag object and checksums.  Existing releases and package files are not
+overwritten; historical releases are not automatically marked latest.  See the
+[PyPI publication guide] for publisher setup, environment policies, and recovery.  No workflow
 creates release tags or deploys cloud resources.
 
 The manual installation workflow builds the selected checkout's wheel and sdist and tests help,

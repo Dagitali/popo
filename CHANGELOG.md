@@ -182,13 +182,19 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+- Publish annotated releases integrated into `main` to GitHub and then PyPI, coordinating separate
+  GitFlow branch/tag pushes, pinning selected tag objects, and avoiding duplicate automatic
+  releases.  Retain manual validation and TestPyPI rehearsals without repository-variable gates.
+- Publish validated `develop` pushes to TestPyPI with unique Git-derived development versions,
+  checksum-verified artifacts, and retry-safe artifact selection.  Keep release and production
+  publication separate from development delivery.
 - Align CI stages with the shared Python delivery approach: run source checks on GitFlow pushes,
   keep broader distribution and dependency validation on integration PRs, generate SBOMs on both
   integration branches, and reuse pinned Python bootstrap/lifecycle actions.  Preserve manual
-  publication gates, tag verification, checksums, and wheel/sdist installation coverage.
+  publication inputs, tag verification, checksums, and wheel/sdist installation coverage.
 - Add explicit, environment-gated TestPyPI/PyPI Trusted Publishing of validated distributions,
   installer smoke checks for pip, pipx, and uv, and package-index setup and recovery guidance.  Keep
-  tag pushes validation-only, Git-derived versions, and immutable published files.
+  Git-derived versions and immutable published files.
 
 ## [0.25.0] - 2026-12-16
 
