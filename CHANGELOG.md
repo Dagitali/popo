@@ -21,6 +21,7 @@ scope, compatibility, validation evidence, and release status; shared guidance l
 The format is based on [Keep a Changelog], and this project follows [Semantic Versioning].
 
 - [Unreleased](#unreleased)
+- [\[0.25.1\] - 2026-12-18](#0251---2026-12-18)
 - [\[0.25.0\] - 2026-12-16](#0250---2026-12-16)
 - [\[0.24.8\] - 2026-12-12](#0248---2026-12-12)
 - [\[0.24.7\] - 2026-12-12](#0247---2026-12-12)
@@ -182,13 +183,13 @@ The format is based on [Keep a Changelog], and this project follows [Semantic Ve
 
 ## Unreleased
 
+## [0.25.1] - 2026-12-18
+
 - Report development publication provenance and verification outcomes in the workflow summary,
   linking the source commit and exact TestPyPI package version.
-
 - Verify uploaded development wheels from TestPyPI in a separate read-only installation job,
   checking exact versions, artifact hashes, dependencies, and CLI entry points.  Clarify the first
   development trial without creating release tags or triggering production delivery.
-
 - Publish annotated releases integrated into `main` to GitHub and then PyPI, coordinating separate
   GitFlow branch/tag pushes, pinning selected tag objects, and avoiding duplicate automatic
   releases.  Retain manual validation and TestPyPI rehearsals without repository-variable gates.
