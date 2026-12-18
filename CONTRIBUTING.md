@@ -130,10 +130,12 @@ rules change before relying on enforcement.
 
 `Validate release records` runs for PRs and merge groups.  Every dated changelog release requires
 `docs/releases/vMAJOR.MINOR.PATCH.md` headed `# Popo vMAJOR.MINOR.PATCH`; duplicate sections and
-invalid calendar dates fail.  Source names `release/prepare-MAJOR.MINOR.PATCH`, legacy
-`release/MAJOR.MINOR.PATCH`, and `hotfix/MAJOR.MINOR.PATCH` (optionally with `v` before the version)
-also require the candidate's dated entry.  Other work may remain under `Unreleased`; these names do
-not impose routing restrictions.
+invalid calendar dates fail.  Use `release/MAJOR.MINOR.PATCH` with GitFlow so its version-tag prefix
+produces the intended tag.  Release and hotfix branch names require the candidate's dated entry,
+optionally accepting `v` before the version.  The validator also accepts
+`release/prepare-MAJOR.MINOR.PATCH` for compatibility; that form is incompatible with GitFlow's
+release-finishing tag construction.  Other work may remain under `Unreleased`; these names do not
+impose routing restrictions.
 
 The prepared [release-record ruleset] targets `main` and `develop` without bypass actors.  Inspect
 its actual enforcement state.  For an authorized activation, cover `refs/heads/main` and
@@ -145,12 +147,13 @@ combined history.  Local tests do not establish hosted enforcement.
 
 ### Required Checks
 
-Current CI candidates are the Python 3.13/3.14 `check` jobs, four interpreter/dependency-boundary
-combinations, and macOS/Windows clean-install jobs.  Choose exact emitted names from successful
-hosted runs; preserve current required contexts during edits.  Both CI and PR gates handle
-`merge_group`.  Verify all selected contexts report before enabling a queue.  Manual security,
-installation, publication, and post-push SBOM jobs are not universal PR or queue gates.  Use the
-[workflow map] for current triggers, matrices, and artifacts.
+The fast PR-gates baseline emits `check (3.13)` and `check (3.14)` for source validation.  Broader
+CI candidates are distribution builds, four interpreter/dependency-boundary combinations, and
+macOS/Windows clean-install jobs.  Choose exact emitted names from successful hosted runs; preserve
+current required contexts during edits.  Both CI and PR gates handle `merge_group`.  Verify all
+selected contexts report before enabling a queue.  Manual security, installation, publication, and
+post-push SBOM jobs are not universal PR or queue gates.  Use the [workflow map] for current
+triggers, matrices, and artifacts.
 
 ## Public API and Type Checking
 
@@ -254,12 +257,14 @@ consistency check to accept an update.
 
 The [workflow map] describes automation roles and triggers.  The [CI workflow] defines routine
 validation; the [release policy] describes artifact validation and optional publication.  CI uses
-the [Python setup action] and validates dependency integrity before checks.  Workflow changes should
-pass `actionlint` as well as `make check`.
+released shared Python bootstrap/lifecycle actions and validates dependency integrity before checks.
+The [Python setup action] remains available for compatibility.  Workflow changes should pass
+`actionlint` as well as `make check`.
 
-CI additionally tests lowest/newest runtime dependency boundaries on Python 3.13 and 3.14, reports
-branch coverage, and tests both distributions on macOS and Windows.  To exercise dependency
-boundaries locally, use separate disposable virtual environments: install `-e '.[dev]'` with
+PR gates report source coverage on GitFlow pushes and integration PRs.  CI additionally tests
+lowest/newest runtime dependency boundaries on Python 3.13 and 3.14, reports branch coverage, and
+tests both distributions on macOS and Windows.  To exercise dependency boundaries locally, use
+separate disposable virtual environments: install `-e '.[dev]'` with
 `--constraint requirements/lowest.txt` for lowest, or `--upgrade --upgrade-strategy eager` for
 newest, then run `python -m pip check` and `python -m pytest`.  Report package line and branch
 coverage with:
@@ -272,7 +277,8 @@ The [SBOM workflow] and [security workflow] define supplementary inventory gener
 dependency auditing.  They require network access and do not publish releases.
 
 For tagged artifact validation, optional GitHub publication, and manual disposable installations,
-see the [release policy].  No PyPI publishing or cloud deployment is configured.
+see the [release policy].  Package-index uploads are separately opt-in; see the
+[PyPI publication guide].  No cloud deployment is configured.
 
 ## Testing
 
@@ -377,17 +383,27 @@ mark untagged candidates planned and record results against the actual candidate
 includes commands, flags, configuration, output, and exit codes.  CD generates GitHub Release notes
 rather than reading committed records automatically; reconcile published notes with the record.
 
-GitHub publication is disabled by default and needs separate authorization.  Configure the `release`
-environment's reviewers and branch restrictions, set `ENABLE_RELEASE_PUBLISHING` exactly to `true`,
-then manually dispatch CD from the default branch with an existing tag and explicit `publish`.
-Obtain environment approval.  Workflow declarations do not configure these protections; verify plan
-capabilities and hosted settings before enabling publication.  A tag push validates without
-publishing.
+Pushes to `develop` publish validated development builds to TestPyPI through a separate
+branch-scoped build/upload pair.  The `testpypi` environment must allow `develop`; required
+environment reviews still apply.  See the [PyPI publication guide] for Git-derived development
+versions and retry rules.
 
-The publication job receives only validated artifacts, does not execute tagged project code,
-verifies the remote tag object and checksums, and creates a GitHub Release with job-scoped
-permissions.  Existing releases are not overwritten; historical releases are not automatically
-marked latest.  No workflow publishes to PyPI, creates release tags, or deploys cloud resources.
+Production delivery follows GitFlow: a main push selects an annotated stable release tag at that
+exact commit, or defers to its later tag push.  A tag arriving before its main commit likewise
+defers.  Selection requires integration into `main`, never substitutes an older tag, and skips an
+already-created GitHub Release on duplicate automatic events.  Failed uploads must be resumed in
+their original run rather than redispatching release creation.
+
+GitHub Release creation through environment `release` precedes upload through `pypi`.  Configure
+their reviewers and allow both `main` and release-tag refs.  No enabling repository variables are
+required.  Manual dispatch retains explicit publication inputs and TestPyPI rehearsal; validation
+without publication remains available.  Workflow declarations do not configure hosted protections.
+
+Publication jobs receive only validated artifacts, do not execute tagged project code, and verify
+the selected remote tag object and checksums.  Existing releases and package files are not
+overwritten; historical releases are not automatically marked latest.  See the
+[PyPI publication guide] for publisher setup, environment policies, and recovery.  No workflow
+creates release tags or deploys cloud resources.
 
 The manual installation workflow builds the selected checkout's wheel and sdist and tests help,
 version, passing checks, and failing checks in disposable environments outside the source tree on
@@ -481,6 +497,7 @@ repository data, or vulnerability details in public issues.
 [README]: README.md
 [security policy]: SECURITY.md
 [support guide]: SUPPORT.md
+[PyPI publication guide]: docs/PYPI.md
 [release archive]: docs/releases/README.md
 [historical changelog failure]: docs/releases/v0.1.3.md
 [pull request template]: https://github.com/Dagitali/.github/blob/main/.github/PULL_REQUEST_TEMPLATE.md

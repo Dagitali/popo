@@ -5,20 +5,31 @@
 #
 # Copyright © 2026 Dagitali LLC. All rights reserved.
 #
-# GitHub Actions workflow for continuous delivery of tagged Python packages.
+# GitHub Actions workflow for development and production Python delivery.
 #
 # Responsibilities
 # - Validate an existing annotated version tag on the default branch history.
-# - Build once, test both distributions, and attach checksums and a runtime SBOM.
-# - Optionally create a GitHub Release from those validated artifacts.
+# - Build once, test both distributions, and attach checksums and a runtime
+#   SBOM.
+# - Publish development builds to TestPyPI and tagged releases to GitHub
+#   before production PyPI.
 #
 # Maintainer Notes
-# - Tag pushes validate only. Publishing requires manual opt-in from the default
-#   branch, ENABLE_RELEASE_PUBLISHING=true, and the release environment.
-# - Configure required reviewers on that environment before enabling publishing.
-# - Publication does not create tags, replace releases, or publish to PyPI.
+# - Development: develop pushes publish uniquely versioned builds to TestPyPI
+#   through the testpypi environment.
+# - Production: main pushes publish annotated releases to PyPI through the
+#   pypi environment, after GitHub Release publication.
+# - Both index paths require matching trusted publishers.
+# - Configure production environment reviewers before enabling publishing.
+# - Manual tagged TestPyPI/PyPI uploads retain explicit publication inputs.
+# - Untagged main pushes defer publication until the matching version-tag push.
+# - Branch/tag events serialize production delivery and skip releases that
+#   already exist. Retry failed uploads within their original workflow run.
+# - Publication does not create tags or replace existing releases or package
+#   files.
 # - Historical releases are never marked latest automatically.
-# - Only the publication job has contents:write; no tagged code runs in that job.
+# - Only the GitHub Release job has contents:write; no tagged code runs in that
+#   job.
 #
 # References
 # - GitHub release CLI:
@@ -29,10 +40,11 @@
 ---
 name: Continuous Delivery (CD)
 
-run-name: 'CD: validate ${{ inputs.release_tag || github.ref_name }}'
+run-name: 'CD: ${{ inputs.release_tag || github.ref_name }}'
 
 on:
   push:
+    branches: [develop, main]
     tags: ['v*.*.*']
   workflow_dispatch:
     inputs:
@@ -44,6 +56,15 @@ on:
         description: Publish a new GitHub Release after successful validation
         type: boolean
         default: false
+      publish_pypi:
+        description: Upload validated distributions using a trusted publisher
+        type: boolean
+        default: false
+      pypi_repository:
+        description: Package index (production also requires GitHub publication)
+        type: choice
+        options: [testpypi, pypi]
+        default: testpypi
 
 permissions: {}
 
@@ -56,17 +77,132 @@ env:
   DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ inputs.release_tag || github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/develop' && 'development' || 'production' }}
   cancel-in-progress: false
 
 jobs:
+  select-release:
+    name: Select annotated production release
+    if: github.event_name == 'workflow_dispatch' || github.ref != 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      ready: ${{ steps.select.outputs.ready }}
+      tag: ${{ steps.select.outputs.tag }}
+      tag_object: ${{ steps.select.outputs.tag_object }}
+      publish_release: ${{ steps.select.outputs.publish_release }}
+      publish_index: ${{ steps.select.outputs.publish_index }}
+      index: ${{ steps.select.outputs.index }}
+    steps:
+      - name: Check out triggering history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select release and publication route
+        id: select
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REQUESTED_TAG: ${{ inputs.release_tag }}
+          PUBLISH_RELEASE: ${{ inputs.publish || false }}
+          PUBLISH_INDEX: ${{ inputs.publish_pypi || false }}
+          PACKAGE_INDEX: ${{ inputs.pypi_repository || 'pypi' }}
+        run: |
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          event = os.environ['GITHUB_EVENT_NAME']
+          ref = os.environ['GITHUB_REF']
+          main = f"refs/remotes/origin/{os.environ['DEFAULT_BRANCH']}"
+          pattern = r'v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
+
+          def git(*arguments):
+              return subprocess.check_output(['git', *arguments], text=True).strip()
+
+          def annotated(tag):
+              return re.fullmatch(pattern, tag) and git('cat-file', '-t', f'refs/tags/{tag}') == 'tag'
+
+          def emit(**values):
+              with Path(os.environ['GITHUB_OUTPUT']).open('a', encoding='utf-8') as output:
+                  for key, value in values.items():
+                      output.write(f'{key}={value}\n')
+
+          automatic = event == 'push'
+          if automatic:
+              if ref == 'refs/heads/main':
+                  tags = git('tag', '--points-at', os.environ['GITHUB_SHA']).splitlines()
+                  candidates = [tag for tag in tags if annotated(tag)]
+                  if not candidates:
+                      print('No annotated release tag at the pushed main commit; defer to its tag push.')
+                      emit(ready='false')
+                      raise SystemExit(0)
+                  if len(candidates) != 1:
+                      raise SystemExit('Multiple release tags at the pushed main commit; select one manually.')
+                  tag = candidates[0]
+              elif ref.startswith('refs/tags/'):
+                  tag = ref.removeprefix('refs/tags/')
+              else:
+                  raise SystemExit('Automatic production delivery requires main or a release tag.')
+              release, upload, index = 'true', 'true', 'pypi'
+          elif event == 'workflow_dispatch':
+              tag = os.environ['REQUESTED_TAG']
+              release = os.environ['PUBLISH_RELEASE']
+              upload = os.environ['PUBLISH_INDEX']
+              index = os.environ['PACKAGE_INDEX']
+              if index not in {'testpypi', 'pypi'}:
+                  raise SystemExit('Unsupported package index.')
+              if release == 'true' or upload == 'true':
+                  if ref != f"refs/heads/{os.environ['DEFAULT_BRANCH']}":
+                      raise SystemExit('Manual publication must run from the default branch.')
+              if upload == 'true' and index == 'pypi' and release != 'true':
+                  raise SystemExit('Production PyPI requires GitHub Release publication first.')
+          else:
+              raise SystemExit('Unsupported delivery event.')
+          if not annotated(tag):
+              raise SystemExit('Release must use an annotated vMAJOR.MINOR.PATCH tag.')
+          commit = git('rev-parse', f'refs/tags/{tag}^{{commit}}')
+          integrated = subprocess.run(['git', 'merge-base', '--is-ancestor', commit, main], check=False)
+          if integrated.returncode:
+              if automatic and integrated.returncode == 1:
+                  print('Release tag is not yet integrated into main; defer to the main push.')
+                  emit(ready='false')
+                  raise SystemExit(0)
+              raise SystemExit('Release tag is not reachable from the default branch.')
+          if automatic:
+              existing = subprocess.run([
+                  'gh', 'api', f"repos/{os.environ['GH_REPO']}/releases/tags/{tag}",
+              ], capture_output=True, text=True, check=False)
+              if existing.returncode == 0:
+                  print('GitHub Release already exists; retry failed uploads in the original run.')
+                  emit(ready='false')
+                  raise SystemExit(0)
+              if 'HTTP 404' not in existing.stderr:
+                  raise SystemExit('Could not verify whether the GitHub Release already exists.')
+          emit(ready='true', tag=tag, tag_object=git('rev-parse', f'refs/tags/{tag}'),
+               publish_release=release, publish_index=upload, index=index)
+
   build:
     name: Build and validate release artifacts
+    needs: select-release
+    if: needs.select-release.outputs.ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
       contents: read
+    env:
+      RELEASE_TAG: ${{ needs.select-release.outputs.tag }}
+      EXPECTED_TAG_OBJECT: ${{ needs.select-release.outputs.tag_object }}
     outputs:
+      tag: ${{ needs.select-release.outputs.tag }}
+      publish_release: ${{ needs.select-release.outputs.publish_release }}
+      publish_index: ${{ needs.select-release.outputs.publish_index }}
+      index: ${{ needs.select-release.outputs.index }}
       tag_object: ${{ steps.tag.outputs.tag_object }}
     defaults:
       run:
@@ -87,27 +223,33 @@ jobs:
             exit 1
           fi
           test "$(git cat-file -t "refs/tags/$RELEASE_TAG")" = tag
+          test "$(git rev-parse "refs/tags/$RELEASE_TAG")" = "$EXPECTED_TAG_OBJECT"
           tagged_commit="$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
           git merge-base --is-ancestor "$tagged_commit" "refs/remotes/origin/$DEFAULT_BRANCH"
           echo "tag_object=$(git rev-parse "refs/tags/$RELEASE_TAG")" >> "$GITHUB_OUTPUT"
           git checkout --detach "$tagged_commit"
 
       - name: Set up project
-        uses: ./.github/actions/setup-python-project
+        uses: Dagitali/python-bootstrap@eebcaa17afad3256b944399e1e34ba355b30e895  # Pinned v0.1.3
         with:
           python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
-          extras: dev
+          pip-install: '-e .[dev]'
 
       - name: Verify changelog and source
         run: |
           python -m popo check-release-changelog "$RELEASE_TAG"
+          python -m pip check
           make check PYTHON=python
 
       - name: Build and validate distributions
-        run: |
-          python -m build
-          python -m twine check dist/*
-          python -m pytest tests/meta tests/e2e --artifact-dir dist
+        uses: Dagitali/python-project-lifecycle@3830839be6caca98cacca702c5aa38805c4fb516  # Pinned v0.1.2
+        with:
+          phase: build
+          python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
+          build-pip-install: '-e .[dev]'
+
+      - name: Test built artifacts and clean installations
+        run: python -m pytest tests/meta tests/e2e --artifact-dir dist
 
       - name: Verify built version matches tag
         run: |
@@ -158,13 +300,12 @@ jobs:
   release:
     name: Publish GitHub release
     needs: build
-    if: >-
-      github.event_name == 'workflow_dispatch' && inputs.publish &&
-      vars.ENABLE_RELEASE_PUBLISHING == 'true' &&
-      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    if: needs.build.outputs.publish_release == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: release
+    env:
+      RELEASE_TAG: ${{ needs.build.outputs.tag }}
     permissions:
       contents: write
     steps:
@@ -187,3 +328,376 @@ jobs:
           (cd dist && sha256sum --check SHA256SUMS)
           gh release create "$RELEASE_TAG" --verify-tag --generate-notes --latest=false \
             dist/*.whl dist/*.tar.gz dist/python-sbom.json dist/SHA256SUMS
+
+  pypi:
+    name: Publish to ${{ needs.build.outputs.index }}
+    needs: [build, release]
+    if: >-
+      !cancelled() && needs.build.result == 'success' &&
+      needs.build.outputs.publish_index == 'true' &&
+      ((needs.build.outputs.index == 'testpypi' &&
+        (needs.release.result == 'success' || needs.release.result == 'skipped')) ||
+       (needs.build.outputs.index == 'pypi' && needs.release.result == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: ${{ needs.build.outputs.index }}
+      url: ${{ needs.build.outputs.index == 'testpypi' && 'https://test.pypi.org/project/popo/' || 'https://pypi.org/project/popo/' }}
+    env:
+      RELEASE_TAG: ${{ needs.build.outputs.tag }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download validated artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # Pinned v8.0.2
+        with:
+          name: ${{ env.RELEASE_ARTIFACT_NAME }}
+          path: dist
+
+      - name: Verify tag and prepare package uploads
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EXPECTED_TAG_OBJECT: ${{ needs.build.outputs.tag_object }}
+        run: |
+          set -euo pipefail
+          current_tag="$(gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" --jq '.object.sha')"
+          test "$current_tag" = "$EXPECTED_TAG_OBJECT"
+          (cd dist && sha256sum --check SHA256SUMS)
+          shopt -s nullglob
+          wheels=(dist/*.whl)
+          sources=(dist/*.tar.gz)
+          test "${#wheels[@]}" -eq 1
+          test "${#sources[@]}" -eq 1
+          mkdir packages
+          cp -- "${wheels[0]}" "${sources[0]}" packages/
+
+      - name: Publish to TestPyPI
+        if: needs.build.outputs.index == 'testpypi'
+        uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b  # Pinned v1.14.0
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          packages-dir: packages/
+
+      - name: Publish to PyPI
+        if: needs.build.outputs.index == 'pypi'
+        uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b  # Pinned v1.14.0
+        with:
+          packages-dir: packages/
+
+  develop-build:
+    name: Validate TestPyPI development artifacts
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      checksums_hash: ${{ steps.artifacts.outputs.checksums_hash }}
+      artifact_name: testpypi-dist-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Check out pushed history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up project
+        uses: Dagitali/python-bootstrap@eebcaa17afad3256b944399e1e34ba355b30e895  # Pinned v0.1.3
+        with:
+          python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
+          pip-install: '-e .[dev]'
+
+      - name: Derive unique development version
+        id: version
+        shell: python
+        run: |
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+          from packaging.version import Version
+          from setuptools_scm import get_version
+
+          assert os.environ['GITHUB_EVENT_NAME'] == 'push'
+          assert os.environ['GITHUB_REF'] == 'refs/heads/develop'
+          actual = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          assert actual == os.environ['GITHUB_SHA'], 'Checkout differs from pushed commit'
+          subprocess.run(['git', 'diff', '--exit-code', 'HEAD'], check=True)
+          subprocess.run(['git', 'describe', '--abbrev=0'], check=True)
+          source = Version(get_version(
+              local_scheme='no-local-version',
+              git_describe_command='git describe --dirty --long --match v[0-9]*.[0-9]*.[0-9]*',
+          ))
+          assert source.pre is None
+          assert len(source.release) == 3 and source.epoch == 0 and source.post is None
+          major, minor, patch = source.release
+          if source.dev is None:
+              patch += 1
+          integrated_tags = subprocess.check_output([
+              'git', 'tag', '--merged',
+              f"refs/remotes/origin/{os.environ['DEFAULT_BRANCH']}", '--list', 'v*',
+          ], text=True).splitlines()
+          stable = []
+          for tag in integrated_tags:
+              if re.fullmatch(r'v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)', tag):
+                  kind = subprocess.check_output(['git', 'cat-file', '-t', f'refs/tags/{tag}'], text=True).strip()
+                  if kind == 'tag':
+                      stable.append(Version(tag[1:]))
+          assert stable, 'Default branch has no annotated stable release tag'
+          latest = max(stable)
+          major, minor, patch = max(
+              (major, minor, patch), (latest.major, latest.minor, latest.micro + 1),
+          )
+          run_id = int(os.environ['GITHUB_RUN_ID'])
+          attempt = int(os.environ['GITHUB_RUN_ATTEMPT'])
+          assert run_id > 0 and 0 < attempt < 1_000_000
+          version = f'{major}.{minor}.{patch}.dev{run_id * 1_000_000 + attempt}'
+          assert Version(version).is_devrelease and Version(version).local is None
+          with Path(os.environ['GITHUB_OUTPUT']).open('a', encoding='utf-8') as output:
+              output.write(f'version={version}\n')
+          with Path(os.environ['GITHUB_ENV']).open('a', encoding='utf-8') as environment:
+              environment.write(f'SETUPTOOLS_SCM_PRETEND_VERSION_FOR_POPO={version}\n')
+          print(f'TestPyPI version: {version}; source commit: {actual}')
+
+      - name: Validate source and dependencies
+        run: |
+          python -m pip check
+          make check PYTHON=python
+
+      - name: Build and validate development distributions
+        uses: Dagitali/python-project-lifecycle@3830839be6caca98cacca702c5aa38805c4fb516  # Pinned v0.1.2
+        with:
+          phase: build
+          python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
+          build-pip-install: '-e .[dev]'
+
+      - name: Test built artifacts and clean installations
+        run: python -m pytest tests/meta tests/e2e --artifact-dir dist
+
+      - name: Verify development metadata and checksums
+        id: artifacts
+        shell: python
+        env:
+          EXPECTED_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          import hashlib
+          import os
+          import tarfile
+          from email.parser import BytesParser
+          from pathlib import Path
+          from zipfile import ZipFile
+          from packaging.version import Version
+
+          expected = os.environ['EXPECTED_VERSION']
+          assert Version(expected).is_devrelease and Version(expected).local is None
+          wheels = list(Path('dist').glob('*.whl'))
+          sources = list(Path('dist').glob('*.tar.gz'))
+          assert len(wheels) == len(sources) == 1
+          with ZipFile(wheels[0]) as wheel:
+              names = [name for name in wheel.namelist() if name.endswith('.dist-info/METADATA')]
+              assert len(names) == 1
+              wheel_metadata = BytesParser().parsebytes(wheel.read(names[0]))
+          with tarfile.open(sources[0]) as archive:
+              members = [member for member in archive.getmembers()
+                         if member.name.count('/') == 1 and member.name.endswith('/PKG-INFO')]
+              assert len(members) == 1
+              stream = archive.extractfile(members[0])
+              assert stream is not None
+              source_metadata = BytesParser().parsebytes(stream.read())
+          for metadata in (wheel_metadata, source_metadata):
+              assert metadata['Name'] == 'popo'
+              assert metadata['Version'] == expected
+          manifest = Path('dist/SHA256SUMS')
+          manifest.write_text(''.join(
+              f'{hashlib.sha256(artifact.read_bytes()).hexdigest()}  {artifact.name}\n'
+              for artifact in (wheels[0], sources[0])
+          ), encoding='utf-8')
+          digest = hashlib.sha256(manifest.read_bytes()).hexdigest()
+          with Path(os.environ['GITHUB_OUTPUT']).open('a', encoding='utf-8') as output:
+              output.write(f'checksums_hash={digest}\n')
+
+      - name: Upload validated development artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # Pinned v7.0.2
+        with:
+          name: testpypi-dist-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+
+  develop-publish:
+    name: Publish development build to TestPyPI
+    needs: develop-build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/popo/
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download validated development artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # Pinned v8.0.2
+        with:
+          name: ${{ needs.develop-build.outputs.artifact_name }}
+          path: dist
+
+      - name: Verify and prepare development uploads
+        shell: bash
+        env:
+          EXPECTED_CHECKSUMS_HASH: ${{ needs.develop-build.outputs.checksums_hash }}
+        run: |
+          set -euo pipefail
+          printf '%s  dist/SHA256SUMS\n' "$EXPECTED_CHECKSUMS_HASH" | sha256sum --check -
+          (cd dist && sha256sum --check SHA256SUMS)
+          shopt -s nullglob
+          wheels=(dist/*.whl)
+          sources=(dist/*.tar.gz)
+          test "${#wheels[@]}" -eq 1
+          test "${#sources[@]}" -eq 1
+          mkdir packages
+          cp -- "${wheels[0]}" "${sources[0]}" packages/
+
+      - name: Publish development build to TestPyPI
+        uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b  # Pinned v1.14.0
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          packages-dir: packages/
+
+  develop-verify:
+    name: Verify published TestPyPI development build
+    needs: [develop-build, develop-publish]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Download expected development artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # Pinned v8.0.2
+        with:
+          name: ${{ needs.develop-build.outputs.artifact_name }}
+          path: dist
+
+      - name: Set up verification Python
+        uses: Dagitali/python-bootstrap@eebcaa17afad3256b944399e1e34ba355b30e895  # Pinned v0.1.3
+        with:
+          python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
+
+      - name: Install and verify the published development version
+        id: verify
+        shell: python
+        env:
+          EXPECTED_VERSION: ${{ needs.develop-build.outputs.version }}
+          EXPECTED_CHECKSUMS_HASH: ${{ needs.develop-build.outputs.checksums_hash }}
+        run: |
+          import hashlib
+          import os
+          import re
+          import subprocess
+          import sys
+          import tempfile
+          import time
+          from pathlib import Path
+
+          version = os.environ['EXPECTED_VERSION']
+          if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+\.dev[0-9]+', version):
+              raise SystemExit('Expected an exact public development version.')
+          manifest = Path('dist/SHA256SUMS')
+          if hashlib.sha256(manifest.read_bytes()).hexdigest() != os.environ['EXPECTED_CHECKSUMS_HASH']:
+              raise SystemExit('Development checksum manifest changed.')
+          wheels = list(Path('dist').glob('*.whl'))
+          if len(wheels) != 1:
+              raise SystemExit('Expected exactly one validated wheel.')
+          wheel = wheels[0].resolve()
+          digest = hashlib.sha256(wheel.read_bytes()).hexdigest()
+          if f'{digest}  {wheel.name}' not in manifest.read_text(encoding='utf-8').splitlines():
+              raise SystemExit('Development wheel does not match its manifest.')
+          environment = {
+              key: value for key, value in os.environ.items()
+              if key not in {'PYTHONPATH', 'PYTHONHOME', 'VIRTUAL_ENV'}
+          }
+          with tempfile.TemporaryDirectory(prefix='popo-testpypi-', dir=os.environ['RUNNER_TEMP']) as temporary:
+              root = Path(temporary)
+              venv = root / 'venv'
+              bin_dir = venv / 'bin'
+              python = bin_dir / 'python'
+              downloads = root / 'downloads'
+              downloads.mkdir()
+
+              def run(arguments, timeout=120):
+                  try:
+                      return subprocess.run(arguments, cwd=root, env=environment, check=True,
+                                            capture_output=True, text=True, timeout=timeout)
+                  except subprocess.CalledProcessError as error:
+                      print(error.stdout or '', file=sys.stderr)
+                      print(error.stderr or '', file=sys.stderr)
+                      raise
+
+              run([sys.executable, '-m', 'venv', str(venv)])
+              pip = [str(python), '-m', 'pip', '--isolated', '--disable-pip-version-check']
+              # Resolve dependencies from production using the validated wheel's metadata.
+              run(pip + ['install', '--index-url', 'https://pypi.org/simple/', str(wheel)])
+              run(pip + ['uninstall', '--yes', 'popo'])
+              # Download only the exact published wheel; allow bounded index propagation.
+              for attempt in range(5):
+                  try:
+                      run(pip + ['download', '--no-cache-dir', '--no-deps',
+                                 '--only-binary=:all:', '--index-url', 'https://test.pypi.org/simple/',
+                                 '--dest', str(downloads), f'popo=={version}'], timeout=45)
+                      break
+                  except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+                      if attempt == 4:
+                          raise
+                      time.sleep(10)
+              published = list(downloads.glob('*.whl'))
+              if len(published) != 1 or hashlib.sha256(published[0].read_bytes()).hexdigest() != digest:
+                  raise SystemExit('Published TestPyPI wheel differs from the validated artifact.')
+              run(pip + ['install', '--no-index', '--no-deps', str(published[0])])
+              run(pip + ['check'])
+              installed = run([str(python), '-c', "from importlib.metadata import version; print(version('popo'))"])
+              if installed.stdout.strip() != version:
+                  raise SystemExit('Installed TestPyPI version differs from the uploaded version.')
+              for command in ([str(bin_dir / 'popo')], [str(python), '-m', 'popo']):
+                  run(command + ['--version'], timeout=30)
+                  run(command + ['--help'], timeout=30)
+              print(f'PASS: TestPyPI popo=={version}, wheel checksum, dependencies, and CLI smoke checks')
+
+      - name: Summarize TestPyPI development verification
+        if: always()
+        shell: python
+        env:
+          DEVELOPMENT_VERSION: ${{ needs.develop-build.outputs.version }}
+          VERIFICATION_OUTCOME: ${{ steps.verify.outcome }}
+        run: |
+          import os
+          from pathlib import Path
+          from urllib.parse import quote
+
+          version = os.environ['DEVELOPMENT_VERSION']
+          commit = os.environ['GITHUB_SHA']
+          repository = os.environ['GITHUB_REPOSITORY']
+          outcome = os.environ['VERIFICATION_OUTCOME']
+          result = {
+              'success': 'Passed', 'failure': 'Failed',
+              'cancelled': 'Cancelled', 'skipped': 'Skipped',
+          }[outcome]
+          package = f'https://test.pypi.org/project/popo/{quote(version, safe="")}/'
+          source = f'https://github.com/{repository}/commit/{commit}'
+          with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a', encoding='utf-8') as summary:
+              summary.write(
+                  '## TestPyPI Development Verification\n\n'
+                  '| Field | Value |\n| --- | --- |\n'
+                  f'| Source Commit | [`{commit}`]({source}) |\n'
+                  f'| Development Version | `{version}` |\n'
+                  f'| TestPyPI Package | [popo {version}]({package}) |\n'
+                  f'| Verification Result | **{result}** |\n'
+              )

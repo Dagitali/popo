@@ -75,6 +75,7 @@ dev = [
   "pytest>=9.1.1,<10",
   "pytest-cov>=7.1.0,<8",
   "ruff>=0.16.9,<0.18",
+  "setuptools-scm>=9.2,<11",
   "twine>=7.0.0,<8",
   "types-jsonschema>=4.25,<5",
   "types-PyYAML>=6.0.12,<7",

@@ -70,18 +70,24 @@ To get started:
 
 ## Release Status
 
-[Popo v0.25.0][release record] adds reusable file-manifest, locked-source, and installed dbt package
-checks, opt-in Markdown style, and explicit hook/bootstrap operations.  Runnable dbt and Markdown
-[consumer examples] demonstrate the new policies through Make, hooks, and CI.  Ordinary checks
-remain read-only; setup and network operations require explicit commands.  See the
-[repository tools guide] for configuration and adoption boundaries.  Release documentation is
-written in released form; tagging, hosted validation, and publication remain separate evidence.
+[Popo v0.25.1][release record] strengthens package delivery with automatic TestPyPI development
+builds, coordinated GitFlow production delivery, verified artifact installation, and shared CI
+stages.  Development uploads include exact-version and checksum verification plus a workflow summary
+linking the source commit and package.  Public checker contracts and runtime requirements remain
+unchanged.  Release documentation is written in released form; tagging, hosted validation, and
+publication remain separate evidence.
 
 Popo is a pre-1.0 package with alpha development status.  Review the [changelog] and
 [release archive] for compatibility changes and release status.  The release badge reports Git tags;
 it does not establish successful artifact publication.  The [release archive] records historical
-validation gaps and follow-up corrections.  GitHub Release publication is opt-in, and PyPI
-publishing is not configured; see the [release policy].
+validation gaps and follow-up corrections.  GitHub Release and package-index publication are
+separate operations: validated `develop` pushes upload development builds to TestPyPI, while
+annotated releases integrated into `main` publish to GitHub and then production PyPI.  See the
+[release policy] and [PyPI publication guide].
+
+CI/CD uses a fast GitFlow push/PR baseline and broader package validation on integration PRs, with
+shared Python bootstrap and lifecycle actions.  See the [Workflow map] for triggers and the
+[release policy] for the separately gated delivery process.
 
 ## Features
 
@@ -462,15 +468,23 @@ repository data.
 
 ## PyPI Publication
 
-No workflow currently publishes Popo to PyPI.  Until publication is configured and a release is
-available there, use the Git-tag or local-checkout installation paths above.  After the first PyPI
-release, the intended installation command is:
+The delivery workflow publishes validated `develop` pushes to TestPyPI through Trusted Publishing,
+then independently downloads and verifies the published development version.  Its workflow summary
+links the source commit and TestPyPI version and records the verification result.  Annotated
+releases integrated into `main` publish to GitHub and then production PyPI.  Manual validation and
+tagged TestPyPI rehearsals remain available.  Each index requires its own matching publisher
+definition; publication uses environment controls rather than enabling variables.  Until the first
+approved release is available there, use the Git-tag or local-checkout installation paths above.
+After the first PyPI release, the intended installation command is:
 
 ```console
 python -m pip install popo
 ```
 
-Publication requires a separately authorized release process; see the [release policy].
+For isolated CLI use after publication, use `pipx install --python python3.13 popo` or
+`uv tool install --python 3.13 popo`.  Both require a supported Python runtime.  See the
+[PyPI publication guide] for account setup, first publication, and installer verification.
+Production publication follows the reviewed GitFlow release process; see the [release policy].
 
 ## License
 
@@ -578,6 +592,7 @@ verification are described in the [repository tools guide].
 [support guide]: SUPPORT.md
 [Configuration reference]: docs/CONFIGURATION.md
 [automation settings reference]: docs/CONFIGURATION.md#automation-settings
+[PyPI publication guide]: docs/PYPI.md
 [Documentation index]: docs/README.md
 [repository tools guide]: docs/REPOSITORY_TOOLS.md
 [API guidance]: docs/api/README.md
@@ -588,7 +603,7 @@ verification are described in the [repository tools guide].
 [hosted audit guide]: docs/hosted-audit.md
 [Adoption playbook]: docs/playbooks/adopt-popo.md
 [release archive]: docs/releases/README.md
-[release record]: docs/releases/v0.25.0.md
+[release record]: docs/releases/v0.25.1.md
 [safety settings reference]: docs/repository-safety.md
 [source inventories]: docs/source-inventory.md
 [consumer examples]: examples/README.md

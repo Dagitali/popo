@@ -52,6 +52,9 @@ Use the [changelog] for concise change history, the [release playbook] for prepa
 
 ## 0.25 Series
 
+- [v0.25.1] — 2026-12-18: Verified TestPyPI development delivery, coordinated GitFlow production
+  publication, shared CI stages, and clean installer coverage; released-form record, with release
+  tagging and production publication separate.
 - [v0.25.0] — 2026-12-16: Reusable repository-tool checks, opt-in Markdown style, GUI-safe hooks,
   explicit bootstrap/export operations, and runnable dbt/Markdown consumers, with consistent
   Python/Markdown conventions and verified example packaging; released-form record, with tagging and
@@ -259,10 +262,13 @@ retains its specific completed checks, failures, skipped checks, and evidence ga
 ### Release Operations
 
 The [release policy] owns validation and publication safeguards; the [release playbook] owns
-preparation and closeout steps.  The current workflows validate tags and make GitHub publication
-opt-in; they do not publish to PyPI.  Documentation changes do not authorize tagging, publication,
-or hosted settings changes.  Preserve existing tags and use reviewed follow-up releases for fixes.
-Versioned deployment sections describe only release-specific effects and rollback considerations.
+preparation and closeout steps.  The current workflows publish validated `develop` builds to
+TestPyPI and integrated annotated releases to GitHub, then production PyPI.  Manual validation and
+tagged TestPyPI rehearsals retain explicit inputs; both indexes require matching publishers and
+environments.  No enabling repository variable is required; see the [PyPI publication guide].
+Documentation changes do not authorize tagging, publication, or hosted settings changes.  Preserve
+existing tags and use reviewed follow-up releases for fixes.  Versioned deployment sections describe
+only release-specific effects and rollback considerations.
 
 ## Maintaining the Archive
 
@@ -292,6 +298,7 @@ prepared.
 
 [changelog]: ../../CHANGELOG.md
 [release policy]: ../../CONTRIBUTING.md#release-policy
+[PyPI publication guide]: ../PYPI.md
 [release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md
 [release notes template]: https://github.com/Dagitali/engineering/blob/main/templates/releases/python-package.md
 [published tags]: https://github.com/Dagitali/popo/tags
@@ -334,6 +341,7 @@ prepared.
 [v0.24.7]: v0.24.7.md
 [v0.24.8]: v0.24.8.md
 [v0.25.0]: v0.25.0.md
+[v0.25.1]: v0.25.1.md
 [v0.3.0]: v0.3.0.md
 [v0.3.1]: v0.3.1.md
 [v0.3.2]: v0.3.2.md
