@@ -4,5 +4,5 @@
 # Copyright © 2026 Dagitali LLC. All rights reserved.
 #
 # Pinned tools used only by opt-in installed-artifact smoke tests.
-pipx==1.21.5
-uv==0.13.17
+pipx==1.21.8
+uv==0.14.0
